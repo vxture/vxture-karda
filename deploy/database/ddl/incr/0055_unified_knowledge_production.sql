@@ -62,7 +62,7 @@ DO $$ DECLARE t TEXT; BEGIN FOREACH t IN ARRAY ARRAY['document','entry','asserti
  EXECUTE format('CREATE POLICY unified_legacy_write ON karda_kb.%I FOR ALL USING(EXISTS(SELECT 1 FROM karda_kb.knowledge_base k WHERE k.id=kb_id AND k.space_id IS NULL)) WITH CHECK(EXISTS(SELECT 1 FROM karda_kb.knowledge_base k WHERE k.id=kb_id AND k.space_id IS NULL))',t);
  END LOOP;END $$;
 
-DO $ DECLARE t TEXT; relation TEXT; BEGIN FOR t,relation IN SELECT * FROM (VALUES
+DO $$ DECLARE t TEXT; relation TEXT; BEGIN FOR t,relation IN SELECT * FROM (VALUES
  ('span','document d WHERE d.id=document_id'),('document_text_snapshot','document d WHERE d.id=document_id'),
  ('evidence','assertion d WHERE d.id=assertion_id'),('assertion_mention','assertion d WHERE d.id=assertion_id')
 ) AS related(name,join_sql) LOOP
@@ -70,7 +70,7 @@ DO $ DECLARE t TEXT; relation TEXT; BEGIN FOR t,relation IN SELECT * FROM (VALUE
  EXECUTE format('DROP POLICY IF EXISTS unified_legacy_read ON karda_kb.%I',t);EXECUTE format('DROP POLICY IF EXISTS unified_legacy_write ON karda_kb.%I',t);
  EXECUTE format('CREATE POLICY unified_legacy_read ON karda_kb.%I FOR SELECT USING(EXISTS(SELECT 1 FROM karda_kb.%s))',t,relation);
  EXECUTE format('CREATE POLICY unified_legacy_write ON karda_kb.%I FOR ALL USING(EXISTS(SELECT 1 FROM karda_kb.%s AND EXISTS(SELECT 1 FROM karda_kb.knowledge_base k WHERE k.id=d.kb_id AND k.space_id IS NULL))) WITH CHECK(EXISTS(SELECT 1 FROM karda_kb.%s AND EXISTS(SELECT 1 FROM karda_kb.knowledge_base k WHERE k.id=d.kb_id AND k.space_id IS NULL)))',t,relation,relation);
- END LOOP;END $;
+ END LOOP;END $$;
 -- END UNIFIED PRODUCTION LEGACY
 GRANT EXECUTE ON FUNCTION karda_kb.core_adopt_legacy(UUID,UUID) TO karda_svc;
 COMMIT;
