@@ -1,3 +1,4 @@
+import {checkReleaseQualification} from './publication';
 import { QuotaError, UnavailableError } from '../processing/orchestrator';
 import { getExtractionClient } from '../atlas/extract';
 import { windowDocument } from '../assertions/extract-run';
@@ -57,7 +58,7 @@ export async function runTask(actor: Actor, kb: string, taskId: string, deps: Wo
             return { done: true, duplicate: true };
         task = claimed;
         const t = claimed;
-        const inputs = await scoped(actor, action, kb, async (db, s) => { await guard(db, t); return { s, source: t.source_id ? await currentSource(db, kb, t.source_id) : null, asset: t.asset_id ? (await db.query('SELECT * FROM karda_kb.knowledge_source_asset WHERE id=$1', [t.asset_id])).rows[0] : null, connection: t.connection_id ? (await db.query('SELECT * FROM karda_kb.knowledge_source_connection WHERE id=$1', [t.connection_id])).rows[0] : null, snapshot: t.source_revision_id ? (await db.query('SELECT * FROM karda_kb.knowledge_source_snapshot WHERE revision_id=$1', [t.source_revision_id])).rows[0] : null, projection: t.release_id ? (await db.query('SELECT p.*,r.manifest FROM karda_kb.knowledge_release_projection p JOIN karda_kb.knowledge_release r ON r.id=p.release_id WHERE p.release_id=$1', [t.release_id])).rows[0] : null, rows: t.release_id ? (await db.query<ProjectedRevision>('SELECT r.* FROM karda_kb.knowledge_release_member m JOIN karda_kb.knowledge_revision r ON r.id=m.revision_id AND r.kb_id=m.kb_id WHERE m.release_id=$1 ORDER BY r.content_id', [t.release_id])).rows : [] }; }, pool);
+        const inputs = await scoped(actor, action, kb, async (db, s) => { await guard(db, t); return { s, source: t.source_id ? await currentSource(db, kb, t.source_id) : null, asset: t.asset_id ? (await db.query('SELECT * FROM karda_kb.knowledge_source_asset WHERE id=$1', [t.asset_id])).rows[0] : null, connection: t.connection_id ? (await db.query('SELECT * FROM karda_kb.knowledge_source_connection WHERE id=$1', [t.connection_id])).rows[0] : null, snapshot: t.source_revision_id ? (await db.query('SELECT * FROM karda_kb.knowledge_source_snapshot WHERE revision_id=$1', [t.source_revision_id])).rows[0] : null, projection: t.release_id ? (await db.query('SELECT p.*,r.manifest,r.audience,r.disclosure_id,r.manifest_hash FROM karda_kb.knowledge_release_projection p JOIN karda_kb.knowledge_release r ON r.id=p.release_id WHERE p.release_id=$1', [t.release_id])).rows[0] : null, rows: t.release_id ? (await db.query<ProjectedRevision>('SELECT r.* FROM karda_kb.knowledge_release_member m JOIN karda_kb.knowledge_revision r ON r.id=m.revision_id AND r.kb_id=m.kb_id WHERE m.release_id=$1 ORDER BY r.content_id', [t.release_id])).rows : [] }; }, pool);
         let parsed: SourceSnapshot | undefined, visual: unknown, scan: Scan | undefined, project: ReturnType<typeof buildProjection> | undefined, vector: unknown, extracted: PreparedAssertion[] | undefined, extractRejected: unknown;
         const checkpoint = { ...t.checkpoint };
         const external = async <T>(key: string, call: () => Promise<T>): Promise<T> => { const saved = checkpoint[key] as {
@@ -124,7 +125,7 @@ export async function runTask(actor: Actor, kb: string, taskId: string, deps: Wo
             const client = getExtractionClient(), raw = [];
             for (const [windowIndex, window] of windows.entries()) {
                 const live = await actor.resolve();
-                if (fingerprint(live) !== fingerprint(inputs.s))
+                if (fingerprint(live) !== (inputs.s.homeAuthority??fingerprint(inputs.s)))
                     throw Error('core_authority_changed');
                 raw.push(...await external('extract_' + windowIndex, () => client.extract({ window, tenantId: inputs.s.tenant!, workspaceId: inputs.s.workspace!, taskId: t.id })));
             }
@@ -224,7 +225,7 @@ export async function runTask(actor: Actor, kb: string, taskId: string, deps: Wo
                 }
             }
             else if (project) {
-                const p = inputs.projection;
+                const p = inputs.projection;await checkReleaseQualification(db,kb,p);
                 const head = (await db.query('SELECT version FROM karda_kb.knowledge_release_head WHERE kb_id=$1 FOR UPDATE', [kb])).rows[0];
                 if ((head?.version ?? 0) !== p.expected_head_version)
                     throw Error('core_publish_head_changed');

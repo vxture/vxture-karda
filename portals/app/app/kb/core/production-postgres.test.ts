@@ -59,7 +59,7 @@ test('T2 real PG: source/native parser/model boundary, pending candidates, exact
         await assert.rejects(productionView(operator, legacyId, pool), /not_found/);
         const tenantId = ids[1], tenantReviewerSnapshot = { ...await tenant.resolve(), subject: 'usr_' + randomUUID() };
         subjects.push(tenantReviewerSnapshot.subject);
-        const tenantReviewer: Actor = { resolve: async () => structuredClone(tenantReviewerSnapshot) };
+        await admin.query("INSERT INTO karda_kb.knowledge_membership(space_id,team_id,realm,subject) SELECT space_id,responsible_team_id,'workforce',$2 FROM karda_kb.knowledge_base WHERE id=$1",[ids[0],(await reviewer.resolve()).subject]);await admin.query("INSERT INTO karda_kb.knowledge_membership(space_id,team_id,realm,subject) SELECT space_id,responsible_team_id,'customer',$2 FROM karda_kb.knowledge_base WHERE id=$1",[tenantId,tenantReviewerSnapshot.subject]);const tenantReviewer: Actor = { resolve: async () => structuredClone(tenantReviewerSnapshot) };
         const tenantUpload = await uploadSource(tenant, tenantId, { title: 'Customer source', filename: 'customer.txt', mime: 'text/plain', rights: 'Synthetic tenant only', validity: 'current', uri: 'https://example.gov/customer', bytes: Buffer.from('Customer evidence must remain private.'), requestId: randomUUID() }, undefined, pool, objects);
         assert.equal((await runTask(tenant, tenantId, tenantUpload.taskId, { objects }, pool)).done, true);
         const tenantProcess = await production(tenant, tenantId, 'process', { sourceId: tenantUpload.sourceId });
@@ -155,7 +155,7 @@ test('T2 real PG: source/native parser/model boundary, pending candidates, exact
         else
             process.env.KARDA_JENA_JAR = oldJar;
         await pool.end();
-        for (const table of ['knowledge_task_event', 'knowledge_production_task', 'knowledge_release_projection', 'knowledge_source_snapshot', 'knowledge_source_asset', 'knowledge_source_connection', 'knowledge_release_member', 'knowledge_release_head', 'knowledge_release', 'knowledge_review', 'knowledge_audit'])
+        for (const table of ['knowledge_revision_provenance','knowledge_disclosure','knowledge_source_license','knowledge_contribution','knowledge_collaboration_invitation','knowledge_task_event', 'knowledge_production_task', 'knowledge_release_projection', 'knowledge_source_snapshot', 'knowledge_source_asset', 'knowledge_source_connection', 'knowledge_release_member', 'knowledge_release_head', 'knowledge_release', 'knowledge_review', 'knowledge_audit'])
             await admin.query('DELETE FROM karda_kb.' + table + ' WHERE kb_id=ANY($1::uuid[])', [ids]);
         await admin.query('DELETE FROM karda_kb.knowledge_command_receipt WHERE subject=ANY($1::varchar[])', [subjects]);
         await admin.query('UPDATE karda_kb.knowledge_content SET head_id=NULL WHERE kb_id=ANY($1::uuid[])', [ids]);

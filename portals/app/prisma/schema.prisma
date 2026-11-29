@@ -2154,6 +2154,7 @@ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
 }
 
 model KnowledgeTeam {
+workspaceRef String? @map("workspace_ref") @db.Uuid
 id String @id @db.Uuid
 spaceId String @map("space_id") @db.Uuid
 name String @db.VarChar(255)
@@ -2165,6 +2166,7 @@ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
 }
 
 model KnowledgeMembership {
+duty String @default("member") @db.VarChar(16)
 spaceId String @map("space_id") @db.Uuid
 teamId String @map("team_id") @db.Uuid
 realm String @db.VarChar(16)
@@ -2177,6 +2179,9 @@ revision Int @default(1)
 }
 
 model KnowledgeStewardship {
+mode String @default("direct") @db.VarChar(16)
+contentIds Json @default("[]") @map("content_ids")
+invitationId String? @map("invitation_id") @db.Uuid
 id String @id @db.Uuid
 spaceId String @map("space_id") @db.Uuid
 kbId String @map("kb_id") @db.Uuid
@@ -2246,6 +2251,8 @@ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
 }
 
 model KnowledgeRelease {
+disclosureId String? @map("disclosure_id") @db.Uuid
+publicPayload Json? @map("public_payload")
 id String @id @db.Uuid
 spaceId String @map("space_id") @db.Uuid
 kbId String @map("kb_id") @db.Uuid
@@ -2411,5 +2418,85 @@ fingerprint String? @db.VarChar(64)
 errorCode String? @map("error_code") @db.VarChar(128)
 createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
 @@map("knowledge_release_projection")
+@@schema("karda_kb")
+}
+
+model KnowledgeCollaborationInvitation {
+id String @id @db.Uuid
+spaceId String @map("space_id") @db.Uuid
+kbId String? @map("kb_id") @db.Uuid
+kind String @db.VarChar(16)
+teamId String @map("team_id") @db.Uuid
+targetTeam String? @map("target_team") @db.Uuid
+targetRealm String? @map("target_realm") @db.VarChar(16)
+targetSubject String? @map("target_subject") @db.VarChar(128)
+actions Json @default("[]")
+contentIds Json @default("[]") @map("content_ids")
+mode String @default("contribution") @db.VarChar(16)
+state String @default("pending") @db.VarChar(16)
+revision Int @default(1)
+expiresAt DateTime @map("expires_at") @db.Timestamptz()
+createdBy String @map("created_by") @db.VarChar(160)
+acceptedBy String? @map("accepted_by") @db.VarChar(160)
+note String
+createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+@@map("knowledge_collaboration_invitation")
+@@schema("karda_kb")
+}
+model KnowledgeContribution {
+id String @id @db.Uuid
+spaceId String @map("space_id") @db.Uuid
+kbId String @map("kb_id") @db.Uuid
+teamId String @map("team_id") @db.Uuid
+author String @db.VarChar(160)
+changes Json
+state String @default("draft") @db.VarChar(16)
+revision Int @default(1)
+reviewedBy String? @map("reviewed_by") @db.VarChar(160)
+note String
+createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz()
+@@map("knowledge_contribution")
+@@schema("karda_kb")
+}
+model KnowledgeRevisionProvenance {
+revisionId String @id @map("revision_id") @db.Uuid
+spaceId String @map("space_id") @db.Uuid
+kbId String @map("kb_id") @db.Uuid
+teamId String @map("team_id") @db.Uuid
+authors Json
+contributionId String? @map("contribution_id") @db.Uuid
+mergedBy String? @map("merged_by") @db.VarChar(160)
+createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+@@map("knowledge_revision_provenance")
+@@schema("karda_kb")
+}
+model KnowledgeSourceLicense {
+spaceId String @map("space_id") @db.Uuid
+kbId String @map("kb_id") @db.Uuid
+sourceId String @id @map("source_id") @db.Uuid
+revision Int @default(1)
+capabilities Json
+expiresAt DateTime? @map("expires_at") @db.Timestamptz()
+basis String
+updatedBy String @map("updated_by") @db.VarChar(160)
+updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz()
+@@map("knowledge_source_license")
+@@schema("karda_kb")
+}
+model KnowledgeDisclosure {
+id String @id @db.Uuid
+spaceId String @map("space_id") @db.Uuid
+kbId String @map("kb_id") @db.Uuid
+manifestHash String @map("manifest_hash") @db.VarChar(64)
+manifest Json
+payload Json
+rights Json
+state String @db.VarChar(16)
+submittedBy String @map("submitted_by") @db.VarChar(160)
+reviewedBy String? @map("reviewed_by") @db.VarChar(160)
+note String
+createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+@@map("knowledge_disclosure")
 @@schema("karda_kb")
 }

@@ -1,3 +1,5 @@
+[T3 collaboration and publication governance approval plan](225-t3-collaboration-publication-governance-plan-20261130.md): T3.1-T3.6 + R1/R2, proposed; not approved or implemented. Covers scoped multi-team collaboration, contribution merge, independent disclosure review and a single release authority.
+
 [Accounts live operations authority integration](216-accounts-operations-interface-integration-20261129.md): user-authorized first step, platform14b8c4c/v0.33.19 fixed POST delegation; software checks and real employee/client configuration acceptance tracked separately.
 
 [Approved public distribution and Agent service batch](215-public-distribution-agent-service-plan-20261129.md): D1-D6 plus R1/R2 Karda software delivered v0.12.62/94ea9ab7 PR405;1235app+7Java,0052migration121tables anddeployment passed. Real external acceptance and approved B1 content remain separate. Supersedes historical B-pending statements below.

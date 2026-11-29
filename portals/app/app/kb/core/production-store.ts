@@ -1,3 +1,4 @@
+import {recordProvenance} from './provenance';
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { actorKey, content, fingerprint, type AuthoritySnapshot, type InputContent } from './contract';
@@ -24,7 +25,7 @@ export interface ProductionTask {
 }
 export async function currentSource(db: PoolClient, kb: string, cid: string) { const row = (await db.query("SELECT r.*,c.version,c.archived FROM karda_kb.knowledge_content c JOIN karda_kb.knowledge_revision r ON r.id=c.head_id AND r.kb_id=c.kb_id WHERE c.kb_id=$1 AND c.id=$2 AND c.kind='source' AND NOT c.archived", [kb, cid])).rows[0]; if (!row)
     throw Error('core_source_unavailable'); return row; }
-export async function putRevision(db: PoolClient, s: AuthoritySnapshot, kb: string, cid: string, value: Record<string, unknown>, expected: number, pending = false) {
+export async function putRevision(db: PoolClient, s: AuthoritySnapshot, kb: string, cid: string, value: Record<string, unknown>, expected: number, pending = false,provenance?:{author:string;team:string;proposal:string}) {
     const x = content(value), old = (await db.query('SELECT kind,version FROM karda_kb.knowledge_content WHERE kb_id=$1 AND id=$2 FOR UPDATE', [kb, cid])).rows[0];
     if (old && (old.kind !== x.kind || old.version !== expected) || !old && expected !== 0)
         throw Error('core_conflict');
@@ -41,7 +42,7 @@ export async function putRevision(db: PoolClient, s: AuthoritySnapshot, kb: stri
     await db.query('UPDATE karda_kb.knowledge_base SET core_revision=core_revision+1,updated_at=now() WHERE id=$1', [kb]);
     if (x.kind === 'source' && ['unknown', 'withdrawn'].includes(x.validity ?? ''))
         await db.query("UPDATE karda_kb.knowledge_release_head SET state='withdrawn',version=version+1 WHERE kb_id=$1", [kb]);
-    return { contentId: cid, revisionId: rid };
+    await recordProvenance(db,s,kb,rid,cid,provenance);return { contentId: cid, revisionId: rid };
 }
 export async function enqueue(db: PoolClient, s: AuthoritySnapshot, kb: string, kind: ProductionTask['kind'], key: string, refs: {
     sourceId?: string;
