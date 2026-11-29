@@ -1,3 +1,4 @@
+import {readSettings,requireAutomaticDispatch} from './management';
 /**
  * Transactional public knowledge editing, review and immutable releases.
  * @package @karda/app
@@ -18,10 +19,10 @@ import {parseFastPath} from '../../kb/processing/ir';
 export async function audit(db:PoolClient,sub:string,action:string,target:string,note:string,payload:unknown){await db.query('INSERT INTO karda_kb.ops_audit(id,actor_sub,action,target,note,payload) VALUES($1,$2,$3,$4,$5,$6)',[randomUUID(),sub,action,target,note,JSON.stringify(payload)]);}
 export async function snapshot(db:PoolClient,id:string){return (await db.query<Artifact>("SELECT id,kind,payload,revision,created_by FROM karda_kb.public_artifact WHERE library_id=$1 AND payload->>'archived' IS DISTINCT FROM 'true' ORDER BY id",[id])).rows;}
 export async function overview(sub:string){return transaction(sub,'operations.enter',async db=>{
- const access=await (await import('./access')).authorize(db,sub,'operations.enter');
+ const access=await (await import('./access')).authorize(db,sub,'operations.enter');const productSettings=await readSettings(db);
  const all=(await db.query('SELECT * FROM karda_kb.public_library ORDER BY updated_at DESC LIMIT 1000')).rows;
  const libraries=all.filter(k=>permits(access,'content.read',k.id)).slice(0,100);
- return{subject:sub,platformRole:access.association.role,authorityVersion:access.association.authorizationVersion,permissions:access.permissions,libraries,members:[],grants:access.grants,contractState:'accounts_live_authority'};
+ return{productSettings,subject:sub,platformRole:access.association.role,authorityVersion:access.association.authorizationVersion,permissions:access.permissions,libraries,members:[],grants:access.grants,contractState:'accounts_live_authority'};
  });}
 export async function detail(sub:string,id:string){return transaction(sub,'operations.enter',async(db,access)=>{requirePermission(access,'content.read',uuid(id));
  const library=(await db.query('SELECT * FROM karda_kb.public_library WHERE id=$1',[uuid(id)])).rows[0];if(!library)throw Error('operations_not_found');const artifacts=await snapshot(db,id);
@@ -70,7 +71,7 @@ export async function execute(sub:string,input:unknown,retained?:{key:string;has
  const sourceId=uuid(c.sourceId),source=artifacts.find(a=>a.id===sourceId&&a.kind==='source');if(!source)throw Error('operations_not_found');
  if((await db.query("SELECT id FROM karda_kb.public_job WHERE library_id=$1 AND source_id=$2 AND source_revision=$3 AND state IN ('queued','done') LIMIT 1",[id,sourceId,source.revision])).rowCount)throw Error('operations_job_exists');
  const jobId=randomUUID(),mode=c.mode==='automatic'?'automatic':'manual';let cipher:string|null=null;
- if(mode==='automatic'){const cfg=operationsConfig();if(!cfg.enabled||!actorSession||actorSession.sub!==sub)throw Error('operations_delegation_required');cipher=sealDelegation(cfg.clientSecret,{jobId,libraryId:id,sub,rpsid:actorSession.rpsid,expiresAt:Math.floor(Date.now()/1000)+Math.min(86400,cfg.sessionTtlSeconds)});}
+ if(mode==='automatic'){await requireAutomaticDispatch(db);const cfg=operationsConfig();if(!cfg.enabled||!actorSession||actorSession.sub!==sub)throw Error('operations_delegation_required');cipher=sealDelegation(cfg.clientSecret,{jobId,libraryId:id,sub,rpsid:actorSession.rpsid,expiresAt:Math.floor(Date.now()/1000)+Math.min(86400,cfg.sessionTtlSeconds)});}
  await db.query('INSERT INTO karda_kb.public_job(id,library_id,source_id,source_revision,created_by,mode,delegation_cipher) VALUES($1,$2,$3,$4,$5,$6,$7)',[jobId,id,sourceId,source.revision,sub,mode,cipher]);
  }else throw Error('operations_invalid_action');
  await db.query('UPDATE karda_kb.public_library SET revision=revision+1,updated_at=now() WHERE id=$1',[id]);await audit(db,sub,action,id,note,{contentHash,releaseId:c.releaseId??null,sourceId:c.sourceId??null});return{id};
@@ -78,7 +79,7 @@ export async function execute(sub:string,input:unknown,retained?:{key:string;has
 }
 /** Deterministic native-text production; no workforce impersonation of tenant AI. */
 export async function processJob(sub:string,jobId:string,fence?:{delegationCipher:string}){return transaction(sub,'operations.enter',async(db,access)=>{
- const job=(await db.query('SELECT * FROM karda_kb.public_job WHERE id=$1 FOR UPDATE',[uuid(jobId)])).rows[0];if(!job)throw Error('operations_not_found');requirePermission(access,'production.manage',job.library_id);if(job.state==='done')return{duplicate:true};if(fence&&(job.mode!=='automatic'||job.delegation_cipher!==fence.delegationCipher))throw Error('operations_job_changed');if(!['queued','failed'].includes(job.state)||job.attempt>=3)throw Error('operations_invalid_state');
+ const job=(await db.query('SELECT * FROM karda_kb.public_job WHERE id=$1 FOR UPDATE',[uuid(jobId)])).rows[0];if(!job)throw Error('operations_not_found');requirePermission(access,'production.manage',job.library_id);if(job.mode==='automatic')await requireAutomaticDispatch(db);if(job.state==='done')return{duplicate:true};if(fence&&(job.mode!=='automatic'||job.delegation_cipher!==fence.delegationCipher))throw Error('operations_job_changed');if(!['queued','failed'].includes(job.state)||job.attempt>=3)throw Error('operations_invalid_state');
  await db.query('SELECT id FROM karda_kb.public_library WHERE id=$1 FOR UPDATE',[job.library_id]);
  const source=(await db.query("SELECT * FROM karda_kb.public_artifact WHERE id=$1 AND library_id=$2 AND kind='source' FOR SHARE",[job.source_id,job.library_id])).rows[0];
  await db.query('SAVEPOINT production');
