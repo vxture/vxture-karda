@@ -136,6 +136,8 @@ export async function manageCommand(actor: Actor, consumer: ConsumerActor, c: an
                 if (!v)
                     throw Error('supply_not_found');
                 independent(actorKey(s), [v.created_by]);
+                await db.query('UPDATE karda_kb.supply_bundle_version SET approved_by=COALESCE(approved_by,$2),approved_at=COALESCE(approved_at,now()) WHERE id=$1', [v.id, actorKey(s)]);
+                result.versionId = v.id;
                 await db.query("UPDATE karda_kb.supply_bundle SET active_version=$2,state='active',revision=revision+1 WHERE id=$1", [id, v.id]);
             }
             else
@@ -186,5 +188,5 @@ export async function browse(actor: ConsumerActor, pool?: Pool) {
         safe.push(own ? b : { id: b.id, kind: b.kind, state: b.state, revision: b.revision, active_version: b.active_version, config: b.config, config_hash: b.config_hash });
     }
     const ids = new Set(safe.map(b => b.id));
-    return { ...raw, bundles: safe, versions: raw.versions.filter(v => ids.has(v.bundle_id)), mappings: raw.mappings.filter(m => ids.has(m.bundle_id)) };
+    return { ...raw, bundles: safe, versions: raw.versions.filter(v => ids.has(v.bundle_id) && safe.some(b => b.id === v.bundle_id && (b.space_id === c.home || b.active_version === v.id))), mappings: raw.mappings.filter(m => ids.has(m.bundle_id)) };
 }

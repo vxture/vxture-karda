@@ -13,7 +13,7 @@ export function resultFor(resolved: Awaited<ReturnType<typeof resolveExecution>>
     const terms = q.query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
     let items: any[] = [];
     for (const leaf of resolved.leaves) {
-        const fields = new Set(leaf.policies.filter((p: any) => !p.serviceId || p.serviceId === q.bundleId).flatMap((p: any) => p.fields));
+        const fields = new Set(leaf.policies.flatMap((p: any) => p.fields));
         for (const row of leaf.payload.items) {
             if (q.contentId && row.id !== q.contentId)
                 continue;

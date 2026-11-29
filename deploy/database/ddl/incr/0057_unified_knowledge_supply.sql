@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS karda_kb.supply_bundle (
  id UUID PRIMARY KEY,space_id UUID NOT NULL REFERENCES karda_kb.knowledge_space(id),workspace_id UUID,kind VARCHAR(16) NOT NULL CHECK(kind IN ('service','collection')),revision INTEGER NOT NULL DEFAULT 1,active_version UUID,state VARCHAR(16) NOT NULL DEFAULT 'draft' CHECK(state IN ('draft','active','stopped')),created_by VARCHAR(160) NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE TABLE IF NOT EXISTS karda_kb.supply_bundle_version (
- id UUID PRIMARY KEY,bundle_id UUID NOT NULL REFERENCES karda_kb.supply_bundle(id),space_id UUID NOT NULL,version INTEGER NOT NULL,config JSONB NOT NULL,config_hash VARCHAR(64) NOT NULL,created_by VARCHAR(160) NOT NULL,note TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),UNIQUE(bundle_id,version)
+ id UUID PRIMARY KEY,bundle_id UUID NOT NULL REFERENCES karda_kb.supply_bundle(id),space_id UUID NOT NULL,version INTEGER NOT NULL,config JSONB NOT NULL,config_hash VARCHAR(64) NOT NULL,created_by VARCHAR(160) NOT NULL,approved_by VARCHAR(160),approved_at TIMESTAMPTZ,note TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),UNIQUE(bundle_id,version)
 );
 CREATE TABLE IF NOT EXISTS karda_kb.supply_policy (
  id UUID PRIMARY KEY,space_id UUID NOT NULL,kb_id UUID NOT NULL,selector_kind VARCHAR(16) NOT NULL CHECK(selector_kind IN ('all','tenant','subject','product')),selector_value VARCHAR(160) NOT NULL,actions JSONB NOT NULL,fields JSONB NOT NULL DEFAULT '[]',service_id UUID,starts_at TIMESTAMPTZ NOT NULL,expires_at TIMESTAMPTZ,state VARCHAR(16) NOT NULL DEFAULT 'active',revision INTEGER NOT NULL DEFAULT 1,reason TEXT NOT NULL,created_by VARCHAR(160) NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),FOREIGN KEY(space_id,kb_id) REFERENCES karda_kb.knowledge_base(space_id,id)
@@ -46,12 +46,14 @@ DO $$ DECLARE t TEXT; BEGIN FOREACH t IN ARRAY ARRAY['supply_bundle','supply_bun
  EXECUTE format('CREATE POLICY supply_read ON karda_kb.%I FOR SELECT USING(karda_kb.supply_manage(space_id,workspace_id) OR (state=''active'' AND active_version IS NOT NULL AND karda_kb.supply_bundle_public(id)) OR (space_id::text=karda_kb.core_scope()->>''home'' AND workspace_id::text=karda_kb.core_scope()->>''workspace''))',t);
  EXECUTE format('CREATE POLICY supply_insert ON karda_kb.%I FOR INSERT WITH CHECK(karda_kb.supply_manage(space_id,workspace_id))',t);EXECUTE format('CREATE POLICY supply_update ON karda_kb.%I FOR UPDATE USING(karda_kb.supply_manage(space_id,workspace_id))',t);
  ELSIF t='supply_bundle_version' THEN
- EXECUTE format('CREATE POLICY supply_read ON karda_kb.%I FOR SELECT USING(EXISTS(SELECT 1 FROM karda_kb.supply_bundle b WHERE b.id=bundle_id AND karda_kb.supply_manage(b.space_id,b.workspace_id)) OR (config->>''audience''=''platform_all'' AND EXISTS(SELECT 1 FROM karda_kb.supply_bundle b WHERE b.id=bundle_id AND b.state=''active'' AND b.active_version=supply_bundle_version.id)) OR EXISTS(SELECT 1 FROM karda_kb.supply_bundle b WHERE b.id=bundle_id AND b.space_id::text=karda_kb.core_scope()->>''home'' AND b.workspace_id::text=karda_kb.core_scope()->>''workspace''))',t);EXECUTE format('CREATE POLICY supply_insert ON karda_kb.%I FOR INSERT WITH CHECK(EXISTS(SELECT 1 FROM karda_kb.supply_bundle b WHERE b.id=bundle_id AND karda_kb.supply_manage(b.space_id,b.workspace_id)))',t);
+ EXECUTE format('CREATE POLICY supply_read ON karda_kb.%I FOR SELECT USING(EXISTS(SELECT 1 FROM karda_kb.supply_bundle b WHERE b.id=bundle_id AND karda_kb.supply_manage(b.space_id,b.workspace_id)) OR (config->>''audience''=''platform_all'' AND approved_by IS NOT NULL AND karda_kb.supply_bundle_public(bundle_id)) OR EXISTS(SELECT 1 FROM karda_kb.supply_bundle b WHERE b.id=bundle_id AND b.space_id::text=karda_kb.core_scope()->>''home'' AND b.workspace_id::text=karda_kb.core_scope()->>''workspace''))',t);EXECUTE format('CREATE POLICY supply_insert ON karda_kb.%I FOR INSERT WITH CHECK(EXISTS(SELECT 1 FROM karda_kb.supply_bundle b WHERE b.id=bundle_id AND karda_kb.supply_manage(b.space_id,b.workspace_id)))',t);
  ELSIF t='supply_policy' THEN
  EXECUTE format('CREATE POLICY supply_read ON karda_kb.%I FOR SELECT USING(karda_kb.core_allowed(space_id,kb_id,''read''))',t);EXECUTE format('CREATE POLICY supply_insert ON karda_kb.%I FOR INSERT WITH CHECK(karda_kb.core_allowed(space_id,kb_id,''write''))',t);EXECUTE format('CREATE POLICY supply_update ON karda_kb.%I FOR UPDATE USING(karda_kb.core_allowed(space_id,kb_id,''write''))',t);
  ELSE
  EXECUTE format('CREATE POLICY supply_read ON karda_kb.%I FOR SELECT USING(EXISTS(SELECT 1 FROM karda_kb.supply_bundle b WHERE b.id=bundle_id AND karda_kb.supply_manage(b.space_id,b.workspace_id)) OR (state=''approved'' AND karda_kb.supply_bundle_public(bundle_id)))',t);EXECUTE format('CREATE POLICY supply_insert ON karda_kb.%I FOR INSERT WITH CHECK(EXISTS(SELECT 1 FROM karda_kb.supply_bundle b WHERE b.id=bundle_id AND karda_kb.supply_manage(b.space_id,b.workspace_id)))',t);EXECUTE format('CREATE POLICY supply_update ON karda_kb.%I FOR UPDATE USING(EXISTS(SELECT 1 FROM karda_kb.supply_bundle b WHERE b.id=bundle_id AND karda_kb.supply_manage(b.space_id,b.workspace_id)))',t);
  END IF;END LOOP;END $$;
+DROP POLICY IF EXISTS supply_update ON karda_kb.supply_bundle_version;
+CREATE POLICY supply_update ON karda_kb.supply_bundle_version FOR UPDATE USING(EXISTS(SELECT 1 FROM karda_kb.supply_bundle b WHERE b.id=bundle_id AND karda_kb.supply_manage(b.space_id,b.workspace_id)));
 -- END KNOWLEDGE SUPPLY POLICIES
 -- BEGIN KNOWLEDGE SUPPLY LOCKS
 REVOKE ALL ON FUNCTION karda_kb.supply_current(UUID,UUID),karda_kb.supply_catalog(),karda_kb.supply_original(UUID,UUID,UUID,UUID),karda_kb.supply_bundle_public(UUID) FROM PUBLIC;
@@ -62,5 +64,6 @@ GRANT UPDATE(revision,active_version,state) ON karda_kb.supply_bundle TO karda_s
 GRANT UPDATE(state,revision) ON karda_kb.supply_policy TO karda_svc;
 GRANT UPDATE(config,revision,updated_at) ON karda_kb.supply_preference TO karda_svc;
 GRANT UPDATE(state,reviewed_by) ON karda_kb.supply_entity_mapping TO karda_svc;
+GRANT UPDATE(approved_by,approved_at) ON karda_kb.supply_bundle_version TO karda_svc;
 -- END KNOWLEDGE SUPPLY LOCKS
 COMMIT;

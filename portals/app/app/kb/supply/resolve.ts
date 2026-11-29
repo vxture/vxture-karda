@@ -4,7 +4,7 @@ import { fingerprint } from '../core/contract';
 import { consumerTx } from './repository';
 import { bundleConfig, consumerKey, type ConsumerActor, type Invocation, type Ref, type SupplyAction } from './contract';
 export function policyGuard(snapshot: any, action: SupplyAction, service: string | null, fields: string[] = []) {
-    const policies = snapshot.policies.filter((p: any) => !p.serviceId || p.serviceId === service);
+    const policies = snapshot.policies.filter((p: any) => snapshot.policyScoped || !p.serviceId || p.serviceId === service);
     if (policies.some((p: any) => p.actions.includes(action) || p.actions.includes('discover') || p.fields.some((f: string) => fields.includes(f))))
         throw Error('supply_scope_denied');
     return policies;
@@ -70,7 +70,11 @@ export async function resolveExecution(actor: ConsumerActor, q: Invocation, pool
             v = await consumerTx(actor, async (db) => (await db.query('SELECT karda_kb.supply_current($1,$2) AS value', [ref.id, ref.mode === 'fixed' ? ref.version : null])).rows[0].value, pool);
             if (!v)
                 throw Error('supply_not_found');
-            policyGuard(v, q.action, q.bundleId ?? null, q.fields);
+            const scopes = [...new Set([...(q.bundleId ? [q.bundleId] : []), ...stack])];
+            policyGuard(v, q.action, null, q.fields);
+            for (const scope of scopes)
+                policyGuard(v, q.action, scope, q.fields);
+            v = { ...v, policies: v.policies.filter((p: any) => !p.serviceId || scopes.includes(p.serviceId)), policyScoped: true };
         }
         else {
             if (!c.privateActor || !c.workspace || c.mode === 'service')

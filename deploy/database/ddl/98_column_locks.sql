@@ -520,4 +520,5 @@ GRANT UPDATE(revision,active_version,state) ON karda_kb.supply_bundle TO karda_s
 GRANT UPDATE(state,revision) ON karda_kb.supply_policy TO karda_svc;
 GRANT UPDATE(config,revision,updated_at) ON karda_kb.supply_preference TO karda_svc;
 GRANT UPDATE(state,reviewed_by) ON karda_kb.supply_entity_mapping TO karda_svc;
+GRANT UPDATE(approved_by,approved_at) ON karda_kb.supply_bundle_version TO karda_svc;
 -- END KNOWLEDGE SUPPLY LOCKS
