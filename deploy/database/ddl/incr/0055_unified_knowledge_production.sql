@@ -52,7 +52,7 @@ DECLARE s JSONB; tenant UUID; BEGIN s:=karda_kb.core_scope();IF s->>'realm'<>'cu
 SELECT tenant_ref INTO tenant FROM karda_kb.knowledge_space WHERE id=(s->>'space')::uuid AND kind='tenant';
 IF tenant IS NULL OR NOT EXISTS(SELECT 1 FROM vx_provision.app_instance WHERE workspace_id=(s->>'workspace')::uuid AND tenant_id=tenant AND product_code='karda' AND status='provisioned') THEN RAISE EXCEPTION 'core_legacy_tenant_unverified';END IF;
 IF NOT EXISTS(SELECT 1 FROM karda_kb.knowledge_team WHERE id=team AND space_id=(s->>'space')::uuid) THEN RAISE EXCEPTION 'core_scope_required';END IF;
-UPDATE karda_kb.knowledge_base SET space_id=(s->>'space')::uuid,responsible_team_id=team,core_revision=core_revision+1 WHERE id=target AND space_id IS NULL AND workspace_id=(s->>'workspace')::uuid AND (owner_sub IS NULL OR owner_sub=s->>'subject');IF NOT FOUND THEN RAISE EXCEPTION 'core_legacy_unavailable';END IF;
+UPDATE karda_kb.knowledge_base SET space_id=(s->>'space')::uuid,responsible_team_id=team,core_revision=core_revision+1 WHERE id=target AND owner_type IN ('tenant','user') AND deleted_at IS NULL AND space_id IS NULL AND workspace_id=(s->>'workspace')::uuid AND (owner_sub IS NULL OR owner_sub=s->>'subject');IF NOT FOUND THEN RAISE EXCEPTION 'core_legacy_unavailable';END IF;
 END $$;
 REVOKE ALL ON FUNCTION karda_kb.core_adopt_legacy(UUID,UUID) FROM PUBLIC;
 DO $$ DECLARE t TEXT; BEGIN FOREACH t IN ARRAY ARRAY['document','entry','assertion','entity','binding','processing_task'] LOOP
