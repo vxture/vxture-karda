@@ -1,0 +1,83 @@
+name: operations-config
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type yes to update only Karda operations configuration"
+        required: true
+        type: string
+      expected_sha:
+        description: "Full workflow checkout SHA"
+        required: true
+        type: string
+      deployed_sha:
+        description: "Full currently deployed Karda application SHA"
+        required: true
+        type: string
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  configure:
+    name: operations-config
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+    steps:
+      - name: Verify explicit version pins
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          ACTUAL_SHA: ${{ github.sha }}
+          DEPLOYED_SHA: ${{ inputs.deployed_sha }}
+        run: |
+          set -euo pipefail
+          test "$CONFIRM" = yes
+          test "$EXPECTED_SHA" = "$ACTUAL_SHA"
+          [[ "$DEPLOYED_SHA" =~ ^[a-f0-9]{40}$ ]]
+      - name: Checkout reviewed configuration helper
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+      - name: Focused configuration boundary checks
+        run: python3 -m unittest discover -s deploy -p test_configure_operations.py
+      - name: Join tailnet and prepare SSH
+        uses: ./.github/actions/tailnet-ssh-connect
+        with:
+          tailscale-oauth-client-id: ${{ secrets.TAILSCALE_OAUTH_CLIENT_ID }}
+          tailscale-oauth-secret: ${{ secrets.TAILSCALE_OAUTH_CLIENT_SECRET }}
+          tailscale-tag: ${{ vars.TAILSCALE_OAUTH_CLIENT_TAG }}
+          deploy-host: ${{ secrets.DEPLOY_WORKER02_HOST }}
+          deploy-port: ${{ secrets.DEPLOY_WORKER02_PORT }}
+          deploy-ssh-key: ${{ secrets.DEPLOY_WORKER02_SSH_KEY }}
+          deploy-ssh-passphrase: ${{ secrets.DEPLOY_WORKER02_SSH_KEY_PASSPHRASE }}
+          deploy-known-hosts: ${{ secrets.DEPLOY_WORKER02_KNOWN_HOSTS }}
+      - name: Apply four parameters and recreate only Karda app
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_WORKER02_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_WORKER02_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_WORKER02_PORT }}
+          DEPLOYED_SHA: ${{ inputs.deployed_sha }}
+          RUN_ID: ${{ github.run_id }}
+          KARDA_OPS_CLIENT_ID: ${{ secrets.KARDA_OPS_CLIENT_ID }}
+          KARDA_OPS_CLIENT_SECRET: ${{ secrets.KARDA_OPS_CLIENT_SECRET }}
+          KARDA_OPS_PRODUCT_ID: ${{ secrets.KARDA_OPS_PRODUCT_ID }}
+          KARDA_OPS_ENABLED: ${{ secrets.KARDA_OPS_ENABLED }}
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_HOST"
+          test -n "$DEPLOY_USER"
+          test -n "$KARDA_OPS_CLIENT_ID"
+          test -n "$KARDA_OPS_CLIENT_SECRET"
+          test -n "$KARDA_OPS_PRODUCT_ID"
+          test "$KARDA_OPS_ENABLED" = on
+          port="${DEPLOY_PORT:-22}"
+          remote_helper="/tmp/karda-operations-config-${RUN_ID}.py"
+          ssh_opts=(-i ~/.ssh/deploy_key -p "$port" -o ServerAliveInterval=30 -o ServerAliveCountMax=10 -o ConnectTimeout=30)
+          trap 'ssh "${ssh_opts[@]}" "$DEPLOY_USER@$DEPLOY_HOST" "rm -f -- ${remote_helper}" >/dev/null 2>&1 || true' EXIT
+          scp -i ~/.ssh/deploy_key -P "$port" -o ConnectTimeout=30 deploy/configure_operations.py "$DEPLOY_USER@$DEPLOY_HOST:$remote_helper"
+          python3 -c 'import json,os,sys; from deploy.configure_operations import KEYS,validate; json.dump(validate({k:os.environ[k] for k in KEYS}),sys.stdout)' \
+            | ssh "${ssh_opts[@]}" "$DEPLOY_USER@$DEPLOY_HOST" "python3 '$remote_helper' '$DEPLOYED_SHA'"
