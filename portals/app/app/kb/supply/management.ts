@@ -8,63 +8,104 @@ import { bundleConfig, ACTIONS, consumerKey, type ConsumerActor, type Invocation
 import { consumerTx } from './repository';
 import { resolveExecution } from './resolve';
 async function rawBrowse(actor: ConsumerActor, pool?: Pool) { return consumerTx(actor, async (db) => ({ bundles: (await db.query("SELECT b.*,v.config,v.config_hash FROM karda_kb.supply_bundle b LEFT JOIN karda_kb.supply_bundle_version v ON v.id=b.active_version ORDER BY b.created_at DESC LIMIT 200")).rows, versions: (await db.query('SELECT id,bundle_id,version,config,config_hash FROM karda_kb.supply_bundle_version ORDER BY created_at DESC LIMIT 300')).rows, preferences: (await db.query('SELECT revision,config FROM karda_kb.supply_preference')).rows[0] ?? { revision: 0, config: {} }, calls: (await db.query('SELECT id,request_id,action,manifest_hash,manifest,status,result_count,output_bytes,reason_code,created_at FROM karda_kb.supply_execution ORDER BY created_at DESC LIMIT 100')).rows, mappings: (await db.query('SELECT * FROM karda_kb.supply_entity_mapping ORDER BY created_at DESC LIMIT 100')).rows }), pool); }
-export async function consumerCommand(actor: ConsumerActor, c: any, pool?: Pool) { return consumerTx(actor, async (db, s) => { if (c.action === 'preferenceSave') {
-    const revision = (await db.query('SELECT revision FROM karda_kb.supply_preference FOR UPDATE')).rows[0]?.revision ?? 0;
-    if (revision !== integer(c.expectedRevision))
-        throw Error('supply_conflict');
-    const cfg = c.config;
-    if (!cfg || !Array.isArray(cfg.kbIds) || cfg.kbIds.length > 20 || !Number.isSafeInteger(cfg.topK) || cfg.topK < 1 || cfg.topK > 100 || !Number.isSafeInteger(cfg.contextBytes) || cfg.contextBytes < 4096 || cfg.contextBytes > 262144)
-        throw Error('supply_invalid_preference');
-    const value = { kbIds: [...new Set(cfg.kbIds.map(uuid))], topK: cfg.topK, contextBytes: cfg.contextBytes, defaultService: cfg.defaultService ? uuid(cfg.defaultService) : null };
-    await db.query('INSERT INTO karda_kb.supply_preference(consumer_key,config) VALUES($1,$2) ON CONFLICT(consumer_key) DO UPDATE SET revision=supply_preference.revision+1,config=EXCLUDED.config,updated_at=now()', [consumerKey(s), JSON.stringify(value)]);
-    return { saved: true };
-} if (c.action === 'feedback') {
-    const call = (await db.query('SELECT id FROM karda_kb.supply_execution WHERE id=$1', [uuid(c.executionId)])).rows[0];
-    if (!call || !['useful', 'incorrect', 'missing'].includes(c.rating))
-        throw Error('supply_not_found');
-    await db.query('INSERT INTO karda_kb.supply_feedback(id,consumer_key,execution_id,rating,note) VALUES($1,$2,$3,$4,$5)', [randomUUID(), consumerKey(s), call.id, c.rating, text(c.note, 2000)]);
-    return { saved: true };
-} throw Error('supply_invalid_action'); }, pool); }
+export async function consumerCommand(actor: ConsumerActor, c: any, pool?: Pool) {
+    return consumerTx(actor, async (db, s) => {
+        if (c.action === 'preferenceSave') {
+            await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,57))', ['supply:preferences:' + consumerKey(s)]);
+            const revision = (await db.query('SELECT revision FROM karda_kb.supply_preference FOR UPDATE')).rows[0]?.revision ?? 0;
+            if (revision !== integer(c.expectedRevision))
+                throw Error('supply_conflict');
+            const cfg = c.config;
+            if (!cfg || !Array.isArray(cfg.kbIds) || cfg.kbIds.length > 20 || !Number.isSafeInteger(cfg.topK) || cfg.topK < 1 || cfg.topK > 100 || !Number.isSafeInteger(cfg.contextBytes) || cfg.contextBytes < 4096 || cfg.contextBytes > 262144)
+                throw Error('supply_invalid_preference');
+            const value = { kbIds: [...new Set(cfg.kbIds.map(uuid))], topK: cfg.topK, contextBytes: cfg.contextBytes, defaultService: cfg.defaultService ? uuid(cfg.defaultService) : null };
+            await db.query('INSERT INTO karda_kb.supply_preference(consumer_key,config) VALUES($1,$2) ON CONFLICT(consumer_key) DO UPDATE SET revision=supply_preference.revision+1,config=EXCLUDED.config,updated_at=now()', [consumerKey(s), JSON.stringify(value)]);
+            return { saved: true };
+        }
+        if (c.action === 'feedback') {
+            const call = (await db.query('SELECT id FROM karda_kb.supply_execution WHERE id=$1', [uuid(c.executionId)])).rows[0];
+            if (!call || !['useful', 'incorrect', 'missing'].includes(c.rating))
+                throw Error('supply_not_found');
+            await db.query('INSERT INTO karda_kb.supply_feedback(id,consumer_key,execution_id,rating,note) VALUES($1,$2,$3,$4,$5)', [randomUUID(), consumerKey(s), call.id, c.rating, text(c.note, 2000)]);
+            return { saved: true };
+        }
+        throw Error('supply_invalid_action');
+    }, pool);
+}
 export async function manageCommand(actor: Actor, consumer: ConsumerActor, c: any, pool?: Pool) {
     const action = text(c.action, 40), id = uuid(c.id), note = text(c.note, 2000);
     let config: any = null;
     if (['bundleSave', 'bundleActivate'].includes(action)) {
         if (action === 'bundleActivate') {
-            config = await consumerTx(consumer, async (db) => { const v = (await db.query('SELECT config FROM karda_kb.supply_bundle_version WHERE id=$1 AND bundle_id=$2', [uuid(c.versionId), id])).rows[0]; if (!v)
-                throw Error('supply_not_found'); return bundleConfig(v.config); }, pool);
+            config = await consumerTx(consumer, async (db) => {
+                const v = (await db.query('SELECT config FROM karda_kb.supply_bundle_version WHERE id=$1 AND bundle_id=$2', [uuid(c.versionId), id])).rows[0];
+                if (!v)
+                    throw Error('supply_not_found');
+                return bundleConfig(v.config);
+            }, pool);
             await resolveExecution(consumer, { requestId: uuid(c.requestId), action: config.actions[0], refs: config.refs, query: '', topK: config.topK, fields: [] }, pool);
         }
         if (action === 'bundleSave') {
-            config = bundleConfig(c.config);if(config.refs.some((r:any)=>r.kind==='bundle'&&r.id===id))throw Error('supply_cycle');
+            config = bundleConfig(c.config);
+            if (config.refs.some((r: any) => r.kind === 'bundle' && r.id === id))
+                throw Error('supply_cycle');
             await resolveExecution(consumer, { requestId: uuid(c.requestId), action: config.actions[0], refs: config.refs, query: '', topK: config.topK, fields: [] }, pool);
         }
     }
+    if (['mappingSubmit', 'mappingApprove'].includes(action)) {
+        const mapping = action === 'mappingSubmit' ? { bundle_id: c.bundleId, left_ref: c.left, right_ref: c.right } : await consumerTx(consumer, async (db) => (await db.query('SELECT bundle_id,left_ref,right_ref FROM karda_kb.supply_entity_mapping WHERE id=$1', [id])).rows[0], pool);
+        if (!mapping)
+            throw Error('supply_not_found');
+        const resolved = await resolveExecution(consumer, { requestId: uuid(c.requestId), action: 'graph', bundleId: uuid(mapping.bundle_id), refs: [], query: '', topK: 100, fields: [] }, pool);
+        for (const r of [mapping.left_ref, mapping.right_ref])
+            if (!resolved.leaves.some(v => v.kbId === r.kbId && v.releaseId === r.releaseId && v.payload.items.some((x: any) => x.id === r.contentId && x.kind === 'entity')))
+                throw Error('supply_invalid_mapping');
+    }
     if (config) {
-        const check = async (ref: any, path: string[], depth: number): Promise<void> => { if (depth > 4)
-            throw Error('supply_depth'); if (ref.kind !== 'bundle')
-            return; if (ref.id === id || path.includes(ref.id))
-            throw Error('supply_cycle'); const cfg = await consumerTx(consumer, async (db) => { const v = (await db.query('SELECT v.config FROM karda_kb.supply_bundle b JOIN karda_kb.supply_bundle_version v ON v.id=COALESCE($2,b.active_version) WHERE b.id=$1', [ref.id, ref.mode === 'fixed' ? ref.version : null])).rows[0]; if (!v)
-            throw Error('supply_not_found'); return bundleConfig(v.config); }, pool); for (const child of cfg.refs)
-            await check(child, [...path, ref.id], depth + 1); };
+        const check = async (ref: any, path: string[], depth: number): Promise<void> => {
+            if (depth > 4)
+                throw Error('supply_depth');
+            if (ref.kind !== 'bundle')
+                return;
+            if (ref.id === id || path.includes(ref.id))
+                throw Error('supply_cycle');
+            const cfg = await consumerTx(consumer, async (db) => {
+                const v = (await db.query('SELECT v.config FROM karda_kb.supply_bundle b JOIN karda_kb.supply_bundle_version v ON v.id=COALESCE($2,b.active_version) WHERE b.id=$1', [ref.id, ref.mode === 'fixed' ? ref.version : null])).rows[0];
+                if (!v)
+                    throw Error('supply_not_found');
+                return bundleConfig(v.config);
+            }, pool);
+            for (const child of cfg.refs)
+                await check(child, [...path, ref.id], depth + 1);
+        };
         for (const ref of config.refs)
             await check(ref, [], 1);
     }
     if (['policySave', 'policyStop'].includes(action))
-        return scoped(actor, 'publish', uuid(c.kbId), async (db, s) => { if (s.collaboration || !permitted(s, 'archive', c.kbId))
-            throw Error('supply_scope_denied'); const old = await previousCommand(db, s, c); if (old)
-            return old; if (action === 'policySave') {
-            if (!['all', 'tenant', 'subject', 'product'].includes(c.selectorKind) || !Array.isArray(c.actions) || !Array.isArray(c.fields) || !c.actions.length && !c.fields.length || c.actions.some((a: any) => !ACTIONS.includes(a)) || c.fields.some((f: any) => !['body', 'title', 'sourceLink', 'original', 'export', 'excerpt', 'fullText'].includes(f)))
-                throw Error('supply_invalid_policy');
-            const starts = new Date(c.startsAt ?? Date.now()), expires = c.expiresAt ? new Date(c.expiresAt) : null;
-            if (!Number.isFinite(starts.getTime()) || expires && (!Number.isFinite(expires.getTime()) || expires <= starts))
-                throw Error('supply_invalid_expiry');
-            await db.query('INSERT INTO karda_kb.supply_policy(id,space_id,kb_id,selector_kind,selector_value,actions,fields,service_id,starts_at,expires_at,reason,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)', [id, s.space, uuid(c.kbId), c.selectorKind, c.selectorKind === 'all' ? '*' : text(c.selectorValue, 160), JSON.stringify(c.actions), JSON.stringify(c.fields), c.serviceId ? uuid(c.serviceId) : null, starts, expires, note, actorKey(s)]);
-        }
-        else {
-            const r = await db.query("UPDATE karda_kb.supply_policy SET state='stopped',revision=revision+1 WHERE id=$1 AND kb_id=$2 AND revision=$3 RETURNING id", [id, c.kbId, integer(c.expectedRevision)]);
-            if (!r.rowCount)
-                throw Error('supply_conflict');
-        } await audit(db, s, c.kbId, action, note, { id }); const result = { id }; await saveCommand(db, s, c, result); return result; }, pool);
+        return scoped(actor, 'publish', uuid(c.kbId), async (db, s) => {
+            if (s.collaboration || !permitted(s, 'archive', c.kbId))
+                throw Error('supply_scope_denied');
+            const old = await previousCommand(db, s, c);
+            if (old)
+                return old;
+            if (action === 'policySave') {
+                if (!['all', 'tenant', 'subject', 'product'].includes(c.selectorKind) || !Array.isArray(c.actions) || !Array.isArray(c.fields) || !c.actions.length && !c.fields.length || c.actions.some((a: any) => !ACTIONS.includes(a)) || c.fields.some((f: any) => !['body', 'title', 'sourceLink', 'original', 'export', 'excerpt', 'fullText'].includes(f)))
+                    throw Error('supply_invalid_policy');
+                const starts = new Date(c.startsAt ?? Date.now()), expires = c.expiresAt ? new Date(c.expiresAt) : null;
+                if (!Number.isFinite(starts.getTime()) || expires && (!Number.isFinite(expires.getTime()) || expires <= starts))
+                    throw Error('supply_invalid_expiry');
+                await db.query('INSERT INTO karda_kb.supply_policy(id,space_id,kb_id,selector_kind,selector_value,actions,fields,service_id,starts_at,expires_at,reason,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)', [id, s.space, uuid(c.kbId), c.selectorKind, c.selectorKind === 'all' ? '*' : text(c.selectorValue, 160), JSON.stringify(c.actions), JSON.stringify(c.fields), c.serviceId ? uuid(c.serviceId) : null, starts, expires, note, actorKey(s)]);
+            }
+            else {
+                const r = await db.query("UPDATE karda_kb.supply_policy SET state='stopped',revision=revision+1 WHERE id=$1 AND kb_id=$2 AND revision=$3 RETURNING id", [id, c.kbId, integer(c.expectedRevision)]);
+                if (!r.rowCount)
+                    throw Error('supply_conflict');
+            }
+            await audit(db, s, c.kbId, action, note, { id });
+            const result = { id };
+            await saveCommand(db, s, c, result);
+            return result;
+        }, pool);
     return scoped(actor, 'create', undefined, async (db, s) => {
         const receipt = await previousCommand(db, s, c);
         if (receipt)
@@ -128,5 +169,17 @@ export async function manageCommand(actor: Actor, consumer: ConsumerActor, c: an
         return result;
     }, pool);
 }
-
-export async function browse(actor:ConsumerActor,pool?:Pool){const c=await actor.resolve(),raw=await rawBrowse(actor,pool),safe:any[]=[];for(const b of raw.bundles){const own=b.space_id===c.home&&(b.workspace_id===c.workspace||c.manage);if(!own){if(!b.config||b.config.audience!=='platform_all')continue;try{await resolveExecution(actor,{requestId:randomUUID(),action:b.config.actions[0],bundleId:b.id,query:'',refs:[],topK:1,fields:[]},pool);}catch{continue;}}safe.push(own?b:{id:b.id,kind:b.kind,state:b.state,revision:b.revision,active_version:b.active_version,config:b.config,config_hash:b.config_hash});}const ids=new Set(safe.map(b=>b.id));return{...raw,bundles:safe,versions:raw.versions.filter(v=>ids.has(v.bundle_id)),mappings:raw.mappings.filter(m=>ids.has(m.bundle_id))};}
+export async function browse(actor: ConsumerActor, pool?: Pool) { const c = await actor.resolve(), raw = await rawBrowse(actor, pool), safe: any[] = []; for (const b of raw.bundles) {
+    const own = b.space_id === c.home && (b.workspace_id === c.workspace || c.manage);
+    if (!own) {
+        if (!b.config || b.config.audience !== 'platform_all')
+            continue;
+        try {
+            await resolveExecution(actor, { requestId: randomUUID(), action: b.config.actions[0], bundleId: b.id, query: '', refs: [], topK: 1, fields: [] }, pool);
+        }
+        catch {
+            continue;
+        }
+    }
+    safe.push(own ? b : { id: b.id, kind: b.kind, state: b.state, revision: b.revision, active_version: b.active_version, config: b.config, config_hash: b.config_hash });
+} const ids = new Set(safe.map(b => b.id)); return { ...raw, bundles: safe, versions: raw.versions.filter(v => ids.has(v.bundle_id)), mappings: raw.mappings.filter(m => ids.has(m.bundle_id)) }; }

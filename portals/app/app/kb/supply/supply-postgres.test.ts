@@ -10,7 +10,7 @@ import { catalog, resolveExecution } from './resolve';
 import { executeSupply, supplyOriginal } from './execute';
 import { manageCommand, consumerCommand, browse } from './management';
 import { consumerTx } from './repository';
-import {consumerKey} from './contract';
+import { consumerKey } from './contract';
 import type { ConsumerActor } from './contract';
 const endpoint = process.env.KARDA_PROVISION_TEST_DATABASE_URL;
 test('T4 real PG: default-open public releases, policy denial, manifest consistency, mixed private isolation, bundle CAS, references and feedback', { skip: !endpoint, timeout: 120000 }, async () => {
@@ -28,15 +28,30 @@ test('T4 real PG: default-open public releases, policy denial, manifest consiste
     const opsReview: ConsumerActor = { resolve: async () => ({ ...await ops.resolve(), principal: 'workforce:' + (await reviewer.resolve()).subject, privateActor: reviewer }) };
     const cmd = async (who: Actor, kb: string, action: string, c: any = {}) => execute(who, { id: kb, action, note: 'T4 fixture', requestId: randomUUID(), expectedRevision: (await detail(who, kb, pool)).library.core_revision, ...c }, pool);
     const management = (who: Actor, c: ConsumerActor, action: string, extra: any) => manageCommand(who, c, { action, note: 'T4 fixture', requestId: randomUUID(), ...extra }, pool);
-    async function make(who: Actor, review: Actor, publicRelease: boolean, name: string) { const id = randomUUID(); kbIds.push(id); await execute(who, { id, action: 'create', name, requestId: randomUUID(), note: 'T4 fixture' }, pool); await admin.query("INSERT INTO karda_kb.knowledge_membership(space_id,team_id,realm,subject) SELECT space_id,responsible_team_id,$2,$3 FROM karda_kb.knowledge_base WHERE id=$1 ON CONFLICT DO NOTHING", [id, (await review.resolve()).realm, (await review.resolve()).subject]); const src = await cmd(who, id, 'save', { contentId: randomUUID(), kind: 'source', expectedContentVersion: 0, title: 'Restricted original', body: 'Retained complete source is private. Delivery follows the contract.', uri: 'https://example.gov/supply', rights: 'Fixture permission', validity: 'current' }); const fact = await cmd(who, id, 'save', { contentId: randomUUID(), kind: 'fact', expectedContentVersion: 0, title: 'Delivery term', body: 'Delivery follows the contract.', sourceRevisionId: src.revisionId, startOffset: 37, endOffset: 65 }); const ent = await cmd(who, id, 'save', { contentId: randomUUID(), kind: 'entity', expectedContentVersion: 0, title: 'Same entity', body: name }); const reviewId = (await cmd(who, id, 'submit')).reviewId; await cmd(review, id, 'approve', { reviewId }); let disclosure: any = null; if (publicRelease) {
-        await publicationCommand(who, { action: 'licenseSave', id, requestId: randomUUID(), note: 'T4 fixture', sourceId: src.contentId, expectedRevision: 0, basis: 'Synthetic public knowledge only', capabilities: { metadata: true, knowledge: true, excerpt: true, fullText: false, sourceLink: false, original: false, export: false } }, manifest, pool);
-        disclosure = (await publicationCommand(who, { action: 'disclosureSubmit', id, requestId: randomUUID(), note: 'T4 fixture' }, manifest, pool)).disclosureId;
-        await publicationCommand(review, { action: 'disclosureApprove', id, disclosureId: disclosure, requestId: randomUUID(), note: 'T4 independent' }, manifest, pool);
-    } const release = await cmd(who, id, 'publish', { reviewId, audience: publicRelease ? 'platform_all' : 'private', disclosureId: disclosure }); assert.equal((await runTask(who, id, String(release.taskId), {}, pool)).done, true); return { id, release: release.releaseId, source: src.contentId, entity: ent.contentId, fact: fact.contentId }; }
+    async function make(who: Actor, review: Actor, publicRelease: boolean, name: string) {
+        const id = randomUUID();
+        kbIds.push(id);
+        await execute(who, { id, action: 'create', name, requestId: randomUUID(), note: 'T4 fixture' }, pool);
+        await admin.query("INSERT INTO karda_kb.knowledge_membership(space_id,team_id,realm,subject) SELECT space_id,responsible_team_id,$2,$3 FROM karda_kb.knowledge_base WHERE id=$1 ON CONFLICT DO NOTHING", [id, (await review.resolve()).realm, (await review.resolve()).subject]);
+        const src = await cmd(who, id, 'save', { contentId: randomUUID(), kind: 'source', expectedContentVersion: 0, title: 'Restricted original', body: 'Retained complete source is private. Delivery follows the contract.', uri: 'https://example.gov/supply', rights: 'Fixture permission', validity: 'current' });
+        const fact = await cmd(who, id, 'save', { contentId: randomUUID(), kind: 'fact', expectedContentVersion: 0, title: 'Delivery term', body: 'Delivery follows the contract.', sourceRevisionId: src.revisionId, startOffset: 37, endOffset: 65 });
+        const ent = await cmd(who, id, 'save', { contentId: randomUUID(), kind: 'entity', expectedContentVersion: 0, title: 'Same entity', body: name });
+        const reviewId = (await cmd(who, id, 'submit')).reviewId;
+        await cmd(review, id, 'approve', { reviewId });
+        let disclosure: any = null;
+        if (publicRelease) {
+            await publicationCommand(who, { action: 'licenseSave', id, requestId: randomUUID(), note: 'T4 fixture', sourceId: src.contentId, expectedRevision: 0, basis: 'Synthetic public knowledge only', capabilities: { metadata: true, knowledge: true, excerpt: true, fullText: false, sourceLink: false, original: false, export: false } }, manifest, pool);
+            disclosure = (await publicationCommand(who, { action: 'disclosureSubmit', id, requestId: randomUUID(), note: 'T4 fixture' }, manifest, pool)).disclosureId;
+            await publicationCommand(review, { action: 'disclosureApprove', id, disclosureId: disclosure, requestId: randomUUID(), note: 'T4 independent' }, manifest, pool);
+        }
+        const release = await cmd(who, id, 'publish', { reviewId, audience: publicRelease ? 'platform_all' : 'private', disclosureId: disclosure });
+        assert.equal((await runTask(who, id, String(release.taskId), {}, pool)).done, true);
+        return { id, release: release.releaseId, source: src.contentId, entity: ent.contentId, fact: fact.contentId };
+    }
     const ref = (x: any, visibility = 'public', mode = 'follow') => ({ kind: 'kb', id: x.id, visibility, mode, version: mode === 'fixed' ? x.release : null });
     const invoke = (consumer: ConsumerActor, refs: any[], action = 'search', extra: any = {}) => executeSupply(consumer, { requestId: randomUUID(), action, refs, query: '', topK: 100, ...extra }, pool);
     try {
-        keys.push(consumerKey(await ca.resolve()),consumerKey(await cb.resolve()),consumerKey(await ops.resolve()),consumerKey(await opsReview.resolve()));
+        keys.push(consumerKey(await ca.resolve()), consumerKey(await cb.resolve()), consumerKey(await ops.resolve()), consumerKey(await opsReview.resolve()));
         const p1 = await make(owner, reviewer, true, 'P1'), p2 = await make(owner, reviewer, true, 'P2'), p3 = await make(owner, reviewer, true, 'P3'), privateKb = await make(a, ar, false, 'A secret library');
         assert.ok((await catalog(cb, pool)).items.some(x => x.id === p1.id));
         assert.equal(JSON.stringify(await catalog(cb, pool)).includes('A secret library'), false);
@@ -56,7 +71,7 @@ test('T4 real PG: default-open public releases, policy denial, manifest consiste
         assert.equal(JSON.stringify((await browse(cb, pool)).calls).includes('A secret library'), false);
         const call = ownCalls.calls[0];
         await consumerCommand(ca, { action: 'feedback', executionId: call.id, rating: 'useful', note: 'Fixture feedback' }, pool);
-        await assert.rejects(consumerCommand(cb, { action: 'feedback', executionId: call.id, rating: 'useful', note: 'Cross identity' }), /not_found/);
+        await assert.rejects(consumerCommand(cb, { action: 'feedback', executionId: call.id, rating: 'useful', note: 'Cross identity' }, pool), /not_found/);
         const deny = randomUUID();
         await management(owner, ops, 'policySave', { id: deny, kbId: p1.id, selectorKind: 'subject', selectorValue: 'customer:b', actions: ['search'], fields: [] });
         assert.equal((await invoke(cb, [ref(p1)])).status, 403);
@@ -95,7 +110,10 @@ test('T4 real PG: default-open public releases, policy denial, manifest consiste
         assert.equal((await pool.query('SELECT karda_kb.supply_current($1) AS v', [p1.id])).rows[0].v, null);
     }
     finally {
-        await pool.end();await admin.query('DELETE FROM karda_kb.supply_feedback WHERE consumer_key=ANY($1::varchar[])',[keys]);await admin.query('DELETE FROM karda_kb.supply_execution WHERE consumer_key=ANY($1::varchar[])',[keys]);await admin.query('DELETE FROM karda_kb.supply_preference WHERE consumer_key=ANY($1::varchar[])',[keys]);
+        await pool.end();
+        await admin.query('DELETE FROM karda_kb.supply_feedback WHERE consumer_key=ANY($1::varchar[])', [keys]);
+        await admin.query('DELETE FROM karda_kb.supply_execution WHERE consumer_key=ANY($1::varchar[])', [keys]);
+        await admin.query('DELETE FROM karda_kb.supply_preference WHERE consumer_key=ANY($1::varchar[])', [keys]);
         await admin.query('DELETE FROM karda_kb.supply_feedback WHERE execution_id IN (SELECT id FROM karda_kb.supply_execution WHERE manifest::text LIKE ANY($1::text[]))', [kbIds.map(id => '%' + id + '%')]);
         await admin.query('DELETE FROM karda_kb.supply_execution WHERE manifest::text LIKE ANY($1::text[])', [kbIds.map(id => '%' + id + '%')]);
         await admin.query('DELETE FROM karda_kb.supply_entity_mapping WHERE bundle_id=ANY($1::uuid[])', [bundles]);

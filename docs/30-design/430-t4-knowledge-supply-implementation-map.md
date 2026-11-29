@@ -9,3 +9,21 @@
 - 拒绝策略只收窄已公开消费，作用域限定资产责任空间；平台策略管理权限显式使用content.publish及library.manage交集，普通Owner不自动拥有。无字段任意JSON授权。
 - 无跨请求结果缓存首期保持no-store，manifest消费者指纹包含权限/配置/策略/来源资格；禁止旧公共缓存/opt-in链旁路。历史call仅存manifest和摘要，重放需当前资格。
 - T4仅原生知识读链，不新增模型调用/账单主体；缺正式运营费用时模型增强准确暂停。规则/Schema引用使用release实际清单，非Ontos。
+
+## 实际落点
+
+| 能力 | 模块/页面/约束 |
+|---|---|
+| 公开有效目录 | supply.catalog/current只返回T3批准payload与最小引用，当前披露/许可/来源/head/projection均有效才返回 |
+| 消费身份 | publicCustomer使用正式会话/中心会话状态；supplyTool沿用正式tool:karda签名/期限/actor；公共不依赖Karda管理订阅 |
+| 私有组成 | resolveExecution逐库调用既有Actor/readRelease，OBO再delegatedAccess；service模式无私有资格 |
+| 例外 | supply_policy按目标库管理+发布交集写入；selector all/tenant/subject/product、action/field/期限/服务、版本停止 |
+| 组合/版本 | supply_bundle(kind=service/collection)+version、DAG/深度/重复/预算、独立激活；ExecutionManifest最终重解析 |
+| 统一读链 | executeSupply/resultFor search/fact/evidence/graph/context/export；supplyOriginal原件/视觉前后当前资格核验 |
+| 原件与字段 | 最小SD原件函数仅输出内部元数据给服务层；客户端不见对象key；许可不足拒绝；字段隐藏先于检索匹配 |
+| 偏好/追踪/反馈 | consumer-key RLS隔离，版本CAS偏好；不可变execution仅清单/状态/计数/字节/错误，feedback不写知识 |
+| 冲突/映射 | 多源观点/同名实体保持独立；mapping审核/过期/撤销，执行清单只含当前有权且精确两端映射 |
+| 旧运行入口 | public-knowledge/original、knowledge-services/invoke旧API返回409指向统一入口；旧工具backends不再读取旧公共/semantic链；历史表不删 |
+| 接入与页面 | /knowledge-service-center不受私有管理套餐限制；双端工作台展开同SupplyPanel；/api/tools/knowledge_supply与MCP共用签名读链 |
+
+现有MCP channel身份/参数不能充当本工具的Agent身份：额外正式tool:kardaBearer才可调用，协议未提供无workspace主体或可信Agent实例时准确拒绝。旧工具的模型增强拒绝码明确费用契约缺失，不自动调用Atlas或上报到任意客户。首期无跨请求结果缓存，无需引入新缓存/向量/图基础设施。

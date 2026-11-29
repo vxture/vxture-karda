@@ -3,15 +3,26 @@ import { readRelease } from '../core/service';
 import { fingerprint } from '../core/contract';
 import { consumerTx } from './repository';
 import { bundleConfig, consumerKey, type ConsumerActor, type Invocation, type Ref, type SupplyAction } from './contract';
-export function policyGuard(snapshot: any, action: SupplyAction, service: string | null, fields: string[] = []) { const policies = snapshot.policies.filter((p: any) => !p.serviceId || p.serviceId === service); if (policies.some((p: any) => p.actions.includes(action) || p.actions.includes('discover') || p.fields.some((f: string) => fields.includes(f))))
-    throw Error('supply_scope_denied'); return policies; }
-export async function catalog(actor: ConsumerActor, pool?: Pool) { return consumerTx(actor, async (db) => { const rows = (await db.query('SELECT karda_kb.supply_catalog() AS value')).rows.map(x => x.value); return { items: rows.filter(v => { try {
-        policyGuard(v, 'discover', null);
-        return true;
-    }
-    catch {
-        return false;
-    } }).map(v => ({ id: v.kbId, releaseId: v.releaseId, hash: v.hash, ...v.payload.library })), defaultOpen: true }; }, pool); }
+export function policyGuard(snapshot: any, action: SupplyAction, service: string | null, fields: string[] = []) {
+    const policies = snapshot.policies.filter((p: any) => !p.serviceId || p.serviceId === service);
+    if (policies.some((p: any) => p.actions.includes(action) || p.actions.includes('discover') || p.fields.some((f: string) => fields.includes(f))))
+        throw Error('supply_scope_denied');
+    return policies;
+}
+export async function catalog(actor: ConsumerActor, pool?: Pool) {
+    return consumerTx(actor, async (db) => {
+        const rows = (await db.query('SELECT karda_kb.supply_catalog() AS value')).rows.map(x => x.value);
+        return { items: rows.filter(v => {
+                try {
+                    policyGuard(v, 'discover', null);
+                    return true;
+                }
+                catch {
+                    return false;
+                }
+            }).map(v => ({ id: v.kbId, releaseId: v.releaseId, hash: v.hash, ...v.payload.library })), defaultOpen: true, limit: 1000, truncated: rows.length >= 1000 };
+    }, pool);
+}
 export async function resolveExecution(actor: ConsumerActor, q: Invocation, pool?: Pool) {
     const c = await actor.resolve();
     const preference = await consumerTx(actor, async (db) => (await db.query('SELECT revision,config FROM karda_kb.supply_preference')).rows[0] ?? { revision: 0, config: {} }, pool);
@@ -25,9 +36,15 @@ export async function resolveExecution(actor: ConsumerActor, q: Invocation, pool
         if (ref.kind === 'bundle') {
             if (stack.includes(ref.id))
                 throw Error('supply_cycle');
-            const value = await consumerTx(actor, async (db) => { const b = (await db.query('SELECT * FROM karda_kb.supply_bundle WHERE id=$1 AND state=$2', [ref.id, 'active'])).rows[0]; if (!b)
-                throw Error('supply_not_found'); const v = (await db.query('SELECT * FROM karda_kb.supply_bundle_version WHERE bundle_id=$1 AND id=$2', [b.id, ref.mode === 'fixed' ? ref.version : b.active_version])).rows[0]; if (!v)
-                throw Error('supply_not_found'); return { bundle: b, version: v }; }, pool);
+            const value = await consumerTx(actor, async (db) => {
+                const b = (await db.query('SELECT * FROM karda_kb.supply_bundle WHERE id=$1 AND state=$2', [ref.id, 'active'])).rows[0];
+                if (!b)
+                    throw Error('supply_not_found');
+                const v = (await db.query('SELECT * FROM karda_kb.supply_bundle_version WHERE bundle_id=$1 AND id=$2', [b.id, ref.mode === 'fixed' ? ref.version : b.active_version])).rows[0];
+                if (!v)
+                    throw Error('supply_not_found');
+                return { bundle: b, version: v };
+            }, pool);
             const cfg = bundleConfig(value.version.config);
             if (cfg.audience === 'private' && (ref.visibility === 'public' || value.bundle.space_id !== c.home || value.bundle.workspace_id !== c.workspace || c.mode === 'service'))
                 throw Error('supply_scope_denied');
@@ -83,7 +100,8 @@ export async function resolveExecution(actor: ConsumerActor, q: Invocation, pool
         await visit(ref, []);
     budget.topK = Math.min(budget.topK, preference.config.topK ?? 100);
     budget.contextBytes = Math.min(budget.contextBytes, preference.config.contextBytes ?? 262144);
-    const mappings = await consumerTx(actor, async (db) => (await db.query("SELECT id,bundle_id,left_ref,right_ref,expires_at FROM karda_kb.supply_entity_mapping WHERE bundle_id=ANY($1::uuid[]) AND state='approved' AND (expires_at IS NULL OR expires_at>now()) ORDER BY id", [bundles.map(b => b.id)])).rows, pool);
+    const mappingRows = await consumerTx(actor, async (db) => (await db.query("SELECT id,bundle_id,left_ref,right_ref,expires_at FROM karda_kb.supply_entity_mapping WHERE bundle_id=ANY($1::uuid[]) AND state='approved' AND (expires_at IS NULL OR expires_at>now()) ORDER BY id", [bundles.map(b => b.id)])).rows, pool);
+    const mappings = mappingRows.map((m: any) => ({ ...m, expires_at: m.expires_at?.toISOString() ?? null })).filter((m: any) => [m.left_ref, m.right_ref].every(r => leaves.some(v => v.kbId === r.kbId && v.releaseId === r.releaseId && v.payload.items.some((x: any) => x.id === r.contentId && x.kind === 'entity'))));
     const manifest = { schema: 'karda-execution/v1', consumer: consumerKey(c), authority: c.stamp, action: q.action, refs: leaves.map(v => ({ kbId: v.kbId, releaseId: v.releaseId, hash: v.hash, headId: v.intent === 'follow' ? v.headId : null, headVersion: v.intent === 'follow' ? v.headVersion : null, intent: v.intent, rights: v.rights, policies: v.policies, schema: v.schema, rules: v.rules, private: !!v.private })), bundles, budget, preferenceRevision: preference.revision, mappings };
     return { manifest, hash: fingerprint(manifest), leaves, budget, mappings };
 }

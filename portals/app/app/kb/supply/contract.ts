@@ -33,12 +33,24 @@ export interface BundleConfig {
     contextBytes: number;
     purpose: string;
 }
-export function bundleConfig(value: unknown): BundleConfig { const c = value as any; if (!c || typeof c !== 'object' || Array.isArray(c) || !Array.isArray(c.refs) || !c.refs.length || c.refs.length > 20 || !Array.isArray(c.actions) || !c.actions.length || c.actions.some((a: unknown) => !ACTIONS.includes(a as SupplyAction)) || !['private', 'platform_all'].includes(c.audience))
-    throw Error('supply_invalid_config'); const refs = c.refs.map((r: any): Ref => { if (!['kb', 'bundle'].includes(r.kind) || !['fixed', 'follow'].includes(r.mode) || !['private', 'public'].includes(r.visibility))
-    throw Error('supply_invalid_ref'); if (c.audience === 'platform_all' && r.visibility !== 'public')
-    throw Error('supply_private_composition'); return { kind: r.kind, id: uuid(r.id), mode: r.mode, version: r.mode === 'fixed' ? uuid(r.version) : null, visibility: r.visibility }; }); if (new Set(refs.map((r: Ref) => r.kind + ':' + r.id)).size !== refs.length)
-    throw Error('supply_duplicate_ref'); const topK = integer(c.topK), contextBytes = integer(c.contextBytes); if (topK < 1 || topK > 100 || contextBytes < 4096 || contextBytes > 262144)
-    throw Error('supply_budget'); return { name: text(c.name, 255), description: typeof c.description === 'string' ? c.description.slice(0, 2000) : '', audience: c.audience, refs, actions: [...new Set(c.actions)] as SupplyAction[], topK, contextBytes, purpose: text(c.purpose, 1000) }; }
+export function bundleConfig(value: unknown): BundleConfig {
+    const c = value as any;
+    if (!c || typeof c !== 'object' || Array.isArray(c) || !Array.isArray(c.refs) || !c.refs.length || c.refs.length > 20 || !Array.isArray(c.actions) || !c.actions.length || c.actions.some((a: unknown) => !ACTIONS.includes(a as SupplyAction)) || !['private', 'platform_all'].includes(c.audience))
+        throw Error('supply_invalid_config');
+    const refs = c.refs.map((r: any): Ref => {
+        if (!['kb', 'bundle'].includes(r.kind) || !['fixed', 'follow'].includes(r.mode) || !['private', 'public'].includes(r.visibility))
+            throw Error('supply_invalid_ref');
+        if (c.audience === 'platform_all' && r.visibility !== 'public')
+            throw Error('supply_private_composition');
+        return { kind: r.kind, id: uuid(r.id), mode: r.mode, version: r.mode === 'fixed' ? uuid(r.version) : null, visibility: r.visibility };
+    });
+    if (new Set(refs.map((r: Ref) => r.kind + ':' + r.id)).size !== refs.length)
+        throw Error('supply_duplicate_ref');
+    const topK = integer(c.topK), contextBytes = integer(c.contextBytes);
+    if (topK < 1 || topK > 100 || contextBytes < 4096 || contextBytes > 262144)
+        throw Error('supply_budget');
+    return { name: text(c.name, 255), description: typeof c.description === 'string' ? c.description.slice(0, 2000) : '', audience: c.audience, refs, actions: [...new Set(c.actions)] as SupplyAction[], topK, contextBytes, purpose: text(c.purpose, 1000) };
+}
 export interface Invocation {
     requestId: string;
     action: SupplyAction;
@@ -53,11 +65,22 @@ export interface Invocation {
     expectedManifest?: string;
     fields: string[];
 }
-export function invocation(value: unknown): Invocation { const c = value as any; if (!c || typeof c !== 'object' || Array.isArray(c) || Object.keys(c).some(k => !['requestId', 'action', 'refs', 'bundleId', 'query', 'topK', 'contentId', 'sourceId', 'kbId', 'releaseId', 'expectedManifest', 'fields'].includes(k)) || !ACTIONS.includes(c.action))
-    throw Error('supply_invalid_input'); let refs: Ref[] = []; if (c.refs !== undefined) {
-    refs = bundleConfig({ name: 'request', purpose: 'request', audience: 'private', refs: c.refs, actions: [c.action], topK: 10, contextBytes: 262144 }).refs;
-} const topK = c.topK === undefined ? 20 : integer(c.topK); if (topK < 1 || topK > 100)
-    throw Error('supply_budget'); const fields = c.fields ?? []; if (!Array.isArray(fields) || fields.some((f: unknown) => !['body', 'title', 'sourceLink', 'original', 'export', 'excerpt', 'fullText'].includes(String(f))))
-    throw Error('supply_invalid_fields'); if (c.expectedManifest !== undefined && !/^[a-f0-9]{64}$/.test(c.expectedManifest))
-    throw Error('supply_invalid_manifest'); return { requestId: uuid(c.requestId), action: c.action, refs, ...(c.bundleId ? { bundleId: uuid(c.bundleId) } : {}), query: typeof c.query === 'string' ? c.query.trim().slice(0, 500) : '', topK, ...Object.fromEntries(['contentId', 'sourceId', 'kbId', 'releaseId'].filter(k => c[k] !== undefined).map(k => [k, uuid(c[k])])), ...(c.expectedManifest ? { expectedManifest: c.expectedManifest } : {}), fields }; }
+export function invocation(value: unknown): Invocation {
+    const c = value as any;
+    if (!c || typeof c !== 'object' || Array.isArray(c) || Object.keys(c).some(k => !['requestId', 'action', 'refs', 'bundleId', 'query', 'topK', 'contentId', 'sourceId', 'kbId', 'releaseId', 'expectedManifest', 'fields'].includes(k)) || !ACTIONS.includes(c.action))
+        throw Error('supply_invalid_input');
+    let refs: Ref[] = [];
+    if (c.refs !== undefined) {
+        refs = bundleConfig({ name: 'request', purpose: 'request', audience: 'private', refs: c.refs, actions: [c.action], topK: 10, contextBytes: 262144 }).refs;
+    }
+    const topK = c.topK === undefined ? 20 : integer(c.topK);
+    if (topK < 1 || topK > 100)
+        throw Error('supply_budget');
+    const fields = c.fields ?? [];
+    if (!Array.isArray(fields) || fields.some((f: unknown) => !['body', 'title', 'sourceLink', 'original', 'export', 'excerpt', 'fullText'].includes(String(f))))
+        throw Error('supply_invalid_fields');
+    if (c.expectedManifest !== undefined && !/^[a-f0-9]{64}$/.test(c.expectedManifest))
+        throw Error('supply_invalid_manifest');
+    return { requestId: uuid(c.requestId), action: c.action, refs, ...(c.bundleId ? { bundleId: uuid(c.bundleId) } : {}), query: typeof c.query === 'string' ? c.query.trim().slice(0, 500) : '', topK, ...Object.fromEntries(['contentId', 'sourceId', 'kbId', 'releaseId'].filter(k => c[k] !== undefined).map(k => [k, uuid(c[k])])), ...(c.expectedManifest ? { expectedManifest: c.expectedManifest } : {}), fields };
+}
 export function failure(e: unknown) { const code = e instanceof Error && /^supply_[a-z_]+$/.test(e.message) ? e.message : 'supply_unavailable'; return { code, status: /unauthenticated/.test(code) ? 401 : /denied|scope|private_composition/.test(code) ? 403 : /not_found/.test(code) ? 404 : /changed|conflict|replay/.test(code) ? 409 : /invalid|budget|duplicate|cycle|depth/.test(code) ? 400 : 503 }; }
