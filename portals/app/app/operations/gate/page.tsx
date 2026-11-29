@@ -1,4 +1,8 @@
-import Link from 'next/link';
+import {redirect} from 'next/navigation';
+import {ProductGate} from '../../access/product-gate';
 import {operationsReturn} from '../lib/config';
+import {operatorContext} from '../lib/access';
+import {runtimeAuthority} from '../lib/authority';
+import {resolvePageAccess} from '../lib/page-access';
 export const dynamic='force-dynamic';
-export default async function Gate({searchParams}:{searchParams:Promise<{from?:string;reason?:string}>}){const p=await searchParams,from=operationsReturn(p.from??null),reason=p.reason;return <main className='mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-6 p-8'><h1 className='text-2xl font-semibold'>Karda 运营登录</h1><p>使用已获产品授权的员工账号进入。</p>{reason==='denied'?<p role='alert'>当前员工尚未获得本产品运营授权，请联系产品负责人。</p>:reason==='unavailable'?<p role='alert'>当前无法核验运营准入，请稍后重试。</p>:<p>请先登录员工账号。</p>}<Link className='rounded border p-3 text-center' href={'/operations/auth/login?'+new URLSearchParams({returnTo:from})}>使用 Accounts 员工身份登录</Link><Link href='/'>返回产品首页</Link></main>;}
+export default async function Gate({searchParams}:{searchParams:Promise<{from?:string|string[]}>}){const p=await searchParams,from=operationsReturn(typeof p.from==='string'?p.from:null),access=await resolvePageAccess({actor:operatorContext,authority:runtimeAuthority});if(access.state==='allowed')redirect(from==='/operations/gate'||from.startsWith('/operations/gate?')?'/operations':from);return <ProductGate productName='Karda' destination={from} operationsState={access.state}/>;}

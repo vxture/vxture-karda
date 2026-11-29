@@ -6,6 +6,7 @@ import { useTheme } from "@vxture/design-system";
 import { LocaleProvider, useLocale } from "../_shell/locale";
 import { isThrough, type AccessState } from "./types";
 import { gateView, type GatePhase } from "./view";
+import {operationsGateView,type OperationsGateState} from "./operations-view";
 import "./confirmed-design.css";
 import "./gate.css";
 
@@ -13,13 +14,14 @@ export interface ProductGateProps {
   productName: string;
   destination: string;
   tagline?: string;
+  operationsState?: OperationsGateState;
 }
 
 export function ProductGate(props: ProductGateProps) {
   return <LocaleProvider><Gate {...props} /></LocaleProvider>;
 }
 
-function Gate({ destination }: ProductGateProps) {
+function Gate({ destination, operationsState }: ProductGateProps) {
   const [phase, setPhase] = useState<GatePhase>({ kind: "verifying" });
   const { locale, setLocale } = useLocale();
   const { theme, setTheme } = useTheme();
@@ -29,6 +31,7 @@ function Gate({ destination }: ProductGateProps) {
   const en = locale === "en-US";
   const text = (zh: string, english: string) => en ? english : zh;
   const check = useCallback(async () => {
+    if(operationsState){window.location.reload();return;}
     if (request.current || redirected.current) return;
     const controller = new AbortController();
     request.current = controller;
@@ -49,18 +52,19 @@ function Gate({ destination }: ProductGateProps) {
       clearTimeout(timeout);
       if (request.current === controller) request.current = null;
     }
-  }, [destination]);
+  }, [destination,operationsState]);
   useEffect(() => {
+    if(operationsState)return;
     void check();
     return () => {
       const active = request.current;
       request.current = null;
       active?.abort();
     };
-  }, [check]);
-  const view = gateView(phase, destination, en);
-  const pending = phase.kind === "verifying";
-  const login = phase.kind === "resolved" && phase.state.status === "anonymous";
+  }, [check,operationsState]);
+  const view = operationsState?operationsGateView(operationsState,destination,en):gateView(phase, destination, en);
+  const pending = !operationsState&&phase.kind === "verifying";
+  const login = operationsState?operationsState==='login':phase.kind === "resolved" && phase.state.status === "anonymous";
   async function fullscreen() {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
@@ -84,13 +88,13 @@ function Gate({ destination }: ProductGateProps) {
         </div>
       </div></header>
       <main className="home-main home-panorama-main"><div className="home-content-inner"><div className="home-panorama-content">
-        <p className="home-panorama-eyebrow">AGENT KNOWLEDGE</p>
+        <p className="home-panorama-eyebrow">{operationsState?'PRODUCT OPERATIONS':'AGENT KNOWLEDGE'}</p>
         <section className="home-entry home-panorama-entry" aria-label={text("Karda \u8bbf\u95ee\u5165\u53e3", "Karda access")}>
           <div className={login ? "home-signin-content" : "entry-status"} aria-busy={pending}>
             <header className="home-login-heading"><p>WELCOME TO KARDA</p><h1 aria-live="polite">{view.title}</h1></header>
             <div className={login ? "home-login-illustration" : "entry-status-body"} aria-hidden="true"><img className="home-login-motif" src="/entry/karda-card-motif.svg" alt="" /></div>
             <div className="entry-core"><div className={login ? "home-login-actions" : "entry-operation-group"}>
-              {login && <div className="home-unified-account"><User size={24} /><div><strong>{text("\u5168\u5c40\u7edf\u4e00\u8d26\u53f7", "One platform account")}</strong><p>{text("\u8d26\u53f7\u3001\u5355\u4f4d\u4e0e\u5de5\u4f5c\u7a7a\u95f4\uff0c\u4e00\u5904\u8fde\u63a5", "Account, organization and workspace, connected")}</p></div></div>}
+              {login && <div className="home-unified-account"><User size={24} /><div><strong>{operationsState?text('统一员工身份','One workforce account'):text("\u5168\u5c40\u7edf\u4e00\u8d26\u53f7", "One platform account")}</strong><p>{operationsState?text('平台身份认证 · 产品运营授权','Platform identity · Product operations access'):text("\u8d26\u53f7\u3001\u5355\u4f4d\u4e0e\u5de5\u4f5c\u7a7a\u95f4\uff0c\u4e00\u5904\u8fde\u63a5", "Account, organization and workspace, connected")}</p></div></div>}
               <div className="entry-actions">
                 {pending ? <button className="entry-action" disabled><SpinnerGap className="entry-spinner" size={18} />{text("\u8fde\u63a5\u4e2d\u2026", "Connecting...")}</button> : <>
                   {view.action && <a className="entry-action" href={view.action.href} {...(view.action.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{view.action.label}{login && <ArrowRight size={16} />}</a>}
