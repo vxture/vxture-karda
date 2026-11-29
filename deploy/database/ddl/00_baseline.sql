@@ -1989,3 +1989,12 @@ CREATE TABLE IF NOT EXISTS karda_kb.public_feedback (
  id UUID PRIMARY KEY,workspace_id UUID NOT NULL,library_id UUID NOT NULL REFERENCES karda_kb.public_library(id),release_id UUID NOT NULL REFERENCES karda_kb.public_release(id),artifact_id UUID,request_id UUID,kind VARCHAR(24) NOT NULL CHECK(kind IN ('correction','no_evidence','outdated','delivery_error')),message TEXT NOT NULL,created_by VARCHAR(128) NOT NULL,state VARCHAR(16) NOT NULL DEFAULT 'open' CHECK(state IN ('open','triaged','resolved','dismissed')),resolution TEXT NOT NULL DEFAULT '',revision INTEGER NOT NULL DEFAULT 1,updated_by VARCHAR(128),updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 -- END PUBLIC DISTRIBUTION
+
+-- BEGIN OPERATIONS CENTER
+CREATE TABLE IF NOT EXISTS karda_kb.ops_product_settings (
+ product_code VARCHAR(32) PRIMARY KEY CHECK(product_code='karda'),revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0),config JSONB NOT NULL,updated_by VARCHAR(128) NOT NULL,updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS karda_kb.ops_product_settings_version (
+ product_code VARCHAR(32) NOT NULL CHECK(product_code='karda'),revision INTEGER NOT NULL CHECK(revision>0),config JSONB NOT NULL,config_hash VARCHAR(64) NOT NULL,request_id UUID NOT NULL UNIQUE,fingerprint VARCHAR(64) NOT NULL,result JSONB NOT NULL,created_by VARCHAR(128) NOT NULL,note TEXT NOT NULL,restored_from INTEGER,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),PRIMARY KEY(product_code,revision)
+);
+-- END OPERATIONS CENTER

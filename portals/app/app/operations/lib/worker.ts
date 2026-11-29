@@ -27,7 +27,7 @@ export async function dispatchPublicJobs(deps:DispatchDeps){const mutex=await de
  let sub:string|null;try{sub=await deps.resolve(delegation.rpsid);}catch(e){const renewal=e instanceof Error&&e.message==='operations_session_renewal_required';await postpone(deps,job,renewal?'operations_session_renewal_required':'operations_session_unavailable',!renewal);if(renewal)counts.paused++;else counts.deferred++;continue;}
  if(sub!==delegation.sub){await postpone(deps,job,'operations_session_revoked');counts.paused++;continue;}
  try{const result=await deps.run(sub,job.id,{delegationCipher:job.delegation_cipher});if('done'in result&&result.done)counts.completed++;else counts.skipped++;}
- catch(e){const code=e instanceof Error?e.message:'';if(['operations_job_changed','operations_invalid_state'].includes(code)){counts.skipped++;continue;}const denied=['operations_forbidden','operations_not_associated'].includes(code);await postpone(deps,job,denied?'operations_permission_revoked':'operations_dispatch_unavailable',!denied);if(denied)counts.paused++;else counts.deferred++;}
+ catch(e){const code=e instanceof Error?e.message:'';if(['operations_job_changed','operations_invalid_state'].includes(code)){counts.skipped++;continue;}const denied=['operations_forbidden','operations_not_associated','operations_automatic_paused'].includes(code);await postpone(deps,job,denied?'operations_permission_revoked':'operations_dispatch_unavailable',!denied);if(denied)counts.paused++;else counts.deferred++;}
  }return counts;
  }finally{if(locked)await mutex.query('SELECT pg_advisory_unlock(1903240,50)').catch(()=>{});mutex.release();}}
 /** Background work must not refresh a person's RP session or simulate activity. */

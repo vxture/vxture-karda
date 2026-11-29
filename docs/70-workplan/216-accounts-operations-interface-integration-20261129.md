@@ -15,7 +15,7 @@
 - [x] 服务端从独立员工RP会话取当前有效access token，检查精确aud、openid、sid/jti、operator、无租户/act/mode；令牌不回传前台或进入日志。
 - [x] 固定产品UUID核对、十进制signed-bigint revision、null姓名、effective、完整同版本分页；冲突/故障拒绝。
 - [x] 既有每次请求/后台任务前校验与提交后版本围栏接正式权威；Owner仍只有授权管理职责，不自动获得公共内容权限。
-- [ ] 集中CI与Karda发布。
+- [x] 集中CI与Karda发布：PR406，v0.12.63/b13635da；1239应用＋7Java零失败跳过。
 - [ ] 实际workforce客户端登记和Karda部署侧凭据/产品UUID配置核对。
 - [ ] 真实员工登录 → 当前准入 → Owner名单 → 本地细分角色/撤权实操。
 
@@ -26,3 +26,9 @@
 Karda部署持有独立KARDA_OPS_CLIENT_ID、KARDA_OPS_CLIENT_SECRET，KARDA_OPS_PRODUCT_ID为平台登记的Karda产品UUID；KARDA_OPS_ENABLED=on仅在正式登记核对完成后启用。配置不能使用customer客户端或随意UUID，不输出密钥。
 
 当前内置浏览器Opera跳到Accounts员工登录，需本人完成登录后只读核对现有Karda登记。没有真实员工会话和正确客户端配置时不能宣称授权打通；无凭据401与模拟transport不能替代实际授权验收。
+
+## 软件发布与实际阻断
+
+阶段CI46175848910/scan46175848984、主干CI46176164059/scan46176164094通过；部署46176458767成功。线上v0.12.63/b13635da，health/ready与全部依赖正常，无迁移。运营入口仍显示未配置、登录503 operations_not_configured，不能标记真实授权打通。
+
+[正式Release](https://github.com/vxture/vxture-karda/releases/tag/v0.12.63)。需本人在内置浏览器完成Opera员工登录后只读核对现有Karda workforce客户端/产品关系；未经用户进一步指示不修改平台配置或人员授权。最终收尾文档随下一功能提交带入，不单独运行全量。

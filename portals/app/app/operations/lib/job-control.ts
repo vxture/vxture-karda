@@ -1,3 +1,4 @@
+import {requireAutomaticDispatch} from './management';
 /**
  * Explicit task pause, recovery, cancellation and session rebinding.
  * @package @karda/app
@@ -23,7 +24,7 @@ export async function controlJob(actor:{sub:string;rpsid:string},value:unknown){
  if(job.attempt>=3)throw Error('operations_retry_exhausted');
  const source=(await db.query("SELECT revision,payload FROM karda_kb.public_artifact WHERE id=$1 AND library_id=$2 AND kind='source' FOR SHARE",[job.source_id,id])).rows[0];if(!source||source.revision!==job.source_revision||source.payload.archived===true)throw Error('operations_source_changed');
  state='queued';if(operation==='automatic')mode='automatic';
- if(mode==='automatic'){const cfg=operationsConfig();if(!cfg.enabled)throw Error('operations_not_configured');cipher=sealDelegation(cfg.clientSecret,{jobId,libraryId:id,sub:actor.sub,rpsid:actor.rpsid,expiresAt:Math.floor(Date.now()/1000)+Math.min(86400,cfg.sessionTtlSeconds)});}
+ if(mode==='automatic'){await requireAutomaticDispatch(db);const cfg=operationsConfig();if(!cfg.enabled)throw Error('operations_not_configured');cipher=sealDelegation(cfg.clientSecret,{jobId,libraryId:id,sub:actor.sub,rpsid:actor.rpsid,expiresAt:Math.floor(Date.now()/1000)+Math.min(86400,cfg.sessionTtlSeconds)});}
  }else if(operation==='manual'){mode='manual';if(job.state==='paused')state='queued';}else throw Error('operations_invalid_action');
  await db.query('UPDATE karda_kb.public_job SET state=$2,mode=$3,delegation_cipher=$4,revision=revision+1,dispatch_attempt=0,next_attempt_at=now(),error_code=NULL,updated_at=now() WHERE id=$1',[jobId,state,mode,cipher]);
  await db.query('UPDATE karda_kb.public_library SET revision=revision+1,updated_at=now() WHERE id=$1',[id]);await audit(db,actor.sub,'job_'+operation,id,note,{jobId,before:{state:job.state,mode:job.mode},after:{state,mode}});return{id,jobId};

@@ -1162,3 +1162,5 @@ No new application release yet. Full evidence and ordered continuation:
 - [208 平台页面走查与问题清单](208-platform-page-walkthrough-20261127.md)：页面观察完成41/41，36项问题/改进/待复核现象；含本体建模能力结论和后续整板块建议，未实施修复。
 
 - [209 平台功能贯通与真实状态修复](209-platform-functional-integration-20261127.md)：T1–T6及两项收尾完整计划，核心贯通已上线v0.12.56/PR399，T1–T6与两项收尾逐项确认；接口与业务验收保留项见文末。
+
+- [217 产品运营管理中心](217-product-operations-management-center-20261129.md)

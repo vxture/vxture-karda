@@ -2113,3 +2113,29 @@ model PublicFeedback {
  @@map("public_feedback")
  @@schema("karda_kb")
 }
+
+model OpsProductSettings {
+ productCode String @id @map("product_code") @db.VarChar(32)
+ revision Int @default(1)
+ config Json
+ updatedBy String @map("updated_by") @db.VarChar(128)
+ updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz()
+ @@map("ops_product_settings")
+ @@schema("karda_kb")
+}
+model OpsProductSettingsVersion {
+ productCode String @map("product_code") @db.VarChar(32)
+ revision Int
+ config Json
+ configHash String @map("config_hash") @db.VarChar(64)
+ requestId String @unique @map("request_id") @db.Uuid
+ fingerprint String @db.VarChar(64)
+ result Json
+ createdBy String @map("created_by") @db.VarChar(128)
+ note String
+ restoredFrom Int? @map("restored_from")
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+ @@id([productCode,revision])
+ @@map("ops_product_settings_version")
+ @@schema("karda_kb")
+}

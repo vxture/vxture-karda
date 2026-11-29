@@ -452,3 +452,9 @@ GRANT UPDATE(state,status,result_count,error_code,finished_at) ON karda_kb.publi
 GRANT UPDATE(state,resolution,revision,updated_by,updated_at) ON karda_kb.public_feedback TO karda_svc;
 GRANT UPDATE(distribution) ON karda_kb.public_library TO karda_svc;
 -- END PUBLIC DISTRIBUTION LOCKS
+
+-- BEGIN OPERATIONS CENTER LOCKS
+REVOKE UPDATE,DELETE ON karda_kb.ops_product_settings,karda_kb.ops_product_settings_version FROM karda_svc;
+GRANT SELECT,INSERT ON karda_kb.ops_product_settings,karda_kb.ops_product_settings_version TO karda_svc;
+GRANT UPDATE(revision,config,updated_by,updated_at) ON karda_kb.ops_product_settings TO karda_svc;
+-- END OPERATIONS CENTER LOCKS

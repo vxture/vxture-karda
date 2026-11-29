@@ -105,3 +105,5 @@ exercised (live since v0.1.0); the beta tier stays a reserved channel (TD-001).
 - [560 自动化知识源连接器中心](560-automatic-connectors-center-release-20261127.md)：PR398阶段验证与发布记录。
 
 - [570 平台功能贯通阶段发布](570-platform-functional-integration-release-20261127.md)：实施与阶段门禁记录，尚未上线。
+
+- [640 产品运营管理中心使用与发布](640-product-operations-management-center-guide-20261129.md)
