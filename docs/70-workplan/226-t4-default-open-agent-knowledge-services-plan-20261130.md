@@ -146,3 +146,7 @@ PR418。阶段SHA204f1d5c5ea3cb190f7be855d54a8782b5251a0a，CI46296435647/scan46
 阶段真实PG已验证默认开放、私有隔离/反馈范围、三库精确manifest、拒绝例外、公开组合独立激活、循环/私有组成拒绝、显式映射审核撤销、偏好CAS、相同请求不同参数冲突、执行中撤回及旧fixed拒绝、原件/导出正向许可和字段否决、无上下文拒绝。不是正式外部Agent/真实浏览器验收。
 
 正式协议边界：当前tool:karda短票据可信到act.sub调用产品、org/workspace及OBO用户，未知Agent实例和无workspace主体准确拒绝；MCP附加正式Bearer，不以参数里的org/workspace生成身份。模型费用758未交付仍不新增运营模型调用，T5不提前实施。
+
+## 14. 最终引用语义阶段通过
+
+3bc0eb4a提交CI46297548990/scan46297548966全通过；已批准历史fixed组合可消费，未审草稿在RLS不可见，指定服务deny对直接fixed引用和嵌套collection均生效。最终工具发现、Agent feedback/trace接线及文档提交待最后SHA检查。无生产变更，线上仍v0.12.72。

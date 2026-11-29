@@ -47,3 +47,5 @@ MCP的karda.knowledge_supply共用同一引擎，除既有channel认证外还需
 226 V01–V16区分真实PG自动场景、真实Accounts/Agent、桌面390px及外部费用。T1–T3真实界面/#409/平台758/外部账单和Feishu手动登录接管仍保留，不随本批匿名探针或合成身份测试关闭。T5配置分层未获批准，不在本批自动启动。
 
 对接issue103：出站结果带reviewed_release、精确release/contentRevision、公开发布时间及基于实际可披露字段的contentDigest（karda-disclosed-content/v1），不把审阅过等同事实已证实，不虚构断言Agent/断言时刻。本文档给出产品供给方向与撤回语义，真实yucer/Runos联调及其禁外发字段仍需双方正式核验；不能据T4软件关闭该issue。issue102属于真实OCR响应/模型计费契约，T4不新增OCR调用或证明真实账单，继续由T2/平台758联调记录承接。
+
+历史固定组合版本：只允许已独立审核过的历史配置版本；未审草稿不能因audience写为public被读取。调用时仍核验当前公共资格和所有嵌套服务例外。当前目录只列有效现行版本；fixed引用的历史配置不会自动改成当前版本。

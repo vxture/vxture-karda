@@ -27,3 +27,5 @@
 | 接入与页面 | /knowledge-service-center不受私有管理套餐限制；双端工作台展开同SupplyPanel；/api/tools/knowledge_supply与MCP共用签名读链 |
 
 现有MCP channel身份/参数不能充当本工具的Agent身份：额外正式tool:kardaBearer才可调用，协议未提供无workspace主体或可信Agent实例时准确拒绝。旧工具的模型增强拒绝码明确费用契约缺失，不自动调用Atlas或上报到任意客户。首期无跨请求结果缓存，无需引入新缓存/向量/图基础设施。
+
+固定组合版本以version.approved_by/approved_at证明历史独立审批；未审版本在消费RLS不可读。公开浏览仅列当前有效版本，明确fixed引用可解析已批准历史版本并重新核验当前组成资格。嵌套服务的例外沿整个引用路径求交，不能用fixed bundle ref或再套一层collection绕过指定service的deny。

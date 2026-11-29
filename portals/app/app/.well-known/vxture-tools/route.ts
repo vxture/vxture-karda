@@ -11,7 +11,7 @@ import { authenticateS2S } from "../../kb/tools/gateway";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request): Promise<Response> {
-  const auth = await authenticateS2S(req);
+  const auth = await authenticateS2S(req,true);
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
-  return NextResponse.json(manifest());
+  return NextResponse.json(manifest(),{headers:{'Cache-Control':'no-store'}});
 }

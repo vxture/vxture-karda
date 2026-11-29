@@ -1,3 +1,5 @@
+import { consumerCommand } from './management';
+import { consumerTx } from './repository';
 import { authenticateS2S } from '../tools/gateway';
 import { customerSnapshot } from '../core/actors';
 import { fingerprint, stableId } from '../core/contract';
@@ -23,6 +25,10 @@ export async function supplyTool(req: Request, value: any) {
                             } } } : {}) };
             } };
         await actor.resolve();
+        if (value.action === 'feedback')
+            return { status: 200, body: await consumerCommand(actor, value) };
+        if (value.action === 'trace')
+            return { status: 200, body: await consumerTx(actor, async (db) => ({ calls: (await db.query('SELECT id,request_id,action,manifest_hash,manifest,status,result_count,output_bytes,reason_code,created_at FROM karda_kb.supply_execution ORDER BY created_at DESC LIMIT 100')).rows })) };
         if (value.action === 'catalog')
             return { status: 200, body: await catalog(actor) };
         if (value.action === 'original' || value.action === 'preview') {
