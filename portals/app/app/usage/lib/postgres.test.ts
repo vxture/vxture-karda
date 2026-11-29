@@ -48,7 +48,7 @@ test("isolated PostgreSQL: content commits usage atomically; failed reports surv
     await admin.query("GRANT INSERT ON local_usage.raw TO karda_svc");
     await admin.query("DELETE FROM local_usage.raw WHERE workspace_id=$1", [ws]);
     await db.document.deleteMany({ where: { kbId: kb.id } });
-    await db.knowledgeBase.delete({ where: { id: kb.id } });
+    await admin.query('DELETE FROM karda_kb.knowledge_base WHERE id=$1',[kb.id]);
     await db.$disconnect(); await admin.end();
   }
 });

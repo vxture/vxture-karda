@@ -243,7 +243,10 @@ jobs:
 
       - name: Build app (Next.js standalone)
         if: env.CODE == 'true'
-        run: pnpm build
+        run: |
+          pnpm --filter @karda/app exec prisma generate
+          pnpm --filter @karda/app exec tsc --noEmit --pretty false
+          pnpm build
         env:
           # Provenance is read at runtime (server env), not baked by `next build`;
           # set GIT_SHA so the CI build environment is representative.

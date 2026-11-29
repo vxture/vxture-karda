@@ -186,8 +186,8 @@ export async function runExtractionPass(
       // in the tenant field type-checks, both are uuids, and it would have
       // resolved against the wrong tenant the moment the karda.extract grant
       // landed - which is exactly when nobody would be looking for it.
-      const tenantId = await tenantForWorkspace(doc.knowledgeBase.workspaceId);
-      if (!tenantId) {
+      const tenantId = doc.knowledgeBase.workspaceId ? await tenantForWorkspace(doc.knowledgeBase.workspaceId) : null;
+      if (!tenantId || !doc.knowledgeBase.workspaceId) {
         // Not provisioned on the platform yet: there is no tenant to bill or
         // authorize against, so this is not extractable rather than a failure.
         outcome = { documentId: doc.id, status: "not_extractable", reason: "no_platform_tenant", assertions: 0 };
