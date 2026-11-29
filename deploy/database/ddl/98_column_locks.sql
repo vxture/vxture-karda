@@ -510,3 +510,14 @@ GRANT EXECUTE ON FUNCTION karda_kb.core_platform_library_exists(UUID[]) TO karda
 GRANT UPDATE(responsible_team_id) ON karda_kb.knowledge_base TO karda_svc;
 -- END COLLABORATIVE GOVERNANCE LOCKS
 GRANT EXECUTE ON FUNCTION karda_kb.core_accept_invitation(UUID,INTEGER,TEXT),karda_kb.core_leave_collaboration(UUID,INTEGER),karda_kb.core_claim_team_manager(UUID),karda_kb.core_lock_library_access(UUID),karda_kb.core_team_responsibility_count(UUID) TO karda_svc;
+
+-- BEGIN KNOWLEDGE SUPPLY LOCKS
+REVOKE ALL ON FUNCTION karda_kb.supply_current(UUID,UUID),karda_kb.supply_catalog(),karda_kb.supply_original(UUID,UUID,UUID),karda_kb.supply_bundle_public(UUID) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION karda_kb.supply_current(UUID,UUID),karda_kb.supply_catalog(),karda_kb.supply_original(UUID,UUID,UUID),karda_kb.supply_bundle_public(UUID) TO karda_svc;
+REVOKE UPDATE,DELETE ON karda_kb.supply_bundle,karda_kb.supply_bundle_version,karda_kb.supply_policy,karda_kb.supply_execution,karda_kb.supply_preference,karda_kb.supply_entity_mapping,karda_kb.supply_feedback FROM karda_svc;
+GRANT SELECT,INSERT ON karda_kb.supply_bundle,karda_kb.supply_bundle_version,karda_kb.supply_policy,karda_kb.supply_execution,karda_kb.supply_preference,karda_kb.supply_entity_mapping,karda_kb.supply_feedback TO karda_svc;
+GRANT UPDATE(revision,active_version,state) ON karda_kb.supply_bundle TO karda_svc;
+GRANT UPDATE(state,revision) ON karda_kb.supply_policy TO karda_svc;
+GRANT UPDATE(config,revision,updated_at) ON karda_kb.supply_preference TO karda_svc;
+GRANT UPDATE(state,reviewed_by) ON karda_kb.supply_entity_mapping TO karda_svc;
+-- END KNOWLEDGE SUPPLY LOCKS

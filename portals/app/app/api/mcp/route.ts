@@ -1,3 +1,4 @@
+import {supplyTool} from '../../kb/supply/tool';
 import { NextResponse } from "next/server";
 import {
   MCP_PROTOCOL_VERSION,
@@ -66,17 +67,18 @@ export async function POST(req: Request): Promise<Response> {
     case "tools/list":
       return NextResponse.json(
         rpcResult(id, {
-          tools: MCP_TOOLS.map((t) => ({
+          tools: [{name:'karda.knowledge_supply',description:'Default-open reviewed multi-library knowledge service. Requires formal tool:karda Bearer in addition to channel authentication; self-reported tenant/Agent identity is not accepted.',inputSchema:{type:'object',properties:{action:{type:'string'},invocation:{type:'object'}},required:['action']}},...MCP_TOOLS.map((t) => ({
             name: t.name,
             description: t.description,
             inputSchema: t.inputSchema,
-          })),
+          }))],
         }),
       );
 
     case "tools/call": {
       const params = rpc.params ?? {};
       const name = typeof params.name === "string" ? params.name : "";
+      if(name==='karda.knowledge_supply'){const args=params.arguments&&typeof params.arguments==='object'?params.arguments:{};const result=await supplyTool(req,args);return NextResponse.json(rpcResult(id,{content:[{type:'text',text:JSON.stringify(result.body)}],isError:result.status>=400}),{headers:{'Cache-Control':'no-store'}});}
       if (!isMcpTool(name)) {
         // An unknown tool name is a protocol error, not an isError result -
         // the same line Runos itself draws for its four fixed tools.

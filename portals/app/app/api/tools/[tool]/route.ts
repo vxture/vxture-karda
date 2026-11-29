@@ -1,3 +1,4 @@
+import {supplyTool} from '../../../kb/supply/tool';
 import { NextResponse } from "next/server";
 import { authenticateS2S } from "../../../kb/tools/gateway";
 import { dispatchTool } from "../../../kb/tools/dispatch";
@@ -13,6 +14,7 @@ import { recordSupplyCall } from "../../../kb/tools/supply-ledger";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request, ctx: { params: Promise<{ tool: string }> }): Promise<Response> {
+  const {tool:requestedTool}=await ctx.params;if(requestedTool==='knowledge_supply'){let v:unknown;try{if(Number(req.headers.get('content-length')??0)>131072)throw Error();v=await req.json();if(Buffer.byteLength(JSON.stringify(v))>131072)throw Error();}catch{return NextResponse.json({error:'supply_invalid_input'},{status:400});}const out=await supplyTool(req,v);return NextResponse.json(out.body,{status:out.status,headers:{'Cache-Control':'no-store'}});}
   const auth = await authenticateS2S(req);
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
 

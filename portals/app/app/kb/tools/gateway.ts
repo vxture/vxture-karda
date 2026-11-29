@@ -19,7 +19,7 @@ export type GatewayResult =
  * first (a category error, #7), then verify the bearer as an RS256 S2S token
  * with aud=karda, then apply the act.sub / OBO shape rules.
  */
-export async function authenticateS2S(req: Request): Promise<GatewayResult> {
+export async function authenticateS2S(req: Request,publicConsumption=false): Promise<GatewayResult> {
   if (rejectsInternalAuthHeader(req.headers)) {
     return { ok: false, status: 401, error: "invalid_token: x-vxture-internal-auth is not a product-to-product credential" };
   }
@@ -39,7 +39,7 @@ export async function authenticateS2S(req: Request): Promise<GatewayResult> {
 
   const resolved = callerFromClaims(claims);
   if (!resolved.ok) return { ok: false, status: resolved.status, error: resolved.error };
-  if(resolved.caller.mode === "obo") {
+  if(resolved.caller.mode === "obo"&&!publicConsumption) {
     try {
       const access=await delegatedAccess({orgId:resolved.caller.org!,workspaceId:resolved.caller.workspace!,subject:resolved.caller.user!,subjectToken:m[1]},"product.enter");
       if(!access) return {ok:false,status:403,error:"permission_denied"};
