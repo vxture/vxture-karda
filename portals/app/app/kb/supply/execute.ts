@@ -32,7 +32,7 @@ export function resultFor(resolved: Awaited<ReturnType<typeof resolveExecution>>
             if (q.action === 'export' && !leaf.private && (source && !source.capabilities.export || leaf.rights.some((r: any) => !r.capabilities.export)))
                 throw Error('supply_scope_denied');
             const citation = leaf.citations.find((x: any) => x.contentId === row.id);
-            const item = { ...row, body: safeBody, title: safeTitle, kbId: leaf.kbId, releaseId: leaf.releaseId, contentRevision: citation?.revisionId, locator: { start: citation?.start ?? null, end: citation?.end ?? null }, sourceRevision: source?.sourceRevision, capabilities: source?.capabilities ?? null, manifestHash: resolved.hash };
+            const item = { ...row, body: safeBody, title: safeTitle, kbId: leaf.kbId, releaseId: leaf.releaseId, contentRevision: citation?.revisionId, locator: { start: citation?.start ?? null, end: citation?.end ?? null }, sourceRevision: source?.sourceRevision, capabilities: source?.capabilities ?? null, manifestHash: resolved.hash, verificationState: 'reviewed_release', contentDigest: fingerprint({ kbId: leaf.kbId, releaseId: leaf.releaseId, id: row.id, kind: row.kind, title: safeTitle, body: safeBody, sourceId: row.sourceId ?? null }), digestFormat: 'karda-disclosed-content/v1', releasedAt: leaf.releasedAt };
             if (fields.has('body'))
                 item.body = '';
             if (fields.has('title'))
@@ -80,7 +80,9 @@ export async function executeSupply(actor: ConsumerActor, value: unknown, pool?:
         const after = await resolveExecution(actor, q, pool);
         if (after.hash !== resolved.hash)
             throw Error('supply_manifest_changed');
-        await consumerTx(actor, async (db) => {
+        await consumerTx(actor, async (db, current) => {
+            if (current.stamp !== resolved!.manifest.authority || consumerKey(current) !== key)
+                throw Error('supply_authorization_changed');
             await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,57))', [key + q.requestId]);
             const previous = (await db.query('SELECT input_hash,manifest_hash FROM karda_kb.supply_execution WHERE request_id=$1', [q.requestId])).rows[0];
             if (previous && (previous.input_hash !== fingerprint(q) || previous.manifest_hash !== resolved!.hash))

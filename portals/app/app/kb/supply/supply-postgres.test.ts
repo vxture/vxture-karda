@@ -63,6 +63,7 @@ test('T4 real PG: default-open public releases, policy denial, manifest consiste
         assert.equal((r.body as any).items.find((x: any) => x.kind === 'source').body, '');
         assert.equal(JSON.stringify(r.body).includes('Retained complete source'), false);
         assert.ok((r.body as any).conflicts.length);
+        assert.ok((r.body as any).items.every((x: any) => /^[a-f0-9]{64}$/.test(x.contentDigest) && x.verificationState === 'reviewed_release'));
         assert.equal((await invoke(cb, [ref(p1)], 'export')).status, 403);
         await assert.rejects(supplyOriginal(cb, { requestId: randomUUID(), action: 'original', refs: [ref(p1, 'public', 'fixed')], kbId: p1.id, sourceId: p1.source, releaseId: p1.release }, pool), /not_found/);
         const allowedKb = randomUUID();
@@ -87,6 +88,9 @@ test('T4 real PG: default-open public releases, policy denial, manifest consiste
         await assert.rejects(supplyOriginal(cb, { ...originalInvocation, requestId: randomUUID() }, pool, objects), /denied|not_found/);
         assert.equal((await invoke(cb, [ref(originalRef)], 'export')).status, 403);
         await management(owner, ops, 'policyStop', { id: originalDeny, kbId: allowedKb, expectedRevision: 1 });
+        const serviceOnly = randomUUID();
+        await management(owner, ops, 'policySave', { id: serviceOnly, kbId: allowedKb, selectorKind: 'all', actions: ['original'], fields: [], serviceId: randomUUID() });
+        assert.deepEqual((await supplyOriginal(cb, { ...originalInvocation, requestId: randomUUID() }, pool, objects)).bytes, originalBytes);
         const mixed = await invoke(ca, [ref(p1), ref(privateKb, 'private')]);
         assert.equal(mixed.status, 200, JSON.stringify(mixed));
         assert.equal((await invoke(cb, [ref(p1), ref(privateKb, 'private')])).status, 403);

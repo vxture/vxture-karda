@@ -45,3 +45,5 @@ MCP的karda.knowledge_supply共用同一引擎，除既有channel认证外还需
 最终分支与main门通过后，固定SHA迁移再部署同SHA，核对版本/依赖/匿名与伪造门禁。回退不能恢复旧opt-in默认拒绝语义或原件泄漏；必要时停供给并前滚修复，不删历史。
 
 226 V01–V16区分真实PG自动场景、真实Accounts/Agent、桌面390px及外部费用。T1–T3真实界面/#409/平台758/外部账单和Feishu手动登录接管仍保留，不随本批匿名探针或合成身份测试关闭。T5配置分层未获批准，不在本批自动启动。
+
+对接issue103：出站结果带reviewed_release、精确release/contentRevision、公开发布时间及基于实际可披露字段的contentDigest（karda-disclosed-content/v1），不把审阅过等同事实已证实，不虚构断言Agent/断言时刻。本文档给出产品供给方向与撤回语义，真实yucer/Runos联调及其禁外发字段仍需双方正式核验；不能据T4软件关闭该issue。issue102属于真实OCR响应/模型计费契约，T4不新增OCR调用或证明真实账单，继续由T2/平台758联调记录承接。
