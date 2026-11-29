@@ -4,7 +4,7 @@
 
 ## 冻结边界
 
-复用T1 knowledge_base/content/revision/review/release，来源原件、解析定位与同步配置通过source_record/immutable source_snapshot关联精确来源修订；不复制事实成为另一编辑核心。统一任务保存任务范围、输入修订、类型、步骤、租约、尝试与幂等key；执行授权由任务绑定的加密有期RP委托重新求当前身份，不保存明文session/token。后台不刷新个人会话。
+复用T1 knowledge_base/content/revision/review/release，来源原件、解析定位与同步配置通过knowledge_source_asset/immutable knowledge_source_snapshot关联精确来源修订；不复制事实成为另一编辑核心。统一任务保存任务范围、输入修订、类型、步骤、租约、尝试与幂等key；执行授权由任务绑定的加密有期RP委托重新求当前身份，不保存明文session/token。后台不刷新个人会话。
 
 解析复用normalizeSource/parseFastPath/snapshotIR，网页/API复用automatic.config/scanPage/publicGet，不新增通用网络执行器。对象按space/kb归属存储，仅经授权原件端点读取；存储计量保持真实tenant workspace与platform产品空间分开。候选是统一revision的治理状态，不自动发布。
 
@@ -42,3 +42,10 @@
 0055为增量DDL，6新表（141总表）；baseline/column locks/Prisma同步。先固定SHA执行db-init，成功后发布同SHA镜像。迁入是用户在已核验客户范围中显式执行；本批不对生产旧库猜归属或自动批量迁入。旧API写操作返回409，历史读取保留。停用旧worker后统一后台仅持任务元数据索引，执行前读取当前正式身份及本地动作交集。
 
 故障先暂停连接器/任务并撤回有问题发布，保留旧有效头与不可变收据。回退版本必须包含统一范围门禁/旧写停止，不能回到旧独立生产或绕过授权的v0.12.70前路径。DDL和原件不做逆向删除，外部结果未知需核账后处理，不自动重复付费调用。
+
+
+## T2软件正式上线（2026-11-30）
+
+PR416合并6a672141cbe10faa8c4f12c3cdf6dc33452d6774；最终分支CI46282028106/scan46282028035及主干CI46282383462/scan46282383422通过，1250应用+7Java零失败/跳过。0055固定SHA生产迁移46282726541成功，141/141表；v0.12.71部署46282910587第2次成功（第1次仅Maven Central429，重试失败任务）。线上health/ready200确认版本及SHA，db/redis/storageConfig/Jena均ok；两核心API匿名/伪造401，页面307正确域门禁，RSC携带307重定向且无受保护Shell。
+
+T2.1–T2.6仓内软件已实现并上线；R1自动阶段通过、真实员工/客户桌面/390px和409退出待验；R2部署/线上探针完成、飞书同步待浏览器接管返回。平台模型/OCR费用758及真实外部连接器/Atlas账单待联调。本批整体验收仍未关闭，不以软件上线替代真实业务验收。

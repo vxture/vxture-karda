@@ -11,7 +11,7 @@ import { platformLimit, validateCapacityLimit } from '../lib/capacity';
 import { sourceHash } from '../processing/source-snapshot';
 export type Delegator = (taskId: string, kbId: string) => string;
 export async function productionView(actor: Actor, kb: string, pool?: Pool) {
-    return scoped(actor, 'read', uuid(kb), async (db) => ({
+    return scoped(actor, 'read', uuid(kb), async (db,s) => {if(s.collaboration?.contentIds.length||s.collaboration?.mode==='contribution')throw Error('core_full_scope_required');return ({
         history: { assertions: (await db.query('SELECT id,kind,subject,statement,verification_state FROM karda_kb.assertion WHERE kb_id=$1 ORDER BY created_at DESC LIMIT 200', [kb])).rows, entities: (await db.query('SELECT id,name,kind,aliases FROM karda_kb.entity WHERE kb_id=$1 ORDER BY created_at DESC LIMIT 200', [kb])).rows, evidence: (await db.query('SELECT e.id,e.assertion_id,e.supports_id,e.stance,s.document_id,s.document_version,s.start_offset,s.end_offset,s.excerpt FROM karda_kb.evidence e JOIN karda_kb.assertion a ON a.id=e.assertion_id LEFT JOIN karda_kb.span s ON s.id=e.span_id WHERE a.kb_id=$1 ORDER BY e.created_at DESC LIMIT 200', [kb])).rows },
         tasks: (await db.query('SELECT id,kind,source_id,source_revision_id,connection_id,release_id,state,revision,attempt,lease_until,result,error_code,created_at,updated_at FROM karda_kb.knowledge_production_task WHERE kb_id=$1 ORDER BY created_at DESC LIMIT 200', [kb])).rows,
         connections: (await db.query('SELECT id,config,rights,state,revision,cursor,last_result,next_due,credential_cipher IS NOT NULL AS has_credential FROM karda_kb.knowledge_source_connection WHERE kb_id=$1 ORDER BY created_at DESC', [kb])).rows,
@@ -19,7 +19,7 @@ export async function productionView(actor: Actor, kb: string, pool?: Pool) {
         assets: (await db.query('SELECT id,source_id,mime,filename,byte_size::int,binary_hash FROM karda_kb.knowledge_source_asset WHERE kb_id=$1', [kb])).rows,
         projections: (await db.query('SELECT release_id,state,required,error_code FROM karda_kb.knowledge_release_projection WHERE kb_id=$1 ORDER BY created_at DESC LIMIT 100', [kb])).rows,
         events: (await db.query('SELECT task_id,step,state,note,payload,created_at FROM karda_kb.knowledge_task_event WHERE kb_id=$1 ORDER BY created_at DESC LIMIT 300', [kb])).rows
-    }), pool);
+    });}, pool);
 }
 export async function uploadSource(actor: Actor, kb: string, input: {
     title: string;
@@ -46,7 +46,7 @@ export async function uploadSource(actor: Actor, kb: string, input: {
         if (exists) {
             if (exists.binary_hash !== hash)
                 throw Error('core_idempotency_conflict');
-            return { already: true };
+            return { already: true,space:current.space };
         }
         if (current.workspace) {
             const limit = validateCapacityLimit(await platformLimit(current.workspace, 'storage.bytes'));
@@ -58,9 +58,9 @@ export async function uploadSource(actor: Actor, kb: string, input: {
         await putRevision(db, current, kb, source, { kind: 'source', title: text(input.title, 512), body: 'Source awaits parsing', uri: input.uri, rights: text(input.rights, 4000), validity: 'unknown' }, 0);
         const key = current.space + '/' + kb + '_' + asset + '/' + hash.slice(0, 2) + '/' + hash;
         await db.query('INSERT INTO karda_kb.knowledge_source_asset(id,space_id,kb_id,source_id,mime,filename,object_key,byte_size,binary_hash) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)', [asset, current.space, kb, source, text(input.mime, 128), text(input.filename, 255), key, input.bytes.length, hash]);
-        return { already: false };
+        return { already: false,space:current.space };
     }, pool);
-    const stored = await store.put(s.space, kb + '_' + asset, input.bytes);
+    const stored = await store.put(reserved.space, kb + '_' + asset, input.bytes);
     if (stored.contentHash !== hash || stored.sizeBytes !== input.bytes.length)
         throw Error('core_object_mismatch');
     return scoped(actor, 'source', kb, async (db, current) => { const row = await currentSource(db, kb, source); const task = await enqueue(db, current, kb, 'parse', 'parse:' + asset, { sourceId: source, revisionId: row.id, assetId: asset }, { title: input.title, rights: input.rights, validity: input.validity, uri: input.uri }, delegate ? id => delegate(id, kb) : undefined); await audit(db, current, kb, 'source_upload', 'Retain source and enqueue parser', { asset, task, hash }); return { id: kb, sourceId: source, assetId: asset, taskId: task, reused: reserved.already }; }, pool);
