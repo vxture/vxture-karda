@@ -35,6 +35,8 @@ export function middleware(req: NextRequest): NextResponse {
   const retired=['/api/kb','/api/production-center','/api/connectors','/api/visual-knowledge','/api/knowledge-operations','/api/channels'];
   if(req.method!=='GET'&&req.method!=='HEAD'&&retired.some(p=>req.nextUrl.pathname===p||req.nextUrl.pathname.startsWith(p+'/'))){return NextResponse.json({error:'unified_production_entry',next:'/knowledge-core'},{status:req.cookies.has(sessionCookieName())?409:401,headers:{'Cache-Control':'no-store'}});}
   if(req.nextUrl.pathname.startsWith('/api/'))return NextResponse.next();
+  // Public supply owns a server-side Accounts identity gate; private entitlement gate is not applicable.
+  if(req.nextUrl.pathname==='/knowledge-service-center')return NextResponse.next();
   // Sign-in not provisioned: never gate. On a developer machine this is the
   // normal state, and on a misconfigured deployment a gate would lock everyone
   // out of a product that is otherwise serving - `/api/access` reports the
