@@ -1,3 +1,4 @@
+import {Pool} from 'pg';
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -31,7 +32,7 @@ test("stage receipts persist under service-role locks and preserve immutable ope
     assert.equal(stage.endedAt?.getTime(), 5500);
     assert.equal(stage.outcome, "ok", "resumed receipt updates permitted closing fields");
   } finally {
-    await db.knowledgeBase.delete({ where: { id: kb.id } });
+    const cleanup=new Pool({connectionString:endpoint});try{await cleanup.query('DELETE FROM karda_kb.knowledge_base WHERE id=$1',[kb.id]);}finally{await cleanup.end();}
     await db.$disconnect();
   }
 });

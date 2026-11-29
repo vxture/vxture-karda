@@ -229,8 +229,11 @@ model ContentTemplateField {
 }
 
 model KnowledgeBase {
+  spaceId String? @map("space_id") @db.Uuid
+  responsibleTeamId String? @map("responsible_team_id") @db.Uuid
+  coreRevision Int @default(1) @map("core_revision")
   id                        String    @id @default(uuid()) @db.Uuid
-  workspaceId               String    @map("workspace_id") @db.Uuid
+  workspaceId               String?    @map("workspace_id") @db.Uuid
   ownerType                 String    @map("owner_type") @db.VarChar(16)
   ownerSub                  String?   @map("owner_sub") @db.VarChar(128)
   name                      String    @db.VarChar(255)
@@ -2138,4 +2141,165 @@ model OpsProductSettingsVersion {
  @@id([productCode,revision])
  @@map("ops_product_settings_version")
  @@schema("karda_kb")
+}
+
+model KnowledgeSpace {
+id String @id @db.Uuid
+kind String @db.VarChar(16)
+tenantRef String? @map("tenant_ref") @db.Uuid
+revision Int @default(1)
+createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+@@map("knowledge_space")
+@@schema("karda_kb")
+}
+
+model KnowledgeTeam {
+id String @id @db.Uuid
+spaceId String @map("space_id") @db.Uuid
+name String @db.VarChar(255)
+state String @default("active") @db.VarChar(16)
+revision Int @default(1)
+createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+@@map("knowledge_team")
+@@schema("karda_kb")
+}
+
+model KnowledgeMembership {
+spaceId String @map("space_id") @db.Uuid
+teamId String @map("team_id") @db.Uuid
+realm String @db.VarChar(16)
+subject String @db.VarChar(128)
+state String @default("active") @db.VarChar(16)
+revision Int @default(1)
+@@id([teamId,realm,subject])
+@@map("knowledge_membership")
+@@schema("karda_kb")
+}
+
+model KnowledgeStewardship {
+id String @id @db.Uuid
+spaceId String @map("space_id") @db.Uuid
+kbId String @map("kb_id") @db.Uuid
+teamId String? @map("team_id") @db.Uuid
+realm String? @db.VarChar(16)
+subject String? @db.VarChar(128)
+actions Json
+expiresAt DateTime? @map("expires_at") @db.Timestamptz()
+state String @default("active") @db.VarChar(16)
+revision Int @default(1)
+@@map("knowledge_stewardship")
+@@schema("karda_kb")
+}
+
+model KnowledgeContent {
+id String @id @db.Uuid
+spaceId String @map("space_id") @db.Uuid
+kbId String @map("kb_id") @db.Uuid
+kind String @db.VarChar(16)
+headId String? @map("head_id") @db.Uuid
+version Int @default(0)
+archived Boolean @default(false)
+createdBy String @map("created_by") @db.VarChar(160)
+createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+@@map("knowledge_content")
+@@schema("karda_kb")
+}
+
+model KnowledgeRevision {
+id String @id @db.Uuid
+spaceId String @map("space_id") @db.Uuid
+kbId String @map("kb_id") @db.Uuid
+contentId String @map("content_id") @db.Uuid
+kind String @db.VarChar(16)
+title String @db.VarChar(512)
+body String @default("")
+uri String?
+rights String?
+validity String? @db.VarChar(16)
+sourceRevisionId String? @map("source_revision_id") @db.Uuid
+startOffset Int? @map("start_offset")
+endOffset Int? @map("end_offset")
+subjectId String? @map("subject_id") @db.Uuid
+objectId String? @map("object_id") @db.Uuid
+predicate String? @db.VarChar(128)
+contentHash String @map("content_hash") @db.VarChar(64)
+createdBy String @map("created_by") @db.VarChar(160)
+createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+@@map("knowledge_revision")
+@@schema("karda_kb")
+}
+
+model KnowledgeReview {
+id String @id @db.Uuid
+spaceId String @map("space_id") @db.Uuid
+kbId String @map("kb_id") @db.Uuid
+manifestHash String @map("manifest_hash") @db.VarChar(64)
+manifest Json
+state String @db.VarChar(16)
+submittedBy String @map("submitted_by") @db.VarChar(160)
+reviewedBy String? @map("reviewed_by") @db.VarChar(160)
+note String
+createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+@@map("knowledge_review")
+@@schema("karda_kb")
+}
+
+model KnowledgeRelease {
+id String @id @db.Uuid
+spaceId String @map("space_id") @db.Uuid
+kbId String @map("kb_id") @db.Uuid
+reviewId String @map("review_id") @db.Uuid
+manifestHash String @map("manifest_hash") @db.VarChar(64)
+manifest Json
+audience String @db.VarChar(16)
+createdBy String @map("created_by") @db.VarChar(160)
+createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+@@map("knowledge_release")
+@@schema("karda_kb")
+}
+
+model KnowledgeReleaseMember {
+spaceId String @map("space_id") @db.Uuid
+kbId String @map("kb_id") @db.Uuid
+releaseId String @map("release_id") @db.Uuid
+revisionId String @map("revision_id") @db.Uuid
+@@id([releaseId,revisionId])
+@@map("knowledge_release_member")
+@@schema("karda_kb")
+}
+
+model KnowledgeReleaseHead {
+spaceId String @map("space_id") @db.Uuid
+kbId String @id @map("kb_id") @db.Uuid
+releaseId String? @map("release_id") @db.Uuid
+version Int @default(1)
+state String @db.VarChar(16)
+@@map("knowledge_release_head")
+@@schema("karda_kb")
+}
+
+model KnowledgeCommandReceipt {
+spaceId String @map("space_id") @db.Uuid
+realm String @db.VarChar(16)
+subject String @db.VarChar(128)
+requestId String @map("request_id") @db.Uuid
+fingerprint String @db.VarChar(64)
+result Json
+createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+@@id([spaceId,realm,subject,requestId])
+@@map("knowledge_command_receipt")
+@@schema("karda_kb")
+}
+
+model KnowledgeAudit {
+id String @id @db.Uuid
+spaceId String @map("space_id") @db.Uuid
+kbId String? @map("kb_id") @db.Uuid
+actor String @db.VarChar(160)
+action String @db.VarChar(32)
+note String
+payload Json
+createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+@@map("knowledge_audit")
+@@schema("karda_kb")
 }

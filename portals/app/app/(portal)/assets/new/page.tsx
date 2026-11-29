@@ -1,3 +1,4 @@
+import {redirect} from 'next/navigation';
 import { pageTitle } from "../../../_i18n/server-locale";
 import { shell } from "../../../_i18n/messages/shell";
 import { NewAssetClient } from "./new-client";
@@ -14,5 +15,5 @@ export async function generateMetadata() {
 // 漂的清单。列表是 /assets 的职责,这里只做一件事:问四个问题,建一个库,把人送
 // 进去。
 export default function NewAssetPage() {
-  return <NewAssetClient />;
+  redirect('/knowledge-core');
 }

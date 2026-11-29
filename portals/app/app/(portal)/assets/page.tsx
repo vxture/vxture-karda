@@ -1,3 +1,4 @@
+import KnowledgeCoreEntry from '../../kb/core/entry';
 import { pageTitle } from "../../_i18n/server-locale";
 import { shell } from "../../_i18n/messages/shell";
 import { AssetsClient } from "./assets-client";
@@ -18,5 +19,5 @@ export async function generateMetadata() {
 // All data comes from GET /api/overview client-side, gated on the session like
 // every console surface.
 export default function AssetsPage() {
-  return <AssetsClient />;
+  return <><KnowledgeCoreEntry/><AssetsClient /></>;
 }

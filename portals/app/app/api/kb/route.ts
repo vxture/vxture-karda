@@ -26,29 +26,5 @@ export async function GET(): Promise<Response> {
   return NextResponse.json({ knowledgeBases: rows });
 }
 
-export async function POST(req: Request): Promise<Response> {
-  const auth = await requireAuth("data.write");
-  if (!auth.ok) return auth.response;
-  const body = await readJson(req);
-  const name = typeof body.name === "string" ? body.name.trim() : "";
-  if (!name) return NextResponse.json({ error: "name_required" }, { status: 400 });
-
-  // The caller creates a user-tier library they own, in their active workspace.
-  // owner_type/owner_sub/workspace are set from the session, never the body -
-  // a body cannot forge ownership.
-  const result = await service().create({
-    workspaceId: auth.user.activeWorkspace,
-    ownerType: "user",
-    ownerSub: auth.user.sub,
-    name,
-    description: typeof body.description === "string" ? body.description : null,
-    processingTemplateId:
-      typeof body.processingTemplateId === "string" ? body.processingTemplateId : null,
-    // 建库时就要选(KD-218):它决定这个库的页面长什么样。值域在边界上收口,
-    // 不认的值当没送(= 默认自建),与 PATCH 路由同一条规矩。
-    sourceMode: isSourceMode(body.sourceMode) ? body.sourceMode : undefined,
-  });
-  if (!result.ok) return errorJson(result.error);
-  let attached=true;try{await getAttachmentStore().attach({workspaceId:auth.user.activeWorkspace,userSub:auth.user.sub,productCode:"karda",kbId:result.value.id});}catch{attached=false;}
-  return NextResponse.json({ knowledgeBase: result.value, attached, attachmentPending:!attached }, { status: 201 });
-}
+/** New libraries must enter the unified core; legacy records remain readable. */
+export async function POST(_req:Request):Promise<Response>{const auth=await requireAuth('data.write');if(!auth.ok)return auth.response;return NextResponse.json({error:'core_entry_moved',next:'/knowledge-core',reason:'new_libraries_use_unified_resource_core'},{status:409,headers:{'Cache-Control':'no-store'}});}

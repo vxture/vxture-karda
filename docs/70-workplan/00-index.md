@@ -1166,3 +1166,13 @@ No new application release yet. Full evidence and ordered continuation:
 - [217 产品运营管理中心](217-product-operations-management-center-20261129.md)
 
 - [218 Issues走查与运营门禁修复](218-issues-review-operations-access-20261129.md)
+
+- [219 运营配置管理工作台统一计划](219-operations-configuration-workbench-20261129.md)
+
+- [220 产品运营团队架构实施批次](220-product-operations-architecture-batches-20261129.md)
+
+- [221 统一知识核心验收基线](221-unified-knowledge-acceptance-baseline-20261129.md)
+
+- [222 飞书 VX-KARDA 关键文档登记](222-feishu-architecture-document-register-20261129.md)：总索引、五份架构与实施文档、既有接入配置正本的对应关系与维护规则。
+
+- [223 T1统一资源、知识核心与隔离底座审批计划](223-t1-unified-knowledge-core-plan-20261129.md)：T1.1–T1.6＋R1/R2，V01–V12验收，待用户批准，未实施。

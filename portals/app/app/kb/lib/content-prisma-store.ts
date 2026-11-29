@@ -127,7 +127,8 @@ export class PrismaContentStore implements ContentStore {
         },
       });
       const kb = await tx.knowledgeBase.findUniqueOrThrow({ where: { id: input.kbId }, select: { workspaceId: true } });
-      await tx.raw.create({ data: { workspaceId: kb.workspaceId, metric: "karda.ingest", amount: 1n,
+      if(kb.workspaceId!==workspaceId)throw new Error("content_accounting_scope_changed");
+      await tx.raw.create({ data: { workspaceId, metric: "karda.ingest", amount: 1n,
         idempotencyKey: `karda.ingest:${row.id}` } });
       return toDoc(row);
     }, this.capacityLimit, input.supersedesDocumentId ? async tx => {
@@ -240,7 +241,8 @@ export class PrismaContentStore implements ContentStore {
         },
       });
       const kb = await tx.knowledgeBase.findUniqueOrThrow({ where: { id: input.kbId }, select: { workspaceId: true } });
-      await tx.raw.create({ data: { workspaceId: kb.workspaceId, metric: "karda.ingest", amount: 1n,
+      if(kb.workspaceId!==workspaceId)throw new Error("content_accounting_scope_changed");
+      await tx.raw.create({ data: { workspaceId, metric: "karda.ingest", amount: 1n,
         idempotencyKey: `karda.ingest:${row.id}` } });
       return toEntry(row);
     }, this.capacityLimit);

@@ -81,6 +81,6 @@ export async function createWithinCapacity<T>(
 export async function capacityWorkspace(kbId: string, metric: CapacityMetric): Promise<string> {
   const db = await getPrismaClient();
   const kb = await db.knowledgeBase.findFirst({ where: { id: kbId, deletedAt: null }, select: { workspaceId: true } });
-  if (!kb) throw new CapacityError("capacity_unavailable", metric);
+  if (!kb?.workspaceId) throw new CapacityError("capacity_unavailable", metric);
   return kb.workspaceId;
 }

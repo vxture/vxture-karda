@@ -251,7 +251,7 @@ export async function reenqueueProcessing(queue: TaskQueue): Promise<number> {
     kbId: string;
     contentHash: string | null;
     processingTemplateId: string | null;
-    knowledgeBase: { workspaceId: string; processingTemplateId: string | null } | null;
+    knowledgeBase: { workspaceId: string | null; processingTemplateId: string | null } | null;
     processingTasks: { id: string; state: string; tier: string; attempt: number; failureClass: string | null; updatedAt: Date }[];
   }[] = await p.document.findMany({
     where: { contentState: "processing", knowledgeBase: { deletedAt: null }, ...(recoveryCursor ? { id: { gt: recoveryCursor } } : {}) },
@@ -270,7 +270,7 @@ export async function reenqueueProcessing(queue: TaskQueue): Promise<number> {
   recoveryCursor = docs.length === 200 ? docs[docs.length - 1].id : undefined;
   let enqueued = 0;
   for (const d of docs) {
-    if (!d.knowledgeBase) continue;
+    if (!d.knowledgeBase?.workspaceId) continue;
     if (queue.hasDocument(d.id)) continue;
     const prior = d.processingTasks[0];
     if (prior && prior.state !== "failed" && prior.state !== "done") {
