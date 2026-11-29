@@ -1,41 +1,166 @@
-import {validateOntology} from '../semantic/projection';
+import { validateOntology } from '../semantic/projection';
 /** Unified sources and persistent production commands. No realm-specific backend. */
-import {randomUUID} from 'node:crypto';
-import type {Pool} from 'pg';
-import {scoped,audit} from './repository';
-import {actorKey,fingerprint,integer,permitted,stableId,text,uuid,type Actor,type AuthoritySnapshot} from './contract';
-import {putRevision,enqueue,currentSource,type ProductionTask} from './production-store';
-import {config as connectorConfig,initial} from '../connectors/automatic/contract';
-import {getRawObjectStore,type ObjectStore} from '../storage/objectstore';
-import {platformLimit,validateCapacityLimit} from '../lib/capacity';
-import {sourceHash} from '../processing/source-snapshot';
-export type Delegator=(taskId:string,kbId:string)=>string;
-export async function productionView(actor:Actor,kb:string,pool?:Pool){return scoped(actor,'read',uuid(kb),async(db)=>({
- history:{assertions:(await db.query('SELECT id,kind,subject,statement,verification_state FROM karda_kb.assertion WHERE kb_id=$1 ORDER BY created_at DESC LIMIT 200',[kb])).rows,entities:(await db.query('SELECT id,name,kind,aliases FROM karda_kb.entity WHERE kb_id=$1 ORDER BY created_at DESC LIMIT 200',[kb])).rows,evidence:(await db.query('SELECT e.id,e.assertion_id,e.supports_id,e.stance,s.document_id,s.document_version,s.start_offset,s.end_offset,s.excerpt FROM karda_kb.evidence e JOIN karda_kb.assertion a ON a.id=e.assertion_id LEFT JOIN karda_kb.span s ON s.id=e.span_id WHERE a.kb_id=$1 ORDER BY e.created_at DESC LIMIT 200',[kb])).rows},
- tasks:(await db.query('SELECT id,kind,source_id,source_revision_id,connection_id,release_id,state,revision,attempt,lease_until,result,error_code,created_at,updated_at FROM karda_kb.knowledge_production_task WHERE kb_id=$1 ORDER BY created_at DESC LIMIT 200',[kb])).rows,
- connections:(await db.query('SELECT id,config,rights,state,revision,cursor,last_result,next_due,credential_cipher IS NOT NULL AS has_credential FROM karda_kb.knowledge_source_connection WHERE kb_id=$1 ORDER BY created_at DESC',[kb])).rows,
- snapshots:(await db.query('SELECT revision_id,parser_version,locators,visual,asset_id FROM karda_kb.knowledge_source_snapshot WHERE kb_id=$1',[kb])).rows,
- assets:(await db.query('SELECT id,source_id,mime,filename,byte_size::int,binary_hash FROM karda_kb.knowledge_source_asset WHERE kb_id=$1',[kb])).rows,
- projections:(await db.query('SELECT release_id,state,required,error_code FROM karda_kb.knowledge_release_projection WHERE kb_id=$1 ORDER BY created_at DESC LIMIT 100',[kb])).rows,
- events:(await db.query('SELECT task_id,step,state,note,payload,created_at FROM karda_kb.knowledge_task_event WHERE kb_id=$1 ORDER BY created_at DESC LIMIT 300',[kb])).rows
- }),pool);}
-export async function uploadSource(actor:Actor,kb:string,input:{title:string;filename:string;mime:string;rights:string;validity:string;uri:string;bytes:Buffer;requestId:string},delegate?:Delegator,pool?:Pool,objects?:ObjectStore){uuid(kb);uuid(input.requestId);if(!input.bytes.length||input.bytes.length>8*1024*1024)throw Error('core_source_budget');const s=await actor.resolve();if(!permitted(s,'source',kb))throw Error('core_forbidden');const hash=sourceHash(input.bytes),source=stableId(kb+':upload:'+input.requestId),asset=stableId(source+':asset:'+hash);const store=objects??getRawObjectStore();
- // Reserve durable metadata before external PUT; uncertain writes remain counted.
- const reserved=await scoped(actor,'source',kb,async(db,current)=>{const exists=(await db.query('SELECT id,binary_hash FROM karda_kb.knowledge_source_asset WHERE id=$1 AND kb_id=$2',[asset,kb])).rows[0];if(exists){if(exists.binary_hash!==hash)throw Error('core_idempotency_conflict');return{already:true};}if(current.workspace){const limit=validateCapacityLimit(await platformLimit(current.workspace,'storage.bytes'));await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['karda:storage:'+current.workspace]);const used=Number((await db.query('SELECT karda_kb.core_storage_used() AS used')).rows[0].used);if(limit!==-1&&used+input.bytes.length>limit)throw Error('capacity_exceeded');}
- await putRevision(db,current,kb,source,{kind:'source',title:text(input.title,512),body:'Source awaits parsing',uri:input.uri,rights:text(input.rights,4000),validity:'unknown'},0);const key=current.space+'/'+kb+'_'+asset+'/'+hash.slice(0,2)+'/'+hash;await db.query('INSERT INTO karda_kb.knowledge_source_asset(id,space_id,kb_id,source_id,mime,filename,object_key,byte_size,binary_hash) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)',[asset,current.space,kb,source,text(input.mime,128),text(input.filename,255),key,input.bytes.length,hash]);return{already:false};},pool);
- const stored=await store.put(s.space,kb+'_'+asset,input.bytes);if(stored.contentHash!==hash||stored.sizeBytes!==input.bytes.length)throw Error('core_object_mismatch');
- return scoped(actor,'source',kb,async(db,current)=>{const row=await currentSource(db,kb,source);const task=await enqueue(db,current,kb,'parse','parse:'+asset,{sourceId:source,revisionId:row.id,assetId:asset},{title:input.title,rights:input.rights,validity:input.validity,uri:input.uri},delegate?id=>delegate(id,kb):undefined);await audit(db,current,kb,'source_upload','Retain source and enqueue parser',{asset,task,hash});return{id:kb,sourceId:source,assetId:asset,taskId:task,reused:reserved.already};},pool);
+import { randomUUID } from 'node:crypto';
+import type { Pool } from 'pg';
+import { scoped, audit } from './repository';
+import { actorKey, fingerprint, integer, permitted, stableId, text, uuid, type Actor, type AuthoritySnapshot } from './contract';
+import { putRevision, enqueue, currentSource, type ProductionTask } from './production-store';
+import { config as connectorConfig, initial } from '../connectors/automatic/contract';
+import { getRawObjectStore, type ObjectStore } from '../storage/objectstore';
+import { platformLimit, validateCapacityLimit } from '../lib/capacity';
+import { sourceHash } from '../processing/source-snapshot';
+export type Delegator = (taskId: string, kbId: string) => string;
+export async function productionView(actor: Actor, kb: string, pool?: Pool) {
+    return scoped(actor, 'read', uuid(kb), async (db) => ({
+        history: { assertions: (await db.query('SELECT id,kind,subject,statement,verification_state FROM karda_kb.assertion WHERE kb_id=$1 ORDER BY created_at DESC LIMIT 200', [kb])).rows, entities: (await db.query('SELECT id,name,kind,aliases FROM karda_kb.entity WHERE kb_id=$1 ORDER BY created_at DESC LIMIT 200', [kb])).rows, evidence: (await db.query('SELECT e.id,e.assertion_id,e.supports_id,e.stance,s.document_id,s.document_version,s.start_offset,s.end_offset,s.excerpt FROM karda_kb.evidence e JOIN karda_kb.assertion a ON a.id=e.assertion_id LEFT JOIN karda_kb.span s ON s.id=e.span_id WHERE a.kb_id=$1 ORDER BY e.created_at DESC LIMIT 200', [kb])).rows },
+        tasks: (await db.query('SELECT id,kind,source_id,source_revision_id,connection_id,release_id,state,revision,attempt,lease_until,result,error_code,created_at,updated_at FROM karda_kb.knowledge_production_task WHERE kb_id=$1 ORDER BY created_at DESC LIMIT 200', [kb])).rows,
+        connections: (await db.query('SELECT id,config,rights,state,revision,cursor,last_result,next_due,credential_cipher IS NOT NULL AS has_credential FROM karda_kb.knowledge_source_connection WHERE kb_id=$1 ORDER BY created_at DESC', [kb])).rows,
+        snapshots: (await db.query('SELECT revision_id,parser_version,locators,visual,asset_id FROM karda_kb.knowledge_source_snapshot WHERE kb_id=$1', [kb])).rows,
+        assets: (await db.query('SELECT id,source_id,mime,filename,byte_size::int,binary_hash FROM karda_kb.knowledge_source_asset WHERE kb_id=$1', [kb])).rows,
+        projections: (await db.query('SELECT release_id,state,required,error_code FROM karda_kb.knowledge_release_projection WHERE kb_id=$1 ORDER BY created_at DESC LIMIT 100', [kb])).rows,
+        events: (await db.query('SELECT task_id,step,state,note,payload,created_at FROM karda_kb.knowledge_task_event WHERE kb_id=$1 ORDER BY created_at DESC LIMIT 300', [kb])).rows
+    }), pool);
 }
-export async function productionCommand(actor:Actor,c:Record<string,unknown>,delegate?:Delegator,pool?:Pool,sealSecret?:(id:string,secret:string)=>string){const kb=uuid(c.id),action=text(c.action,32),taskKind=action==='taskControl'?await scoped(actor,'read',kb,async db=>(await db.query('SELECT kind FROM karda_kb.knowledge_production_task WHERE id=$1 AND kb_id=$2',[uuid(c.taskId),kb])).rows[0]?.kind,pool):null,required=taskKind==='project'?'publish':['connectionSave','connectionState','sync'].includes(action)?'source':['candidate','resolveConflict'].includes(action)?'edit':'production';return scoped(actor,required,kb,async(db,s)=>{const note=text(c.note,2000);let result:Record<string,unknown>={id:kb};
- if(action==='connectionSave'){const cfg=connectorConfig(c.config),id=uuid(c.connectionId),rights=text(c.rights,4000);const previous=(await db.query('SELECT revision,rights FROM karda_kb.knowledge_source_connection WHERE id=$1 AND kb_id=$2 FOR UPDATE',[id,kb])).rows[0];if((previous?.revision??0)!==integer(c.expectedRevision))throw Error('core_conflict');let cipher:string|null=null;if(cfg.auth!=='none'){if(typeof c.secret==='string'&&c.secret){if(!sealSecret)throw Error('core_credential_unavailable');cipher=sealSecret(id,text(c.secret,4000));}else if(!previous)throw Error('core_credential_required');}await db.query("INSERT INTO karda_kb.knowledge_source_connection(id,space_id,kb_id,config,rights,credential_cipher,state,created_by) VALUES($1,$2,$3,$4,$5,$6,'active',$7) ON CONFLICT(id) DO UPDATE SET config=EXCLUDED.config,rights=EXCLUDED.rights,credential_cipher=CASE WHEN $8 THEN NULL ELSE COALESCE(EXCLUDED.credential_cipher,knowledge_source_connection.credential_cipher) END,revision=knowledge_source_connection.revision+1,cursor=NULL,heads='[]'",[id,s.space,kb,JSON.stringify(cfg),rights,cipher,actorKey(s),cfg.auth==='none']);if(previous&&previous.rights!==rights)await db.query("UPDATE karda_kb.knowledge_release_head SET state='withdrawn',version=version+1 WHERE kb_id=$1",[kb]);result.connectionId=id;}
- else if(action==='connectionState'){const r=await db.query('UPDATE karda_kb.knowledge_source_connection SET state=$3,revision=revision+1 WHERE id=$1 AND kb_id=$2 AND revision=$4 RETURNING id',[uuid(c.connectionId),kb,c.state==='active'?'active':'paused',integer(c.expectedRevision)]);if(!r.rowCount)throw Error('core_conflict');}
- else if(action==='sync'){const connection=(await db.query('SELECT * FROM karda_kb.knowledge_source_connection WHERE id=$1 AND kb_id=$2',[uuid(c.connectionId),kb])).rows[0];if(!connection||connection.state!=='active')throw Error('core_connection_inactive');await db.query("UPDATE karda_kb.knowledge_source_connection SET next_due=now()+interval '1 minute' WHERE id=$1",[connection.id]);if((await db.query("SELECT id FROM karda_kb.knowledge_production_task WHERE connection_id=$1 AND state IN ('queued','running')",[connection.id])).rowCount)throw Error('core_task_busy');const key='scan:'+connection.id+':'+uuid(c.requestId);result.taskId=await enqueue(db,s,kb,'scan',key,{connectionId:connection.id},{connectionRevision:connection.revision,initial:initial(connection.config,connection.cursor,c.full!==false)},delegate?id=>delegate(id,kb):undefined);}
- else if(action==='resolveConflict'){if(!Array.isArray(c.contentIds)||c.contentIds.length<2||c.contentIds.length>50)throw Error('core_invalid_input');const ids=c.contentIds.map(uuid);const rows=(await db.query('SELECT c.id,c.head_id FROM karda_kb.knowledge_content c WHERE kb_id=$1 AND id=ANY($2::uuid[])',[kb,ids])).rows;if(rows.length!==ids.length)throw Error('core_not_found');await audit(db,s,kb,'conflict_resolution',note,{decision:'keep_distinct',members:rows});}
- else if(action==='candidate'){const kind=(await db.query('SELECT kind FROM karda_kb.knowledge_content WHERE id=$1 AND kb_id=$2',[uuid(c.contentId),kb])).rows[0]?.kind;if(!kind||kind==='source')throw Error('core_invalid_candidate');const state=String(c.state);if(!['accepted','rejected'].includes(state))throw Error('core_invalid_input');const r=await db.query('UPDATE karda_kb.knowledge_content SET candidate_state=$4,version=version+1 WHERE kb_id=$1 AND id=$2 AND version=$3 RETURNING id',[kb,uuid(c.contentId),integer(c.expectedContentVersion),state]);if(!r.rowCount)throw Error('core_conflict');await db.query('UPDATE karda_kb.knowledge_base SET core_revision=core_revision+1 WHERE id=$1',[kb]);}
- else if(['process','visual','ocr'].includes(action)){if(!permitted(s,'edit',kb))throw Error('core_forbidden');const source=await currentSource(db,kb,uuid(c.sourceId));if(!['current','historical'].includes(source.validity))throw Error('core_source_unavailable');const snapshot=(await db.query('SELECT asset_id FROM karda_kb.knowledge_source_snapshot WHERE revision_id=$1',[source.id])).rows[0];result.taskId=await enqueue(db,s,kb,action as ProductionTask['kind'],action+':'+source.id+':'+(c.modelExtraction===true?'model':'native'),{sourceId:source.content_id,revisionId:source.id,...(snapshot?.asset_id?{assetId:snapshot.asset_id}:{})},{model:typeof c.model==='string'?c.model:'',mode:c.modelExtraction===true?'model':'native'},delegate?id=>delegate(id,kb):undefined);}
- else if(action==='projectionPolicy'){if(!permitted(s,'archive',kb))throw Error('core_forbidden');if(c.schema!==undefined){validateOntology(c.schema as import('../semantic/contracts').OntologySchema);await db.query("UPDATE karda_kb.knowledge_base SET processing_params=jsonb_set(processing_params,'{coreSchema}',$2::jsonb) WHERE id=$1",[kb,JSON.stringify(c.schema)]);}await db.query('UPDATE karda_kb.knowledge_base SET fulltext_enabled=$2,graph_enabled=$3,embedding_model=$4,core_revision=core_revision+1 WHERE id=$1',[kb,c.fulltext!==false,c.graph===true,typeof c.embeddingModel==='string'&&c.embeddingModel.trim()?text(c.embeddingModel,128):null]);}
- else if(action==='taskControl'){const task=(await db.query('SELECT * FROM karda_kb.knowledge_production_task WHERE id=$1 AND kb_id=$2 FOR UPDATE',[uuid(c.taskId),kb])).rows[0];if(!task||task.revision!==integer(c.expectedRevision))throw Error('core_conflict');const op=String(c.operation);if(!['pause','cancel','retry','resume'].includes(op)||task.state==='done')throw Error('core_invalid_state');const state=op==='pause'?'paused':op==='cancel'?'cancelled':'queued';await db.query("UPDATE karda_kb.knowledge_production_task SET state=$2::varchar,revision=revision+1,attempt=CASE WHEN $2::varchar='queued' THEN 0 ELSE attempt END,lease_id=NULL,lease_until=NULL,error_code=NULL,next_attempt=now(),checkpoint=CASE WHEN $2::varchar='queued' AND kind='scan' AND state IN ('failed','paused') THEN '{}'::jsonb ELSE checkpoint END,delegation_cipher=$3 WHERE id=$1",[task.id,state,state==='queued'&&delegate?delegate(task.id,kb):null]);}
- else throw Error('core_invalid_action');
- await audit(db,s,kb,action,note,{...result,taskId:c.taskId??null});return result;
- },pool);}
-export async function originalSource(actor:Actor,kb:string,asset:string,pool?:Pool,objects?:ObjectStore){const meta=await scoped(actor,'source',uuid(kb),async db=>(await db.query('SELECT * FROM karda_kb.knowledge_source_asset WHERE id=$1 AND kb_id=$2',[uuid(asset),kb])).rows[0],pool);if(!meta)throw Error('core_not_found');const bytes=await (objects??getRawObjectStore()).get(meta.object_key);if(!bytes||sourceHash(bytes)!==meta.binary_hash)throw Error('core_object_unavailable');await scoped(actor,'source',kb,async db=>{if(!(await db.query('SELECT id FROM karda_kb.knowledge_source_asset WHERE id=$1',[asset])).rowCount)throw Error('core_not_found');},pool);return{bytes,mime:meta.mime,filename:meta.filename};}
+export async function uploadSource(actor: Actor, kb: string, input: {
+    title: string;
+    filename: string;
+    mime: string;
+    rights: string;
+    validity: string;
+    uri: string;
+    bytes: Buffer;
+    requestId: string;
+}, delegate?: Delegator, pool?: Pool, objects?: ObjectStore) {
+    uuid(kb);
+    uuid(input.requestId);
+    if (!input.bytes.length || input.bytes.length > 8 * 1024 * 1024)
+        throw Error('core_source_budget');
+    const s = await actor.resolve();
+    if (!permitted(s, 'source', kb))
+        throw Error('core_forbidden');
+    const hash = sourceHash(input.bytes), source = stableId(kb + ':upload:' + input.requestId), asset = stableId(source + ':asset:' + hash);
+    const store = objects ?? getRawObjectStore();
+    // Reserve durable metadata before external PUT; uncertain writes remain counted.
+    const reserved = await scoped(actor, 'source', kb, async (db, current) => {
+        const exists = (await db.query('SELECT id,binary_hash FROM karda_kb.knowledge_source_asset WHERE id=$1 AND kb_id=$2', [asset, kb])).rows[0];
+        if (exists) {
+            if (exists.binary_hash !== hash)
+                throw Error('core_idempotency_conflict');
+            return { already: true };
+        }
+        if (current.workspace) {
+            const limit = validateCapacityLimit(await platformLimit(current.workspace, 'storage.bytes'));
+            await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', ['karda:storage:' + current.workspace]);
+            const used = Number((await db.query('SELECT karda_kb.core_storage_used() AS used')).rows[0].used);
+            if (limit !== -1 && used + input.bytes.length > limit)
+                throw Error('capacity_exceeded');
+        }
+        await putRevision(db, current, kb, source, { kind: 'source', title: text(input.title, 512), body: 'Source awaits parsing', uri: input.uri, rights: text(input.rights, 4000), validity: 'unknown' }, 0);
+        const key = current.space + '/' + kb + '_' + asset + '/' + hash.slice(0, 2) + '/' + hash;
+        await db.query('INSERT INTO karda_kb.knowledge_source_asset(id,space_id,kb_id,source_id,mime,filename,object_key,byte_size,binary_hash) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)', [asset, current.space, kb, source, text(input.mime, 128), text(input.filename, 255), key, input.bytes.length, hash]);
+        return { already: false };
+    }, pool);
+    const stored = await store.put(s.space, kb + '_' + asset, input.bytes);
+    if (stored.contentHash !== hash || stored.sizeBytes !== input.bytes.length)
+        throw Error('core_object_mismatch');
+    return scoped(actor, 'source', kb, async (db, current) => { const row = await currentSource(db, kb, source); const task = await enqueue(db, current, kb, 'parse', 'parse:' + asset, { sourceId: source, revisionId: row.id, assetId: asset }, { title: input.title, rights: input.rights, validity: input.validity, uri: input.uri }, delegate ? id => delegate(id, kb) : undefined); await audit(db, current, kb, 'source_upload', 'Retain source and enqueue parser', { asset, task, hash }); return { id: kb, sourceId: source, assetId: asset, taskId: task, reused: reserved.already }; }, pool);
+}
+export async function productionCommand(actor: Actor, c: Record<string, unknown>, delegate?: Delegator, pool?: Pool, sealSecret?: (id: string, secret: string) => string) {
+    const kb = uuid(c.id), action = text(c.action, 32), taskKind = action === 'taskControl' ? await scoped(actor, 'read', kb, async (db) => (await db.query('SELECT kind FROM karda_kb.knowledge_production_task WHERE id=$1 AND kb_id=$2', [uuid(c.taskId), kb])).rows[0]?.kind, pool) : null, required = taskKind === 'project' ? 'publish' : ['connectionSave', 'connectionState', 'sync'].includes(action) ? 'source' : ['candidate', 'resolveConflict'].includes(action) ? 'edit' : 'production';
+    return scoped(actor, required, kb, async (db, s) => {
+        const note = text(c.note, 2000);
+        let result: Record<string, unknown> = { id: kb };
+        if (action === 'connectionSave') {
+            const cfg = connectorConfig(c.config), id = uuid(c.connectionId), rights = text(c.rights, 4000);
+            const previous = (await db.query('SELECT revision,rights FROM karda_kb.knowledge_source_connection WHERE id=$1 AND kb_id=$2 FOR UPDATE', [id, kb])).rows[0];
+            if ((previous?.revision ?? 0) !== integer(c.expectedRevision))
+                throw Error('core_conflict');
+            let cipher: string | null = null;
+            if (cfg.auth !== 'none') {
+                if (typeof c.secret === 'string' && c.secret) {
+                    if (!sealSecret)
+                        throw Error('core_credential_unavailable');
+                    cipher = sealSecret(id, text(c.secret, 4000));
+                }
+                else if (!previous)
+                    throw Error('core_credential_required');
+            }
+            await db.query("INSERT INTO karda_kb.knowledge_source_connection(id,space_id,kb_id,config,rights,credential_cipher,state,created_by) VALUES($1,$2,$3,$4,$5,$6,'active',$7) ON CONFLICT(id) DO UPDATE SET config=EXCLUDED.config,rights=EXCLUDED.rights,credential_cipher=CASE WHEN $8 THEN NULL ELSE COALESCE(EXCLUDED.credential_cipher,knowledge_source_connection.credential_cipher) END,revision=knowledge_source_connection.revision+1,cursor=NULL,heads='[]'", [id, s.space, kb, JSON.stringify(cfg), rights, cipher, actorKey(s), cfg.auth === 'none']);
+            if (previous && previous.rights !== rights)
+                await db.query("UPDATE karda_kb.knowledge_release_head SET state='withdrawn',version=version+1 WHERE kb_id=$1", [kb]);
+            result.connectionId = id;
+        }
+        else if (action === 'connectionState') {
+            const r = await db.query('UPDATE karda_kb.knowledge_source_connection SET state=$3,revision=revision+1 WHERE id=$1 AND kb_id=$2 AND revision=$4 RETURNING id', [uuid(c.connectionId), kb, c.state === 'active' ? 'active' : 'paused', integer(c.expectedRevision)]);
+            if (!r.rowCount)
+                throw Error('core_conflict');
+        }
+        else if (action === 'sync') {
+            const connection = (await db.query('SELECT * FROM karda_kb.knowledge_source_connection WHERE id=$1 AND kb_id=$2', [uuid(c.connectionId), kb])).rows[0];
+            if (!connection || connection.state !== 'active')
+                throw Error('core_connection_inactive');
+            await db.query("UPDATE karda_kb.knowledge_source_connection SET next_due=now()+interval '1 minute' WHERE id=$1", [connection.id]);
+            if ((await db.query("SELECT id FROM karda_kb.knowledge_production_task WHERE connection_id=$1 AND state IN ('queued','running')", [connection.id])).rowCount)
+                throw Error('core_task_busy');
+            const key = 'scan:' + connection.id + ':' + uuid(c.requestId);
+            result.taskId = await enqueue(db, s, kb, 'scan', key, { connectionId: connection.id }, { connectionRevision: connection.revision, initial: initial(connection.config, connection.cursor, c.full !== false) }, delegate ? id => delegate(id, kb) : undefined);
+        }
+        else if (action === 'resolveConflict') {
+            if (!Array.isArray(c.contentIds) || c.contentIds.length < 2 || c.contentIds.length > 50)
+                throw Error('core_invalid_input');
+            const ids = c.contentIds.map(uuid);
+            const rows = (await db.query('SELECT c.id,c.head_id FROM karda_kb.knowledge_content c WHERE kb_id=$1 AND id=ANY($2::uuid[])', [kb, ids])).rows;
+            if (rows.length !== ids.length)
+                throw Error('core_not_found');
+            await audit(db, s, kb, 'conflict_resolution', note, { decision: 'keep_distinct', members: rows });
+        }
+        else if (action === 'candidate') {
+            const kind = (await db.query('SELECT kind FROM karda_kb.knowledge_content WHERE id=$1 AND kb_id=$2', [uuid(c.contentId), kb])).rows[0]?.kind;
+            if (!kind || kind === 'source')
+                throw Error('core_invalid_candidate');
+            const state = String(c.state);
+            if (!['accepted', 'rejected'].includes(state))
+                throw Error('core_invalid_input');
+            const r = await db.query('UPDATE karda_kb.knowledge_content SET candidate_state=$4,version=version+1 WHERE kb_id=$1 AND id=$2 AND version=$3 RETURNING id', [kb, uuid(c.contentId), integer(c.expectedContentVersion), state]);
+            if (!r.rowCount)
+                throw Error('core_conflict');
+            await db.query('UPDATE karda_kb.knowledge_base SET core_revision=core_revision+1 WHERE id=$1', [kb]);
+        }
+        else if (['process', 'visual', 'ocr'].includes(action)) {
+            if (!permitted(s, 'edit', kb))
+                throw Error('core_forbidden');
+            const source = await currentSource(db, kb, uuid(c.sourceId));
+            if (!['current', 'historical'].includes(source.validity))
+                throw Error('core_source_unavailable');
+            const snapshot = (await db.query('SELECT asset_id FROM karda_kb.knowledge_source_snapshot WHERE revision_id=$1', [source.id])).rows[0];
+            result.taskId = await enqueue(db, s, kb, action as ProductionTask['kind'], action + ':' + source.id + ':' + (c.modelExtraction === true ? 'model' : 'native'), { sourceId: source.content_id, revisionId: source.id, ...(snapshot?.asset_id ? { assetId: snapshot.asset_id } : {}) }, { model: typeof c.model === 'string' ? c.model : '', mode: c.modelExtraction === true ? 'model' : 'native' }, delegate ? id => delegate(id, kb) : undefined);
+        }
+        else if (action === 'projectionPolicy') {
+            if (!permitted(s, 'archive', kb))
+                throw Error('core_forbidden');
+            if (c.schema !== undefined) {
+                validateOntology(c.schema as import('../semantic/contracts').OntologySchema);
+                await db.query("UPDATE karda_kb.knowledge_base SET processing_params=jsonb_set(processing_params,'{coreSchema}',$2::jsonb) WHERE id=$1", [kb, JSON.stringify(c.schema)]);
+            }
+            await db.query('UPDATE karda_kb.knowledge_base SET fulltext_enabled=$2,graph_enabled=$3,embedding_model=$4,core_revision=core_revision+1 WHERE id=$1', [kb, c.fulltext !== false, c.graph === true, typeof c.embeddingModel === 'string' && c.embeddingModel.trim() ? text(c.embeddingModel, 128) : null]);
+        }
+        else if (action === 'taskControl') {
+            const task = (await db.query('SELECT * FROM karda_kb.knowledge_production_task WHERE id=$1 AND kb_id=$2 FOR UPDATE', [uuid(c.taskId), kb])).rows[0];
+            if (!task || task.revision !== integer(c.expectedRevision))
+                throw Error('core_conflict');
+            const op = String(c.operation);
+            if (!['pause', 'cancel', 'retry', 'resume'].includes(op) || task.state === 'done')
+                throw Error('core_invalid_state');
+            const state = op === 'pause' ? 'paused' : op === 'cancel' ? 'cancelled' : 'queued';
+            await db.query("UPDATE karda_kb.knowledge_production_task SET state=$2::varchar,revision=revision+1,attempt=CASE WHEN $2::varchar='queued' THEN 0 ELSE attempt END,lease_id=NULL,lease_until=NULL,error_code=NULL,next_attempt=now(),checkpoint=CASE WHEN $2::varchar='queued' AND kind='scan' AND state IN ('failed','paused') THEN '{}'::jsonb ELSE checkpoint END,delegation_cipher=$3 WHERE id=$1", [task.id, state, state === 'queued' && delegate ? delegate(task.id, kb) : null]);
+        }
+        else
+            throw Error('core_invalid_action');
+        await audit(db, s, kb, action, note, { ...result, taskId: c.taskId ?? null });
+        return result;
+    }, pool);
+}
+export async function originalSource(actor: Actor, kb: string, asset: string, pool?: Pool, objects?: ObjectStore) { const meta = await scoped(actor, 'source', uuid(kb), async (db) => (await db.query('SELECT * FROM karda_kb.knowledge_source_asset WHERE id=$1 AND kb_id=$2', [uuid(asset), kb])).rows[0], pool); if (!meta)
+    throw Error('core_not_found'); const bytes = await (objects ?? getRawObjectStore()).get(meta.object_key); if (!bytes || sourceHash(bytes) !== meta.binary_hash)
+    throw Error('core_object_unavailable'); await scoped(actor, 'source', kb, async (db) => { if (!(await db.query('SELECT id FROM karda_kb.knowledge_source_asset WHERE id=$1', [asset])).rowCount)
+    throw Error('core_not_found'); }, pool); return { bytes, mime: meta.mime, filename: meta.filename }; }

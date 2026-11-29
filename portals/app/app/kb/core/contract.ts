@@ -19,6 +19,6 @@ export function content(v:Record<string,unknown>):InputContent{if(!KINDS.include
  return x;}
 export interface AuthoritySnapshot {realm:'workforce'|'customer';subject:string;space:string;kind:'platform'|'tenant';tenant:string|null;workspace:string|null;stamp:string;actions:Record<Action,string[]>}
 export interface Actor {resolve():Promise<AuthoritySnapshot>}
-export function permitted(s:AuthoritySnapshot,a:Action,kb?:string){return (s.actions[a]??[]).includes('*')||!!kb&&s.actions[a].includes(kb);}
+export function permitted(s:AuthoritySnapshot,a:Action,kb?:string){return (s.actions[a]??[]).includes('*')||!!kb&&(s.actions[a]??[]).includes(kb);}
 export function actorKey(s:AuthoritySnapshot){return s.realm+':'+s.subject;}
 export function assertSame(a:AuthoritySnapshot,b:AuthoritySnapshot){if(fingerprint(a)!==fingerprint(b))throw Error('core_authority_changed');}
