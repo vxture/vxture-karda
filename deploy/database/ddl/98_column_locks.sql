@@ -468,3 +468,21 @@ GRANT UPDATE(release_id,version,state) ON karda_kb.knowledge_release_head TO kar
 GRANT UPDATE(core_revision) ON karda_kb.knowledge_base TO karda_svc;
 
 GRANT EXECUTE ON FUNCTION karda_kb.core_workspace_library_count() TO karda_svc;
+
+-- BEGIN UNIFIED PRODUCTION LOCKS
+REVOKE ALL ON FUNCTION karda_kb.core_pending_tasks(),karda_kb.core_storage_used() FROM PUBLIC;
+REVOKE UPDATE,DELETE ON karda_kb.knowledge_source_asset,karda_kb.knowledge_source_snapshot,karda_kb.knowledge_source_connection,karda_kb.knowledge_production_task,karda_kb.knowledge_task_event,karda_kb.knowledge_release_projection FROM karda_svc;
+GRANT SELECT,INSERT ON karda_kb.knowledge_source_asset,karda_kb.knowledge_source_snapshot,karda_kb.knowledge_source_connection,karda_kb.knowledge_production_task,karda_kb.knowledge_task_event,karda_kb.knowledge_release_projection TO karda_svc;
+GRANT UPDATE(candidate_state) ON karda_kb.knowledge_content TO karda_svc;
+GRANT UPDATE(config,rights,credential_cipher,state,revision,cursor,heads,last_result,next_due) ON karda_kb.knowledge_source_connection TO karda_svc;
+GRANT UPDATE(state,revision,attempt,lease_id,lease_until,next_attempt,checkpoint,result,error_code,delegation_cipher,updated_at) ON karda_kb.knowledge_production_task TO karda_svc;
+GRANT UPDATE(state,search_data,graph_data,rdf,fingerprint,error_code) ON karda_kb.knowledge_release_projection TO karda_svc;
+GRANT EXECUTE ON FUNCTION karda_kb.core_pending_tasks(),karda_kb.core_storage_used() TO karda_svc;
+
+-- END UNIFIED PRODUCTION LOCKS
+
+GRANT EXECUTE ON FUNCTION karda_kb.core_block_task(UUID,TEXT) TO karda_svc;
+
+GRANT EXECUTE ON FUNCTION karda_kb.core_due_sync() TO karda_svc;
+
+GRANT EXECUTE ON FUNCTION karda_kb.core_adopt_legacy(UUID,UUID) TO karda_svc;

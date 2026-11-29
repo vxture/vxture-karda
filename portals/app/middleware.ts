@@ -32,6 +32,9 @@ function sessionCookieName(): string {
 }
 
 export function middleware(req: NextRequest): NextResponse {
+  const retired=['/api/kb','/api/production-center','/api/connectors','/api/visual-knowledge','/api/knowledge-operations','/api/channels'];
+  if(req.method!=='GET'&&req.method!=='HEAD'&&retired.some(p=>req.nextUrl.pathname===p||req.nextUrl.pathname.startsWith(p+'/'))){return NextResponse.json({error:'unified_production_entry',next:'/knowledge-core'},{status:req.cookies.has(sessionCookieName())?409:401,headers:{'Cache-Control':'no-store'}});}
+  if(req.nextUrl.pathname.startsWith('/api/'))return NextResponse.next();
   // Sign-in not provisioned: never gate. On a developer machine this is the
   // normal state, and on a misconfigured deployment a gate would lock everyone
   // out of a product that is otherwise serving - `/api/access` reports the
@@ -64,5 +67,5 @@ export const config = {
    *                    to an HTML page would surface as a JSON parse error
    *   /_next, favicon  build output and assets
    */
-  matcher: ["/((?!gate|auth|api|entry/|brand/|_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/api/kb/:path*","/api/production-center/:path*","/api/connectors/:path*","/api/visual-knowledge/:path*","/api/knowledge-operations/:path*","/api/channels/:path*","/((?!gate|auth|api|entry/|brand/|_next/static|_next/image|favicon.ico).*)"],
 };
