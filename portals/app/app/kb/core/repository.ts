@@ -36,7 +36,7 @@ export async function scoped<T>(actor: Actor, action: Action, kb: string | undef
             throw Error('core_not_found');
         if (kb && !writes.includes(kb) && action !== 'read')
             throw Error('core_forbidden');
-        const value = await work(db, s);
+        if(kb)await db.query('SELECT karda_kb.core_lock_library_access($1)',[kb]);const value = await work(db, s);
         assertSame(home, await actor.resolve());
         await setScope(db, home, home.actions.read, [], action === 'create');
         const after = (await db.query('SELECT * FROM karda_kb.core_collaboration_access()')).rows;

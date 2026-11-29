@@ -55,10 +55,9 @@ export async function contributionCommand(actor: Actor, c: Record<string, unknow
             else if (merging) {
                 if (s.collaboration || old.state !== 'submitted')
                     throw Error('core_responsible_team_required');
-                independent(actorKey(s), [old.author]);
-                if (!(await db.query('SELECT karda_kb.core_contributor_active($1,$2,$3) AS yes', [kb, old.team_id, old.author])).rows[0].yes)
-                    throw Error('core_contributor_inactive');
                 if (action === 'proposalMerge') {
+                    independent(actorKey(s), [old.author]);
+                    if (!(await db.query('SELECT karda_kb.core_contributor_active($1,$2,$3) AS yes', [kb, old.team_id, old.author])).rows[0].yes)throw Error('core_contributor_inactive');
                     for (const change of old.changes) {
                         const row = (await db.query('SELECT * FROM karda_kb.knowledge_content WHERE kb_id=$1 AND id=$2 FOR UPDATE', [kb, change.contentId])).rows[0];
                         if ((row?.version ?? 0) !== change.expectedVersion)

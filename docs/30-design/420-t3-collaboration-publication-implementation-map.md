@@ -9,3 +9,5 @@
 - 同人独立审核仅依可信realm/subject；缺跨realm person链接时拒绝混合作者域的独立审核，等待正式契约，不以姓名/邮箱自行合并账户。
 - 单一knowledge_release继续权威，T2投影/CAS重用；public/semantic旧发布路径逐一封闭。公共目录是治理端获准范围的精确载荷，跨租户/Agent消费T4。
 - 所有新增表/列同步baseline、incr、column locks和Prisma；新建/升级重放和真实PG负例在阶段末集中验证。真实UI/390px/#409/平台758和Feishu待验继续登记。
+
+知识变更提案物理名knowledge_change_proposal，历史knowledge_contribution是旧智能体投稿记录，保留历史、旧独立写入口继续停用；新提案为修订变更清单，不成为第二份事实或发布权威。旧团队如缺负责人，需当前具library.manage/data.write上限的既有成员在页面显式认领，且仅在无活跃负责人时成功；迁移不自动分配生产角色或负责人。

@@ -19,7 +19,8 @@ export async function teamCommand(actor: Actor, c: Record<string, unknown>, pool
             return old.result;
         }
         let result: Record<string, unknown> = {};
-        if (action === 'collaborationLeave') {
+        if(action==='teamClaim'){await db.query('SELECT karda_kb.core_claim_team_manager($1)',[uuid(c.teamId)]);result={teamId:c.teamId};}
+        else if (action === 'collaborationLeave') {
             await db.query('SELECT karda_kb.core_leave_collaboration($1,$2)', [uuid(c.invitationId), integer(c.expectedRevision)]);
             result = { invitationId: c.invitationId };
         }
