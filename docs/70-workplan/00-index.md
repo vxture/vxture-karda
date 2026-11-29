@@ -1164,3 +1164,5 @@ No new application release yet. Full evidence and ordered continuation:
 - [209 平台功能贯通与真实状态修复](209-platform-functional-integration-20261127.md)：T1–T6及两项收尾完整计划，核心贯通已上线v0.12.56/PR399，T1–T6与两项收尾逐项确认；接口与业务验收保留项见文末。
 
 - [217 产品运营管理中心](217-product-operations-management-center-20261129.md)
+
+- [218 Issues走查与运营门禁修复](218-issues-review-operations-access-20261129.md)

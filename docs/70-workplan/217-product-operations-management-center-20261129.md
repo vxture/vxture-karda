@@ -40,3 +40,6 @@ PR #407，提交7b7e913e8f3862a8aa27315afd62466db04fbbc9。线上六页200且诊
 
 
 2026-11-29 用户确认平台侧授权已经接通。产品侧独立核验：刷新/operations仍显示运营认证尚未接通，匿名/api/operations/management返回503 operations_not_configured。本仓compose通过env_file完整读取运营者配置，无KARDA_OPS字段白名单遗漏；部署仅首次创建etc/.env，存在时不覆盖，单独更新ENV_FILE_BASE64不会更新现有服务器配置。需要确认Karda服务端KARDA_OPS_ENABLED=on、独立CLIENT_ID/SECRET及PRODUCT_ID已安全注入并重建应用；不索取密钥、不修改平台。此观察不否定平台侧接通，不标真实员工验收完成。
+
+
+2026-11-29 配置接通已完成：PR408/16bdca3f38fb15aec7db4a288e78d1f33ed166f7，production配置工作流46239881962成功；定向3项配置检查通过，四项实际容器值与安全输入一致，沿用v0.12.64镜像且健康/就绪正常。内置浏览器真实Accounts SSO返回Karda运营面，识别owner、授权修订2，完整同版本成员目录核对成功并显示人员名称。未授予本地内容角色，未修改平台人员权限。飞书四参数登记v1.1保存并重新加载确认；密钥不入文档。
