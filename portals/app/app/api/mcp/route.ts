@@ -69,7 +69,7 @@ export async function POST(req: Request): Promise<Response> {
         rpcResult(id, {
           tools: [{name:'karda.knowledge_supply',description:'Default-open reviewed multi-library knowledge service. Requires formal tool:karda Bearer in addition to channel authentication; self-reported tenant/Agent identity is not accepted.',inputSchema:{type:'object',properties:{action:{type:'string'},invocation:{type:'object'}},required:['action']}},...MCP_TOOLS.map((t) => ({
             name: t.name,
-            description: t.description,
+            description: 'Retired runtime; use karda.knowledge_supply with formal signed identity. '+t.description,
             inputSchema: t.inputSchema,
           }))],
         }),
@@ -84,27 +84,8 @@ export async function POST(req: Request): Promise<Response> {
         // the same line Runos itself draws for its four fixed tools.
         return NextResponse.json(rpcError(id, INVALID_PARAMS, `unknown tool: ${name || "(missing name)"}`));
       }
-      const args =
-        params.arguments && typeof params.arguments === "object" && !Array.isArray(params.arguments)
-          ? (params.arguments as Record<string, unknown>)
-          : {};
-      const startedAt = Date.now();
-      const result = await callMcpTool(name, args, buildToolBackends());
-      // The supply ledger, same seam as the direct channel (240 section 4.3).
-      // channelCaller returns null when org_id/workspace_id are missing, which
-      // is exactly the case callMcpTool already refused - no tenant, no row.
-      const caller = channelCaller(args);
-      if (caller) {
-        await recordSupplyCall({
-          channel: "runos",
-          toolName: name,
-          args,
-          caller,
-          result: dispatchResultFromMcp(result),
-          latencyMs: Date.now() - startedAt,
-        });
-      }
-      return NextResponse.json(rpcResult(id, result));
+      return NextResponse.json(rpcResult(id,{content:[{type:'text',text:JSON.stringify({error:'unified_knowledge_supply_required',next:'karda.knowledge_supply'})}],isError:true}),{headers:{'Cache-Control':'no-store'}});
+
     }
 
     default:

@@ -1,3 +1,5 @@
+import { uploadSource } from '../core/production';
+import { InMemoryObjectStore } from '../storage/objectstore';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -63,6 +65,28 @@ test('T4 real PG: default-open public releases, policy denial, manifest consiste
         assert.ok((r.body as any).conflicts.length);
         assert.equal((await invoke(cb, [ref(p1)], 'export')).status, 403);
         await assert.rejects(supplyOriginal(cb, { requestId: randomUUID(), action: 'original', refs: [ref(p1, 'public', 'fixed')], kbId: p1.id, sourceId: p1.source, releaseId: p1.release }, pool), /not_found/);
+        const allowedKb = randomUUID();
+        kbIds.push(allowedKb);
+        await execute(owner, { id: allowedKb, action: 'create', name: 'Licensed originals', requestId: randomUUID(), note: 'T4 original fixture' }, pool);
+        const objects = new InMemoryObjectStore(), originalBytes = Buffer.from('Retained licensed source, original access is independently allowed.');
+        const upload = await uploadSource(owner, allowedKb, { title: 'Original allowed', filename: 'allowed.txt', mime: 'text/plain', rights: 'Synthetic original license', validity: 'current', uri: 'https://example.gov/allowed', bytes: originalBytes, requestId: randomUUID() }, undefined, pool, objects);
+        assert.equal((await runTask(owner, allowedKb, upload.taskId, { objects }, pool)).done, true);
+        const originalReview = await cmd(owner, allowedKb, 'submit');
+        await cmd(reviewer, allowedKb, 'approve', { reviewId: originalReview.reviewId });
+        await publicationCommand(owner, { action: 'licenseSave', id: allowedKb, sourceId: upload.sourceId, requestId: randomUUID(), note: 'Original distribution', expectedRevision: 0, basis: 'Fixture original and export permission', capabilities: { metadata: true, knowledge: true, excerpt: true, fullText: false, sourceLink: false, original: true, export: true } }, manifest, pool);
+        const originalDisclosure = await publicationCommand(owner, { action: 'disclosureSubmit', id: allowedKb, requestId: randomUUID(), note: 'Disclose original' }, manifest, pool);
+        await publicationCommand(reviewer, { action: 'disclosureApprove', id: allowedKb, requestId: randomUUID(), note: 'Independent original review', disclosureId: originalDisclosure.disclosureId }, manifest, pool);
+        const originalRelease = await cmd(owner, allowedKb, 'publish', { reviewId: originalReview.reviewId, audience: 'platform_all', disclosureId: originalDisclosure.disclosureId });
+        assert.equal((await runTask(owner, allowedKb, String(originalRelease.taskId), {}, pool)).done, true);
+        const originalRef = { id: allowedKb, release: originalRelease.releaseId };
+        const originalInvocation = { requestId: randomUUID(), action: 'original', refs: [ref(originalRef, 'public', 'fixed')], kbId: allowedKb, releaseId: originalRelease.releaseId, sourceId: upload.sourceId };
+        assert.deepEqual((await supplyOriginal(cb, originalInvocation, pool, objects)).bytes, originalBytes);
+        assert.equal((await invoke(cb, [ref(originalRef)], 'export')).status, 200);
+        const originalDeny = randomUUID();
+        await management(owner, ops, 'policySave', { id: originalDeny, kbId: allowedKb, selectorKind: 'all', actions: [], fields: ['original', 'export'] });
+        await assert.rejects(supplyOriginal(cb, { ...originalInvocation, requestId: randomUUID() }, pool, objects), /denied|not_found/);
+        assert.equal((await invoke(cb, [ref(originalRef)], 'export')).status, 403);
+        await management(owner, ops, 'policyStop', { id: originalDeny, kbId: allowedKb, expectedRevision: 1 });
         const mixed = await invoke(ca, [ref(p1), ref(privateKb, 'private')]);
         assert.equal(mixed.status, 200, JSON.stringify(mixed));
         assert.equal((await invoke(cb, [ref(p1), ref(privateKb, 'private')])).status, 403);
@@ -121,7 +145,7 @@ test('T4 real PG: default-open public releases, policy denial, manifest consiste
         await admin.query('DELETE FROM karda_kb.supply_bundle_version WHERE bundle_id=ANY($1::uuid[])', [bundles]);
         await admin.query('DELETE FROM karda_kb.supply_bundle WHERE id=ANY($1::uuid[])', [bundles]);
         await admin.query('DELETE FROM karda_kb.supply_policy WHERE kb_id=ANY($1::uuid[])', [kbIds]);
-        for (const t of ['knowledge_revision_provenance', 'knowledge_source_license', 'knowledge_disclosure', 'knowledge_task_event', 'knowledge_production_task', 'knowledge_release_projection', 'knowledge_release_member', 'knowledge_release_head', 'knowledge_release', 'knowledge_review', 'knowledge_audit'])
+        for (const t of ['knowledge_revision_provenance', 'knowledge_source_license', 'knowledge_disclosure', 'knowledge_task_event', 'knowledge_production_task', 'knowledge_release_projection', 'knowledge_source_snapshot', 'knowledge_source_asset', 'knowledge_release_member', 'knowledge_release_head', 'knowledge_release', 'knowledge_review', 'knowledge_audit'])
             await admin.query('DELETE FROM karda_kb.' + t + ' WHERE kb_id=ANY($1::uuid[])', [kbIds]);
         await admin.query('UPDATE karda_kb.knowledge_content SET head_id=NULL WHERE kb_id=ANY($1::uuid[])', [kbIds]);
         await admin.query('DELETE FROM karda_kb.knowledge_revision WHERE kb_id=ANY($1::uuid[])', [kbIds]);

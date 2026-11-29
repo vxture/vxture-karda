@@ -169,17 +169,22 @@ export async function manageCommand(actor: Actor, consumer: ConsumerActor, c: an
         return result;
     }, pool);
 }
-export async function browse(actor: ConsumerActor, pool?: Pool) { const c = await actor.resolve(), raw = await rawBrowse(actor, pool), safe: any[] = []; for (const b of raw.bundles) {
-    const own = b.space_id === c.home && (b.workspace_id === c.workspace || c.manage);
-    if (!own) {
-        if (!b.config || b.config.audience !== 'platform_all')
-            continue;
-        try {
-            await resolveExecution(actor, { requestId: randomUUID(), action: b.config.actions[0], bundleId: b.id, query: '', refs: [], topK: 1, fields: [] }, pool);
+export async function browse(actor: ConsumerActor, pool?: Pool) {
+    const c = await actor.resolve(), raw = await rawBrowse(actor, pool), safe: any[] = [];
+    for (const b of raw.bundles) {
+        const own = b.space_id === c.home && (b.workspace_id === c.workspace || c.manage);
+        if (!own) {
+            if (!b.config || b.config.audience !== 'platform_all')
+                continue;
+            try {
+                await resolveExecution(actor, { requestId: randomUUID(), action: b.config.actions[0], bundleId: b.id, query: '', refs: [], topK: 1, fields: [] }, pool);
+            }
+            catch {
+                continue;
+            }
         }
-        catch {
-            continue;
-        }
+        safe.push(own ? b : { id: b.id, kind: b.kind, state: b.state, revision: b.revision, active_version: b.active_version, config: b.config, config_hash: b.config_hash });
     }
-    safe.push(own ? b : { id: b.id, kind: b.kind, state: b.state, revision: b.revision, active_version: b.active_version, config: b.config, config_hash: b.config_hash });
-} const ids = new Set(safe.map(b => b.id)); return { ...raw, bundles: safe, versions: raw.versions.filter(v => ids.has(v.bundle_id)), mappings: raw.mappings.filter(m => ids.has(m.bundle_id)) }; }
+    const ids = new Set(safe.map(b => b.id));
+    return { ...raw, bundles: safe, versions: raw.versions.filter(v => ids.has(v.bundle_id)), mappings: raw.mappings.filter(m => ids.has(m.bundle_id)) };
+}

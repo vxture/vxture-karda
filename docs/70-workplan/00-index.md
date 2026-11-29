@@ -1,4 +1,4 @@
-[T4 default-open Agent knowledge services approval plan](226-t4-default-open-agent-knowledge-services-plan-20261130.md): T4.1-T4.6 + R1/R2, proposed; not approved or implemented.
+[T4 default-open Agent knowledge services approval plan](226-t4-default-open-agent-knowledge-services-plan-20261130.md): T4.1-T4.6 + R1/R2 approved; PR418 whole-module implementation/stage acceptance in progress.
 
 [T3 collaboration and publication governance approval plan](225-t3-collaboration-publication-governance-plan-20261130.md): T3.1-T3.6 + R1/R2, software releasedv0.12.72/70753314 PR417,1251app+7Java,146tables; realUI/cross-realm person linkage/Feishu pending. Covers scoped multi-team collaboration, contribution merge, independent disclosure review and a single release authority.
 

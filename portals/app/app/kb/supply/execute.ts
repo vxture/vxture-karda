@@ -27,6 +27,8 @@ export function resultFor(resolved: Awaited<ReturnType<typeof resolveExecution>>
             if (terms.some(t => !normalized.includes(t)))
                 continue;
             const source = leaf.rights.find((r: any) => r.sourceId === (row.sourceId ?? row.id));
+            if (q.action === 'export' && fields.has('export'))
+                throw Error('supply_scope_denied');
             if (q.action === 'export' && !leaf.private && (source && !source.capabilities.export || leaf.rights.some((r: any) => !r.capabilities.export)))
                 throw Error('supply_scope_denied');
             const citation = leaf.citations.find((x: any) => x.contentId === row.id);
@@ -78,8 +80,13 @@ export async function executeSupply(actor: ConsumerActor, value: unknown, pool?:
         const after = await resolveExecution(actor, q, pool);
         if (after.hash !== resolved.hash)
             throw Error('supply_manifest_changed');
-        await consumerTx(actor, async (db) => { await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,57))', [key + q.requestId]); const previous = (await db.query('SELECT input_hash,manifest_hash FROM karda_kb.supply_execution WHERE request_id=$1', [q.requestId])).rows[0]; if (previous && (previous.input_hash !== fingerprint(q) || previous.manifest_hash !== resolved!.hash))
-            throw Error('supply_replay_conflict'); await db.query('INSERT INTO karda_kb.supply_execution(id,consumer_key,request_id,input_hash,manifest,manifest_hash,action,status,result_count,output_bytes) VALUES($1,$2,$3,$4,$5,$6,$7,200,$8,$9) ON CONFLICT(consumer_key,request_id) DO NOTHING', [randomUUID(), key, q.requestId, fingerprint(q), JSON.stringify(resolved!.manifest), resolved!.hash, q.action, body.items.length, Buffer.byteLength(JSON.stringify(body))]); }, pool);
+        await consumerTx(actor, async (db) => {
+            await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,57))', [key + q.requestId]);
+            const previous = (await db.query('SELECT input_hash,manifest_hash FROM karda_kb.supply_execution WHERE request_id=$1', [q.requestId])).rows[0];
+            if (previous && (previous.input_hash !== fingerprint(q) || previous.manifest_hash !== resolved!.hash))
+                throw Error('supply_replay_conflict');
+            await db.query('INSERT INTO karda_kb.supply_execution(id,consumer_key,request_id,input_hash,manifest,manifest_hash,action,status,result_count,output_bytes) VALUES($1,$2,$3,$4,$5,$6,$7,200,$8,$9) ON CONFLICT(consumer_key,request_id) DO NOTHING', [randomUUID(), key, q.requestId, fingerprint(q), JSON.stringify(resolved!.manifest), resolved!.hash, q.action, body.items.length, Buffer.byteLength(JSON.stringify(body))]);
+        }, pool);
         return { status: 200, body: { requestId: q.requestId, ...body } };
     }
     catch (e) {
@@ -119,7 +126,7 @@ export async function supplyOriginal(actor: ConsumerActor, value: unknown, pool?
         return out;
     }
     policyGuard(selected, 'original', q.bundleId ?? null, ['original']);
-    const meta = await consumerTx(actor, async (db) => (await db.query('SELECT karda_kb.supply_original($1,$2,$3) AS value', [q.kbId, q.releaseId, q.sourceId])).rows[0].value, pool);
+    const meta = await consumerTx(actor, async (db) => (await db.query('SELECT karda_kb.supply_original($1,$2,$3,$4) AS value', [q.kbId, q.releaseId, q.sourceId, q.bundleId ?? null])).rows[0].value, pool);
     if (!meta)
         throw Error('supply_not_found');
     const bytes = await (objects ?? getRawObjectStore()).get(meta.key);
@@ -137,7 +144,7 @@ export async function supplyOriginal(actor: ConsumerActor, value: unknown, pool?
     const after = await resolveExecution(actor, q, pool);
     if (after.hash !== initial.hash)
         throw Error('supply_manifest_changed');
-    const allowed = await consumerTx(actor, async (db) => (await db.query('SELECT karda_kb.supply_original($1,$2,$3) AS value', [q.kbId, q.releaseId, q.sourceId])).rows[0].value, pool);
+    const allowed = await consumerTx(actor, async (db) => (await db.query('SELECT karda_kb.supply_original($1,$2,$3,$4) AS value', [q.kbId, q.releaseId, q.sourceId, q.bundleId ?? null])).rows[0].value, pool);
     if (fingerprint(meta) !== fingerprint(allowed))
         throw Error('supply_manifest_changed');
     await consumerTx(actor, async (db) => { await db.query('INSERT INTO karda_kb.supply_execution(id,consumer_key,request_id,input_hash,manifest,manifest_hash,action,status,result_count,output_bytes) VALUES($1,$2,$3,$4,$5,$6,$7,200,1,$8) ON CONFLICT(consumer_key,request_id) DO NOTHING', [randomUUID(), consumerKey(await actor.resolve()), q.requestId, fingerprint(q), JSON.stringify(initial.manifest), initial.hash, 'original', result.bytes.length]); }, pool);

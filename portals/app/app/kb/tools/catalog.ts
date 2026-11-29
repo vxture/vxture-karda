@@ -181,6 +181,8 @@ export const TOOLS: ToolDescriptor[] = [
   },
 ];
 
+for(const tool of TOOLS)if(tool.name!=='karda.knowledge_supply')tool.summary='Retired runtime; use karda.knowledge_supply. '+tool.summary;
+
 const BY_NAME = new Map(TOOLS.map((t) => [t.name, t]));
 
 export function toolByName(name: string): ToolDescriptor | null {
