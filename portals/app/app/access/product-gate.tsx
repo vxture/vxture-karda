@@ -71,7 +71,7 @@ function Gate({ destination, operationsState }: ProductGateProps) {
       else await document.documentElement.requestFullscreen();
     } catch { setNotice(text("\u5f53\u524d\u6d4f\u89c8\u5668\u6682\u4e0d\u652f\u6301\u5168\u5c4f\u3002", "Fullscreen is unavailable in this browser.")); }
   }
-  return <div className="karda-entry" data-entry-state={view.state}>
+  return <div className="karda-entry" data-entry-state={view.state} data-entry-audience={operationsState ? "operations" : "tenant"}>
     <div className="cospace-home home-panorama">
       <div className="home-panorama-backdrop" aria-hidden="true"><img className="karda-data-backdrop" src="/entry/karda-background.svg" alt="" /></div>
       <header className="platform-header home-header"><div className="karda-entry-header-inner">
