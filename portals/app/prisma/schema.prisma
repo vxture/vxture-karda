@@ -2501,3 +2501,102 @@ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
 @@map("knowledge_disclosure")
 @@schema("karda_kb")
 }
+
+model SupplyBundle {
+id String @id @db.Uuid
+spaceId String @map("space_id") @db.Uuid
+workspaceId String? @map("workspace_id") @db.Uuid
+kind String @db.VarChar(16)
+revision Int @default(1)
+activeVersion String? @map("active_version") @db.Uuid
+state String @default("draft") @db.VarChar(16)
+createdBy String @map("created_by") @db.VarChar(160)
+createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+@@map("supply_bundle")
+@@schema("karda_kb")
+}
+model SupplyBundleVersion {
+approvedBy String? @map("approved_by") @db.VarChar(160)
+approvedAt DateTime? @map("approved_at") @db.Timestamptz()
+id String @id @db.Uuid
+bundleId String @map("bundle_id") @db.Uuid
+spaceId String @map("space_id") @db.Uuid
+version Int
+config Json
+configHash String @map("config_hash") @db.VarChar(64)
+createdBy String @map("created_by") @db.VarChar(160)
+note String
+createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+@@unique([bundleId,version])
+@@map("supply_bundle_version")
+@@schema("karda_kb")
+}
+model SupplyPolicy {
+id String @id @db.Uuid
+spaceId String @map("space_id") @db.Uuid
+kbId String @map("kb_id") @db.Uuid
+selectorKind String @map("selector_kind") @db.VarChar(16)
+selectorValue String @map("selector_value") @db.VarChar(160)
+actions Json
+fields Json @default("[]")
+serviceId String? @map("service_id") @db.Uuid
+startsAt DateTime @map("starts_at") @db.Timestamptz()
+expiresAt DateTime? @map("expires_at") @db.Timestamptz()
+state String @default("active") @db.VarChar(16)
+revision Int @default(1)
+reason String
+createdBy String @map("created_by") @db.VarChar(160)
+createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+@@map("supply_policy")
+@@schema("karda_kb")
+}
+model SupplyExecution {
+id String @id @db.Uuid
+consumerKey String @map("consumer_key") @db.VarChar(64)
+requestId String @map("request_id") @db.Uuid
+inputHash String @map("input_hash") @db.VarChar(64)
+manifest Json
+manifestHash String @map("manifest_hash") @db.VarChar(64)
+action String @db.VarChar(16)
+status Int
+resultCount Int @map("result_count")
+outputBytes Int @map("output_bytes")
+reasonCode String? @map("reason_code") @db.VarChar(128)
+createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+@@unique([consumerKey,requestId])
+@@map("supply_execution")
+@@schema("karda_kb")
+}
+model SupplyPreference {
+consumerKey String @id @map("consumer_key") @db.VarChar(64)
+revision Int @default(1)
+config Json
+updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz()
+@@map("supply_preference")
+@@schema("karda_kb")
+}
+model SupplyEntityMapping {
+id String @id @db.Uuid
+spaceId String @map("space_id") @db.Uuid
+bundleId String @map("bundle_id") @db.Uuid
+leftRef Json @map("left_ref")
+rightRef Json @map("right_ref")
+state String @db.VarChar(16)
+submittedBy String @map("submitted_by") @db.VarChar(160)
+reviewedBy String? @map("reviewed_by") @db.VarChar(160)
+expiresAt DateTime? @map("expires_at") @db.Timestamptz()
+note String
+createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+@@map("supply_entity_mapping")
+@@schema("karda_kb")
+}
+model SupplyFeedback {
+id String @id @db.Uuid
+consumerKey String @map("consumer_key") @db.VarChar(64)
+executionId String @map("execution_id") @db.Uuid
+rating String @db.VarChar(16)
+note String
+createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+@@map("supply_feedback")
+@@schema("karda_kb")
+}

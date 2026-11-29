@@ -12,7 +12,7 @@ import { callerFromClaims, rejectsInternalAuthHeader, type S2sClaims } from "./s
 
 // --- catalog -----------------------------------------------------------------
 
-test("the tool surface is exactly these twenty-one karda.* tools", () => {
+test("the tool surface is exactly these twenty-two karda.* tools", () => {
   // The descriptor list IS the published contract (/.well-known/vxture-tools),
   // so adding to it has to be a deliberate act rather than a side effect. This
   // test is the thing that makes it one.
@@ -31,6 +31,7 @@ test("the tool surface is exactly these twenty-one karda.* tools", () => {
       "karda.knowledge_contribution",
     "karda.knowledge_package",
     "karda.knowledge_service",
+    "karda.knowledge_supply",
     "karda.knowledge_subscription",
     "karda.knowledge_sync",
     "karda.topic_knowledge", "karda.visual_knowledge",
