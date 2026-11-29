@@ -87,7 +87,7 @@ GRANT UPDATE(release_id,version,state) ON karda_kb.knowledge_release_head TO kar
 GRANT UPDATE(core_revision) ON karda_kb.knowledge_base TO karda_svc;
 
 -- Aggregate quota count includes private and legacy libraries without exposing them.
-CREATE OR REPLACE FUNCTION karda_kb.core_workspace_library_count() RETURNS BIGINT LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $ SELECT count(*) FROM karda_kb.knowledge_base WHERE deleted_at IS NULL AND workspace_id::text=karda_kb.core_scope()->>'workspace' AND karda_kb.core_scope()->>'realm'='customer' AND karda_kb.core_scope()->>'create'='true' $;
+CREATE OR REPLACE FUNCTION karda_kb.core_workspace_library_count() RETURNS BIGINT LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$ SELECT count(*) FROM karda_kb.knowledge_base WHERE deleted_at IS NULL AND workspace_id::text=karda_kb.core_scope()->>'workspace' AND karda_kb.core_scope()->>'realm'='customer' AND karda_kb.core_scope()->>'create'='true' $$;
 REVOKE ALL ON FUNCTION karda_kb.core_workspace_library_count() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION karda_kb.core_workspace_library_count() TO karda_svc;
 ALTER ROLE karda_svc NOBYPASSRLS;
