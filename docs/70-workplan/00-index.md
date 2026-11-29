@@ -1,4 +1,4 @@
-[T3 collaboration and publication governance approval plan](225-t3-collaboration-publication-governance-plan-20261130.md): T3.1-T3.6 + R1/R2, proposed; not approved or implemented. Covers scoped multi-team collaboration, contribution merge, independent disclosure review and a single release authority.
+[T3 collaboration and publication governance approval plan](225-t3-collaboration-publication-governance-plan-20261130.md): T3.1-T3.6 + R1/R2, approved; PR417 whole-module implementation and stage acceptance in progress. Covers scoped multi-team collaboration, contribution merge, independent disclosure review and a single release authority.
 
 [Accounts live operations authority integration](216-accounts-operations-interface-integration-20261129.md): user-authorized first step, platform14b8c4c/v0.33.19 fixed POST delegation; software checks and real employee/client configuration acceptance tracked separately.
 

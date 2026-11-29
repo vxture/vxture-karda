@@ -2444,6 +2444,7 @@ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
 @@schema("karda_kb")
 }
 model KnowledgeChangeProposal {
+attachments Json @default("[]")
 id String @id @db.Uuid
 spaceId String @map("space_id") @db.Uuid
 kbId String @map("kb_id") @db.Uuid

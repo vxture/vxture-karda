@@ -29,8 +29,12 @@ interface Revision {
     version: number;
     archived: boolean;
 }
-async function library(db: PoolClient, id: string) { const k = (await db.query('SELECT * FROM karda_kb.knowledge_base WHERE id=$1 AND deleted_at IS NULL', [id])).rows[0]; if (!k)
-    throw Error('core_not_found'); return k; }
+async function library(db: PoolClient, id: string) {
+    const k = (await db.query('SELECT * FROM karda_kb.knowledge_base WHERE id=$1 AND deleted_at IS NULL', [id])).rows[0];
+    if (!k)
+        throw Error('core_not_found');
+    return k;
+}
 async function revisions(db: PoolClient, id: string) { return (await db.query<Revision>('SELECT r.*,c.version,c.archived,c.candidate_state FROM karda_kb.knowledge_content c JOIN karda_kb.knowledge_revision r ON r.id=c.head_id AND r.kb_id=c.kb_id AND r.space_id=c.space_id WHERE c.kb_id=$1 AND NOT c.archived ORDER BY c.id', [id])).rows; }
 export async function manifest(db: PoolClient, id: string) {
     const k = await library(db, id), allRows = await revisions(db, id), rows = allRows.filter(r => (r as Revision & {
@@ -59,9 +63,11 @@ export async function manifest(db: PoolClient, id: string) {
         if (r.kind === 'relation' && (!['fact', 'entity'].includes(byContent.get(r.subject_id ?? '')?.kind ?? '') || !['fact', 'entity'].includes(byContent.get(r.object_id ?? '')?.kind ?? '')))
             throw Error('core_invalid_relation');
     }
-    const authorRows=(await db.query('SELECT revision_id,authors FROM karda_kb.knowledge_revision_provenance WHERE kb_id=$1 AND revision_id=ANY($2::uuid[])',[id,rows.map(r=>r.id)])).rows;const authorMap=new Map(authorRows.map(r=>[r.revision_id,r.authors]));return { schema: 'karda-core-manifest/v2', kb: { id: k.id, name: k.name, description: k.description, schema: k.processing_params?.coreSchema ?? null, projection: { fulltext: k.fulltext_enabled, jena: k.graph_enabled, embeddingModel: k.embedding_model }, rules: [] }, members: rows.map(r => ({ authors: (authorMap.get(r.id) as string[]|undefined) ?? [r.created_by], contentId: r.content_id, revisionId: r.id, kind: r.kind, hash: r.content_hash, author: r.created_by })), rights: rows.filter(r => r.kind === 'source').map(r => ({ contentId: r.content_id, revisionId: r.id, rights: r.rights, validity: r.validity })) };
+    const authorRows = (await db.query('SELECT revision_id,authors FROM karda_kb.knowledge_revision_provenance WHERE kb_id=$1 AND revision_id=ANY($2::uuid[])', [id, rows.map(r => r.id)])).rows;
+    const authorMap = new Map(authorRows.map(r => [r.revision_id, r.authors]));
+    return { schema: 'karda-core-manifest/v2', kb: { id: k.id, name: k.name, description: k.description, schema: k.processing_params?.coreSchema ?? null, projection: { fulltext: k.fulltext_enabled, jena: k.graph_enabled, embeddingModel: k.embedding_model }, rules: [] }, members: rows.map(r => ({ authors: (authorMap.get(r.id) as string[] | undefined) ?? [r.created_by], contentId: r.content_id, revisionId: r.id, kind: r.kind, hash: r.content_hash, author: r.created_by })), rights: rows.filter(r => r.kind === 'source').map(r => ({ contentId: r.content_id, revisionId: r.id, rights: r.rights, validity: r.validity })) };
 }
-export async function overview(actor: Actor, pool?: Pool) { return scoped(actor, 'read', undefined, async (db, s) => ({ scope: { kind: s.kind, tenant: s.tenant, workspace: s.workspace }, libraries: (await db.query('SELECT id,name,description,owner_type,owner_sub,workspace_id,core_revision,updated_at FROM karda_kb.knowledge_base WHERE space_id=$1 AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 200', [s.space])).rows, canCreate: permitted(s, 'create'), pending: ['T4: public distribution'], collaborations: (await db.query('SELECT * FROM karda_kb.core_collaboration_access()')).rows.filter((g,i,all)=>all.findIndex(x=>x.kb_id===g.kb_id)===i).map(g => ({ id: g.kb_id, mode: g.mode, restricted: g.content_ids.length > 0 })) }), pool); }
+export async function overview(actor: Actor, pool?: Pool) { return scoped(actor, 'read', undefined, async (db, s) => ({ scope: { kind: s.kind, tenant: s.tenant, workspace: s.workspace }, libraries: (await db.query('SELECT id,name,description,owner_type,owner_sub,workspace_id,core_revision,updated_at FROM karda_kb.knowledge_base WHERE space_id=$1 AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 200', [s.space])).rows, canCreate: permitted(s, 'create'), pending: ['T4: public distribution'], collaborations: (await db.query('SELECT * FROM karda_kb.core_collaboration_access()')).rows.filter((g, i, all) => all.findIndex(x => x.kb_id === g.kb_id) === i).map(g => ({ id: g.kb_id, mode: g.mode, restricted: g.content_ids.length > 0 })) }), pool); }
 export async function detail(actor: Actor, id: string, pool?: Pool) { return scoped(actor, 'read', uuid(id), async (db, s) => { const k = await library(db, id); const contents = await revisions(db, id); const history = (await db.query('SELECT id,content_id,kind,title,content_hash,created_by,created_at FROM karda_kb.knowledge_revision WHERE kb_id=$1 ORDER BY created_at DESC LIMIT 500', [id])).rows; return { library: k, quality: qualityReport(contents as import('./quality').QualityRow[], k.processing_params?.coreSchema), publication: !s.collaboration ? { licenses: (await db.query('SELECT * FROM karda_kb.knowledge_source_license WHERE kb_id=$1', [id])).rows, disclosures: (await db.query('SELECT * FROM karda_kb.knowledge_disclosure WHERE kb_id=$1 ORDER BY created_at DESC LIMIT 100', [id])).rows } : null, limited: !!s.collaboration?.contentIds.length || s.collaboration?.mode === 'contribution', team: (await db.query('SELECT id,name,state FROM karda_kb.knowledge_team WHERE id=$1', [k.responsible_team_id])).rows[0] ?? null, contents, history, reviews: (await db.query('SELECT * FROM karda_kb.knowledge_review WHERE kb_id=$1 ORDER BY created_at DESC LIMIT 100', [id])).rows, releases: (await db.query('SELECT id,manifest_hash,audience,created_by,created_at FROM karda_kb.knowledge_release WHERE kb_id=$1 ORDER BY created_at DESC LIMIT 100', [id])).rows, head: (await db.query('SELECT * FROM karda_kb.knowledge_release_head WHERE kb_id=$1', [id])).rows[0] ?? null, actions: Object.keys(s.actions).filter(a => permitted(s, a as Action, id)), audit: (await db.query('SELECT actor,action,note,created_at FROM karda_kb.knowledge_audit WHERE kb_id=$1 ORDER BY created_at DESC LIMIT 100', [id])).rows }; }, pool); }
 const ACTIONS: Record<string, Action> = { create: 'create', rename: 'archive', archive: 'archive', save: 'edit', archiveContent: 'edit', submit: 'edit', approve: 'review', reject: 'review', publish: 'publish', withdraw: 'publish' };
 export async function execute(actor: Actor, c: Record<string, unknown>, pool?: Pool, delegate?: Delegator) {
@@ -146,6 +152,8 @@ export async function execute(actor: Actor, c: Record<string, unknown>, pool?: P
                     await db.query("UPDATE karda_kb.knowledge_release_head SET state='withdrawn',version=version+1 WHERE kb_id=$1", [id]);
             }
             else if (action === 'submit') {
+                if (s.collaboration?.contentIds.length)
+                    throw Error('core_full_scope_required');
                 const m = await manifest(db, id), rid = randomUUID();
                 await db.query("INSERT INTO karda_kb.knowledge_review(id,space_id,kb_id,manifest_hash,manifest,state,submitted_by,note) VALUES($1,$2,$3,$4,$5,'submitted',$6,$7)", [rid, s.space, id, fingerprint(m), JSON.stringify(m), actorKey(s), note]);
                 result = { id, reviewId: rid };
@@ -208,5 +216,12 @@ export async function readRelease(actor: Actor, id: string, release: string, poo
         return { library: { id: k.id, name: k.name }, release: r, contents: (await db.query('SELECT r.* FROM karda_kb.knowledge_release_member m JOIN karda_kb.knowledge_revision r ON r.id=m.revision_id AND r.kb_id=m.kb_id AND r.space_id=m.space_id WHERE m.release_id=$1 ORDER BY r.content_id', [r.id])).rows };
     }, pool);
 }
-export async function readRevision(actor: Actor, id: string, revision: string, pool?: Pool) { return scoped(actor, 'read', uuid(id), async (db) => { await library(db, id); const row = (await db.query('SELECT * FROM karda_kb.knowledge_revision WHERE kb_id=$1 AND id=$2', [id, uuid(revision)])).rows[0]; if (!row)
-    throw Error('core_not_found'); return { revision: row }; }, pool); }
+export async function readRevision(actor: Actor, id: string, revision: string, pool?: Pool) {
+    return scoped(actor, 'read', uuid(id), async (db) => {
+        await library(db, id);
+        const row = (await db.query('SELECT * FROM karda_kb.knowledge_revision WHERE kb_id=$1 AND id=$2', [id, uuid(revision)])).rows[0];
+        if (!row)
+            throw Error('core_not_found');
+        return { revision: row };
+    }, pool);
+}

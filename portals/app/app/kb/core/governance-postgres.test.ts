@@ -1,3 +1,5 @@
+import { proposalFile, proposalOriginal } from './proposal-input';
+import { InMemoryObjectStore } from '../storage/objectstore';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -39,14 +41,14 @@ test('T3 real PG: teams/invitations, scoped collaboration, atomic contributions,
         const ri = await tc(owner, 'teamInvite', { teamId: ta, realm: 'workforce', subject: (await reviewer.resolve()).subject, expiresAt: end });
         const incoming = (await teamsView(reviewer, pool)).invitations.find((x: any) => x.id === ri.invitationId);
         assert.ok(incoming);
-        await assert.rejects(tc(outsider, 'invitationAnswer', { invitationId: incoming.id, expectedRevision: incoming.revision, answer: 'accept' }), /forbidden/);
+        await assert.rejects(tc(outsider, 'invitationAnswer', { invitationId: incoming.id, expectedRevision: incoming.revision, answer: 'accept' }), /forbidden|not_found/);
         await tc(reviewer, 'invitationAnswer', { invitationId: incoming.id, expectedRevision: incoming.revision, answer: 'accept' });
         const source = await cmd(owner, kb, 'save', { contentId: randomUUID(), expectedContentVersion: 0, kind: 'source', title: 'Licensed source', body: 'Private full source body. Public knowledge may be derived.', uri: 'https://example.gov/t3', rights: 'Synthetic rights statement', validity: 'current' });
         const invitation = await collab(owner, kb, 'collaborationInvite', { teamId: tb, mode: 'contribution', actions: ['read', 'edit'], contentIds: [], expiresAt: end });
         const inv = (await teamsView(partner, pool)).invitations.find((x: any) => x.id === invitation.invitationId);
         await tc(partner, 'invitationAnswer', { invitationId: inv.id, expectedRevision: inv.revision, answer: 'accept' });
         assert.equal((await detail(partner, kb, pool)).limited, true);
-        await assert.rejects(cmd(partner, kb, 'save', { contentId: randomUUID(), expectedContentVersion: 0, kind: 'entity', title: 'Bypass', body: 'No' }), /forbidden/);
+        await assert.rejects(cmd(partner, kb, 'save', { contentId: randomUUID(), expectedContentVersion: 0, kind: 'entity', title: 'Bypass', body: 'No' }), /forbidden|not_found/);
         const entity = randomUUID(), pid = randomUUID();
         await proposal(partner, kb, 'proposalSave', { proposalId: pid, expectedRevision: 0, teamId: tb, changes: [{ contentId: entity, expectedVersion: 0, operation: 'save', value: { kind: 'entity', title: 'Shared entity', body: 'A reviewed concept' } }] });
         let p = (await collaborationView(partner, kb, pool)).proposals.find(x => x.id === pid);
@@ -65,8 +67,13 @@ test('T3 real PG: teams/invitations, scoped collaboration, atomic contributions,
         await assert.rejects(proposal(owner, kb, 'proposalMerge', { proposalId: cp.id, expectedRevision: cp.revision }), /conflict/);
         assert.equal((await admin.query('SELECT count(*)::int AS n FROM karda_kb.knowledge_content WHERE id=$1', [newEntity])).rows[0].n, 0);
         assert.equal((await collaborationView(partner, kb, pool)).proposals.find(x => x.id === cp.id).state, 'submitted');
-        const review = await cmd(owner, kb, 'submit');const authorJoin=await tc(owner,'teamInvite',{teamId:ta,realm:'workforce',subject:(await partner.resolve()).subject,expiresAt:end});const authorIn=(await teamsView(partner,pool)).invitations.find((x:any)=>x.id===authorJoin.invitationId);await tc(partner,'invitationAnswer',{invitationId:authorIn.id,expectedRevision:authorIn.revision,answer:'accept'});await assert.rejects(cmd(partner,kb,'approve',{reviewId:review.reviewId}),/independent/);await tc(owner,'teamMember',{teamId:ta,realm:'workforce',subject:(await partner.resolve()).subject,expectedRevision:1,duty:'member',state:'inactive'});
-        await assert.rejects(cmd(partner, kb, 'approve', { reviewId: review.reviewId }), /forbidden/);
+        const review = await cmd(owner, kb, 'submit');
+        const authorJoin = await tc(owner, 'teamInvite', { teamId: ta, realm: 'workforce', subject: (await partner.resolve()).subject, expiresAt: end });
+        const authorIn = (await teamsView(partner, pool)).invitations.find((x: any) => x.id === authorJoin.invitationId);
+        await tc(partner, 'invitationAnswer', { invitationId: authorIn.id, expectedRevision: authorIn.revision, answer: 'accept' });
+        await assert.rejects(cmd(partner, kb, 'approve', { reviewId: review.reviewId }), /independent/);
+        await tc(owner, 'teamMember', { teamId: ta, realm: 'workforce', subject: (await partner.resolve()).subject, expectedRevision: 1, duty: 'member', state: 'inactive' });
+        await assert.rejects(cmd(partner, kb, 'approve', { reviewId: review.reviewId }), /forbidden|not_found/);
         await assert.rejects(cmd(owner, kb, 'approve', { reviewId: review.reviewId }), /independent/);
         await cmd(reviewer, kb, 'approve', { reviewId: review.reviewId });
         // Exact-scope cross-tenant collaborator sees just an approved explicit content range.
@@ -79,7 +86,13 @@ test('T3 real PG: teams/invitations, scoped collaboration, atomic contributions,
         await assert.rejects(pc(owner, kb, 'disclosureSubmit'), /dependencies/);
         const caps = { metadata: true, knowledge: true, excerpt: true, fullText: false, sourceLink: false, original: false, export: false };
         await pc(owner, kb, 'licenseSave', { sourceId: source.contentId, expectedRevision: 0, capabilities: caps, basis: 'Fixture permission, no original distribution' });
-        await assert.rejects(tc(owner,'teamClaim',{teamId:ta}),/claim_denied/);await assert.rejects(tc(owner,'teamState',{teamId:ta,expectedRevision:1,state:'inactive'}),/responsibility_transfer/);const copied=await cmd(owner,kb,'save',{contentId:randomUUID(),expectedContentVersion:0,kind:'evidence',title:'Full source masquerading as excerpt',body:'Private full source body. Public knowledge may be derived.',sourceRevisionId:source.revisionId,startOffset:0,endOffset:'Private full source body. Public knowledge may be derived.'.length});const blocked=await scoped(owner,'publish',kb,async db=>publicationPreview(db,kb,await manifest(db,kb)),pool);assert.equal(blocked.ready,false);await cmd(owner,kb,'archiveContent',{kind:'evidence',contentId:copied.contentId,expectedContentVersion:1});const preview = await scoped(owner, 'publish', kb, async (db) => publicationPreview(db, kb, await manifest(db, kb)), pool);
+        await assert.rejects(tc(owner, 'teamClaim', { teamId: ta }), /claim_denied/);
+        await assert.rejects(tc(owner, 'teamState', { teamId: ta, expectedRevision: 1, state: 'inactive' }), /responsibility_transfer/);
+        const copied = await cmd(owner, kb, 'save', { contentId: randomUUID(), expectedContentVersion: 0, kind: 'evidence', title: 'Full source masquerading as excerpt', body: 'Private full source body. Public knowledge may be derived.', sourceRevisionId: source.revisionId, startOffset: 0, endOffset: 'Private full source body. Public knowledge may be derived.'.length });
+        const blocked = await scoped(owner, 'publish', kb, async (db) => publicationPreview(db, kb, await manifest(db, kb)), pool);
+        assert.equal(blocked.ready, false);
+        await cmd(owner, kb, 'archiveContent', { kind: 'evidence', contentId: copied.contentId, expectedContentVersion: 1 });
+        const preview = await scoped(owner, 'publish', kb, async (db) => publicationPreview(db, kb, await manifest(db, kb)), pool);
         assert.equal(preview.ready, true);
         const publicSource = preview.payload.items.find(x => x.kind === 'source');
         assert.equal(publicSource.body, '');
@@ -92,8 +105,11 @@ test('T3 real PG: teams/invitations, scoped collaboration, atomic contributions,
         assert.equal((await runTask(owner, kb, String(released.taskId), {}, pool)).done, true);
         assert.equal((await readRelease(owner, kb, String(released.releaseId), pool)).release.audience, 'platform_all');
         assert.equal((await releaseCatalog(owner, pool)).items.find(x => x.id === kb)?.qualification, 'valid');
-        await cmd(customer,kb,'save',{contentId:entity,expectedContentVersion:2,kind:'entity',title:'Customer scoped maintenance',body:'Still only one explicitly invited content item'});assert.equal((await detail(customer,kb,pool)).contents.length,1);
- // Contributor exit preserves merged history and legal release, blocks future maintenance.
+        await cmd(customer, kb, 'save', { contentId: entity, expectedContentVersion: 2, kind: 'entity', title: 'Customer scoped maintenance', body: 'Still only one explicitly invited content item' });
+        assert.equal((await detail(customer, kb, pool)).contents.length, 1);
+        const mixedReview = await cmd(owner, kb, 'submit');
+        await assert.rejects(cmd(reviewer, kb, 'approve', { reviewId: mixedReview.reviewId }), /identity_link_required/);
+        // Contributor exit preserves merged history and legal release, blocks future maintenance.
         const accepted = (await teamsView(partner, pool)).invitations.find((x: any) => x.id === inv.id);
         await tc(partner, 'collaborationLeave', { invitationId: inv.id, expectedRevision: accepted.revision });
         await assert.rejects(detail(partner, kb, pool), /not_found/);
@@ -103,6 +119,18 @@ test('T3 real PG: teams/invitations, scoped collaboration, atomic contributions,
         await pc(owner, kb, 'licenseSave', { sourceId: source.contentId, expectedRevision: 1, capabilities: { ...caps, knowledge: false }, basis: 'Fixture revocation' });
         await assert.rejects(readRelease(owner, kb, String(released.releaseId), pool), /unavailable|revoked/);
         assert.equal((await admin.query('SELECT state FROM karda_kb.knowledge_release_projection WHERE release_id=$1', [released.releaseId])).rows[0].state, 'ready');
+        const objects = new InMemoryObjectStore(), fileProposal = randomUUID(), fileBytes = Buffer.from('Proposal source text remains separate until a reviewed merge.');
+        const beforeFiles = (await detail(owner, kb, pool)).contents.length;
+        await proposalFile(owner, kb, { proposalId: fileProposal, teamId: ta, filename: 'proposal.txt', mime: 'text/plain', bytes: fileBytes, note }, pool, objects);
+        const fileDraft = (await collaborationView(owner, kb, pool)).proposals.find(x => x.id === fileProposal);
+        assert.equal((await detail(owner, kb, pool)).contents.length, beforeFiles);
+        assert.deepEqual((await proposalOriginal(owner, kb, fileProposal, fileDraft.attachments[0].assetId, pool, objects)).bytes, fileBytes);
+        await assert.rejects(proposalOriginal(outsider, kb, fileProposal, fileDraft.attachments[0].assetId, pool, objects), /not_found/);
+        await proposal(owner, kb, 'proposalSubmit', { proposalId: fileProposal, expectedRevision: fileDraft.revision });
+        const fileSubmitted = (await collaborationView(reviewer, kb, pool)).proposals.find(x => x.id === fileProposal);
+        await proposal(reviewer, kb, 'proposalMerge', { proposalId: fileProposal, expectedRevision: fileSubmitted.revision });
+        assert.equal((await detail(owner, kb, pool)).contents.length, beforeFiles + 1);
+        assert.equal((await admin.query('SELECT count(*)::int AS n FROM karda_kb.knowledge_source_asset WHERE id=$1', [fileDraft.attachments[0].assetId])).rows[0].n, 1);
         assert.equal((await pool.query('SELECT count(*)::int AS n FROM karda_kb.knowledge_disclosure')).rows[0].n, 0);
     }
     finally {

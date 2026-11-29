@@ -1,3 +1,5 @@
+import { sourceHash } from '../processing/source-snapshot';
+import { platformLimit, validateCapacityLimit } from '../lib/capacity';
 import { previousCommand, saveCommand } from './command-receipt';
 /** Proposals carry typed changes; only an atomic merge changes the knowledge head. */
 import type { Pool } from 'pg';
@@ -22,8 +24,13 @@ export async function contributionCommand(actor: Actor, c: Record<string, unknow
                 throw Error('core_conflict');
             if (!Array.isArray(c.changes) || !c.changes.length || c.changes.length > 100)
                 throw Error('core_invalid_changes');
-            const changes = c.changes.map((v: any) => { const cid = uuid(v.contentId), version = integer(v.expectedVersion), operation = v.operation === 'archive' ? 'archive' : 'save'; if (s.collaboration?.contentIds.length && !s.collaboration.contentIds.includes(cid))
-                throw Error('core_forbidden'); const value = operation === 'save' ? content(v.value) : null; return { contentId: cid, expectedVersion: version, operation, value }; });
+            const changes = c.changes.map((v: any) => {
+                const cid = uuid(v.contentId), version = integer(v.expectedVersion), operation = v.operation === 'archive' ? 'archive' : 'save';
+                if (s.collaboration?.contentIds.length && !s.collaboration.contentIds.includes(cid))
+                    throw Error('core_forbidden');
+                const value = operation === 'save' ? content(v.value) : null;
+                return { contentId: cid, expectedVersion: version, operation, value };
+            });
             if (new Set(changes.map(x => x.contentId)).size !== changes.length)
                 throw Error('core_duplicate_content');
             const team = uuid(c.teamId);
@@ -43,6 +50,8 @@ export async function contributionCommand(actor: Actor, c: Record<string, unknow
             if (!merging && old.author !== actorKey(s))
                 throw Error('core_forbidden');
             if (action === 'proposalSubmit') {
+                if (!old.changes.length || old.attachments.some((a: any) => a.state !== 'ready'))
+                    throw Error('core_proposal_input_pending');
                 if (!['draft', 'returned'].includes(old.state))
                     throw Error('core_invalid_state');
                 await db.query("UPDATE karda_kb.knowledge_change_proposal SET state='submitted',revision=revision+1,updated_at=now() WHERE id=$1", [id]);
@@ -57,7 +66,8 @@ export async function contributionCommand(actor: Actor, c: Record<string, unknow
                     throw Error('core_responsible_team_required');
                 if (action === 'proposalMerge') {
                     independent(actorKey(s), [old.author]);
-                    if (!(await db.query('SELECT karda_kb.core_contributor_active($1,$2,$3) AS yes', [kb, old.team_id, old.author])).rows[0].yes)throw Error('core_contributor_inactive');
+                    if (!(await db.query('SELECT karda_kb.core_contributor_active($1,$2,$3) AS yes', [kb, old.team_id, old.author])).rows[0].yes)
+                        throw Error('core_contributor_inactive');
                     for (const change of old.changes) {
                         const row = (await db.query('SELECT * FROM karda_kb.knowledge_content WHERE kb_id=$1 AND id=$2 FOR UPDATE', [kb, change.contentId])).rows[0];
                         if ((row?.version ?? 0) !== change.expectedVersion)
@@ -78,6 +88,19 @@ export async function contributionCommand(actor: Actor, c: Record<string, unknow
                             const saved = await putRevision(db, s, kb, change.contentId, v, change.expectedVersion, false, { author: old.author, team: old.team_id, proposal: id });
                             if (!saved)
                                 throw Error('core_merge_failed');
+                            const attachment = old.attachments.find((a: any) => a.sourceId === change.contentId);
+                            if (attachment) {
+                                if (attachment.state !== 'ready' || v.kind !== 'source' || sourceHash(v.body) !== attachment.textHash)
+                                    throw Error('core_proposal_input_pending');
+                                if (s.workspace) {
+                                    const limit = validateCapacityLimit(await platformLimit(s.workspace, 'storage.bytes'));
+                                    const used = Number((await db.query('SELECT karda_kb.core_storage_used() AS used')).rows[0].used);
+                                    if (limit !== -1 && used + attachment.bytes > limit && attachment.billingWorkspace !== s.workspace)
+                                        throw Error('capacity_exceeded');
+                                }
+                                await db.query('INSERT INTO karda_kb.knowledge_source_asset(id,space_id,kb_id,source_id,mime,filename,object_key,byte_size,binary_hash) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)', [attachment.assetId, s.space, kb, change.contentId, attachment.mime, attachment.filename, attachment.objectKey, attachment.bytes, attachment.hash]);
+                                await db.query('INSERT INTO karda_kb.knowledge_source_snapshot(revision_id,space_id,kb_id,asset_id,parser_version,text_hash,locators) VALUES($1,$2,$3,$4,$5,$6,$7)', [saved.revisionId, s.space, kb, attachment.assetId, attachment.parser, sourceHash(v.body), JSON.stringify(attachment.locators)]);
+                            }
                         }
                     }
                 }

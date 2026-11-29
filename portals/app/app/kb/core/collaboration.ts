@@ -82,7 +82,7 @@ export async function teamCommand(actor: Actor, c: Record<string, unknown>, pool
         }
         else
             throw Error('core_invalid_action');
-        await audit(db, s, null, action, note, result);
+        await audit(db, s, null, action, note, {...result,requestId,command:c});
         await db.query('INSERT INTO karda_kb.knowledge_command_receipt(space_id,realm,subject,request_id,fingerprint,result) VALUES($1,$2,$3,$4,$5,$6)', [s.space, s.realm, s.subject, requestId, fp, JSON.stringify(result)]);
         return result;
     }, pool);
