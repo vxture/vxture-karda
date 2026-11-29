@@ -49,8 +49,16 @@ export async function contributionCommand(actor: Actor, c: Record<string, unknow
                 throw Error('core_conflict');
             if (!merging && old.author !== actorKey(s))
                 throw Error('core_forbidden');
-            if (action === 'proposalSubmit') {
-                if (!old.changes.length || old.attachments.some((a: any) => a.state !== 'ready'))
+            if (action === 'proposalInputExclude') {
+                if (!['draft', 'returned'].includes(old.state))
+                    throw Error('core_invalid_state');
+                const asset = uuid(c.assetId), entry = old.attachments.find((a: any) => a.assetId === asset);
+                if (!entry)
+                    throw Error('core_not_found');
+                await db.query('UPDATE karda_kb.knowledge_change_proposal SET attachments=$2,changes=$3,revision=revision+1,updated_at=now() WHERE id=$1', [id, JSON.stringify(old.attachments.map((a: any) => a.assetId === asset ? { ...a, state: 'excluded' } : a)), JSON.stringify(old.changes.filter((x: any) => x.contentId !== entry.sourceId))]);
+            }
+            else if (action === 'proposalSubmit') {
+                if (!old.changes.length || old.attachments.some((a: any) => !['ready', 'excluded'].includes(a.state)))
                     throw Error('core_proposal_input_pending');
                 if (!['draft', 'returned'].includes(old.state))
                     throw Error('core_invalid_state');

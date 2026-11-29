@@ -26,3 +26,5 @@
 | 角色范围登记 | operations.roles仅调用平台库ID存在性布尔函数，不因配置角色获得私有知识读取权 |
 
 旧api/kb及operations旧公共写入口维持已退休状态，无恢复独立发布；semantic/public历史表不删，不增加双写。T4消费方适配单列，不以旧链路暗中消费新公开载荷。现有规则未启用时manifest.rules明确为空，Schema和实际投影参数进入规范manifest/v2，未新增Ontos功能。
+
+提案专属文件：proposal-input.ts保留专属对象键/字节/hash、原生解析版本与定位，在短事务外解析，重传恢复、排除但不删原件；仅author/责任方可核对。合并通过输入hash核验后关联统一source_asset/snapshot，不提前写主干或生成第二套公开事实。core_storage_used计入尚未转正式asset的提案原件，不因外部PUT结果未知丢失计量。

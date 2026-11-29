@@ -131,6 +131,16 @@ test('T3 real PG: teams/invitations, scoped collaboration, atomic contributions,
         await proposal(reviewer, kb, 'proposalMerge', { proposalId: fileProposal, expectedRevision: fileSubmitted.revision });
         assert.equal((await detail(owner, kb, pool)).contents.length, beforeFiles + 1);
         assert.equal((await admin.query('SELECT count(*)::int AS n FROM karda_kb.knowledge_source_asset WHERE id=$1', [fileDraft.attachments[0].assetId])).rows[0].n, 1);
+        const brokenId = randomUUID();
+        await assert.rejects(proposalFile(owner, kb, { proposalId: brokenId, teamId: ta, filename: 'broken.pdf', mime: 'application/pdf', bytes: Buffer.from('invalid PDF fixture'), note }, pool, objects));
+        let broken = (await collaborationView(owner, kb, pool)).proposals.find(x => x.id === brokenId);
+        assert.equal(broken.attachments[0].state, 'reserved');
+        await proposal(owner, kb, 'proposalInputExclude', { proposalId: brokenId, expectedRevision: broken.revision, assetId: broken.attachments[0].assetId });
+        broken = (await collaborationView(owner, kb, pool)).proposals.find(x => x.id === brokenId);
+        await proposal(owner, kb, 'proposalSave', { proposalId: brokenId, expectedRevision: broken.revision, teamId: ta, changes: [{ contentId: randomUUID(), expectedVersion: 0, operation: 'save', value: { kind: 'entity', title: 'Unaffected manual proposal', body: 'A failed attachment does not block another suggestion' } }] });
+        broken = (await collaborationView(owner, kb, pool)).proposals.find(x => x.id === brokenId);
+        await proposal(owner, kb, 'proposalSubmit', { proposalId: brokenId, expectedRevision: broken.revision });
+        assert.equal((await collaborationView(owner, kb, pool)).proposals.find(x => x.id === brokenId).state, 'submitted');
         assert.equal((await pool.query('SELECT count(*)::int AS n FROM karda_kb.knowledge_disclosure')).rows[0].n, 0);
     }
     finally {
