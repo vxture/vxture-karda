@@ -71,14 +71,14 @@ function Gate({ destination, operationsState }: ProductGateProps) {
       else await document.documentElement.requestFullscreen();
     } catch { setNotice(text("\u5f53\u524d\u6d4f\u89c8\u5668\u6682\u4e0d\u652f\u6301\u5168\u5c4f\u3002", "Fullscreen is unavailable in this browser.")); }
   }
-  return <div className="karda-entry" data-entry-state={view.state}>
+  return <div className="karda-entry" data-entry-state={view.state} data-entry-audience={operationsState ? "operations" : "tenant"}>
     <div className="cospace-home home-panorama">
       <div className="home-panorama-backdrop" aria-hidden="true"><img className="karda-data-backdrop" src="/entry/karda-background.svg" alt="" /></div>
       <header className="platform-header home-header"><div className="karda-entry-header-inner">
         <div className="platform-product-brand" aria-label="Ruyin / Karda">
           <span className="platform-brand"><img src="/entry/ruyin-mark.svg" alt="" width="24" height="24" /><span>Ruyin</span></span>
           <span className="platform-product-divider" aria-hidden="true" />
-          <a className="cospace-brand" href="/" aria-label={text("Karda \u9996\u9875", "Karda home")}><img src="/entry/karda-mark.svg" width="28" height="28" alt="" /><span>Karda</span></a>
+          <a className="cospace-brand" href="/" aria-label={text("Karda \u9996\u9875", "Karda home")}><img src="/entry/karda-mark.svg" width="28" height="28" alt="" /><span>Karda</span></a>{operationsState && <span className="karda-opera-badge" aria-label="Opera">Opera</span>}
         </div>
         <div className="public-header-tools" role="group" aria-label={text("\u663e\u793a\u4e0e\u8bed\u8a00", "Display and language")}>
           <button type="button" aria-label={text("\u5207\u6362\u4e3b\u9898", "Toggle theme")} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}><Moon /></button>
