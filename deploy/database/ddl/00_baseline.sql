@@ -2079,3 +2079,7 @@ DROP POLICY IF EXISTS core_kb_insert ON karda_kb.knowledge_base;
 CREATE POLICY core_kb_insert ON karda_kb.knowledge_base FOR INSERT WITH CHECK ((space_id IS NULL AND workspace_id IS NOT NULL) OR (karda_kb.core_scope()->>'create'='true' AND space_id::text=karda_kb.core_scope()->>'space' AND ((owner_type='platform' AND workspace_id IS NULL) OR (owner_type IN ('tenant','user') AND workspace_id::text=karda_kb.core_scope()->>'workspace'))));
 DROP POLICY IF EXISTS core_kb_update ON karda_kb.knowledge_base;
 CREATE POLICY core_kb_update ON karda_kb.knowledge_base FOR UPDATE USING (space_id IS NULL OR karda_kb.core_allowed(space_id,id,'write')) WITH CHECK (space_id IS NULL OR karda_kb.core_allowed(space_id,id,'write'));
+
+-- Aggregate quota count includes private and legacy libraries without exposing them.
+CREATE OR REPLACE FUNCTION karda_kb.core_workspace_library_count() RETURNS BIGINT LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$ SELECT count(*) FROM karda_kb.knowledge_base WHERE deleted_at IS NULL AND workspace_id::text=karda_kb.core_scope()->>'workspace' AND karda_kb.core_scope()->>'realm'='customer' AND karda_kb.core_scope()->>'create'='true' $$;
+REVOKE ALL ON FUNCTION karda_kb.core_workspace_library_count() FROM PUBLIC;

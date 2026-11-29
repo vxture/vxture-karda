@@ -466,3 +466,5 @@ GRANT UPDATE(head_id,version,archived) ON karda_kb.knowledge_content TO karda_sv
 GRANT UPDATE(state,reviewed_by) ON karda_kb.knowledge_review TO karda_svc;
 GRANT UPDATE(release_id,version,state) ON karda_kb.knowledge_release_head TO karda_svc;
 GRANT UPDATE(core_revision) ON karda_kb.knowledge_base TO karda_svc;
+
+GRANT EXECUTE ON FUNCTION karda_kb.core_workspace_library_count() TO karda_svc;
