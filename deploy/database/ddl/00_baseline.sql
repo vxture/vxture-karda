@@ -2240,6 +2240,13 @@ DROP POLICY IF EXISTS governance_team_audit ON karda_kb.knowledge_audit;
 CREATE POLICY governance_team_audit ON karda_kb.knowledge_audit FOR INSERT WITH CHECK(actor=karda_kb.core_scope()->>'actor' AND ((kb_id IS NULL AND space_id::text=karda_kb.core_scope()->>'home') OR (action LIKE 'proposal%' AND karda_kb.core_allowed(space_id,kb_id,'read'))));
 -- END COLLABORATIVE GOVERNANCE AUDIT
 
+-- BEGIN COLLABORATIVE GOVERNANCE PROVENANCE
+DROP POLICY IF EXISTS governance_read ON karda_kb.knowledge_revision_provenance;
+DROP POLICY IF EXISTS governance_insert ON karda_kb.knowledge_revision_provenance;
+CREATE POLICY governance_read ON karda_kb.knowledge_revision_provenance FOR SELECT USING(EXISTS(SELECT 1 FROM karda_kb.knowledge_revision r WHERE r.id=revision_id AND r.kb_id=knowledge_revision_provenance.kb_id AND karda_kb.core_content_allowed(r.space_id,r.kb_id,r.content_id)));
+CREATE POLICY governance_insert ON karda_kb.knowledge_revision_provenance FOR INSERT WITH CHECK(karda_kb.core_allowed(space_id,kb_id,'write') AND EXISTS(SELECT 1 FROM karda_kb.knowledge_revision r WHERE r.id=revision_id AND r.kb_id=knowledge_revision_provenance.kb_id AND karda_kb.core_content_allowed(r.space_id,r.kb_id,r.content_id)));
+-- END COLLABORATIVE GOVERNANCE PROVENANCE
+
 -- BEGIN COLLABORATIVE GOVERNANCE ACCEPT
 CREATE OR REPLACE FUNCTION karda_kb.core_accept_invitation(target UUID,expected INTEGER,answer TEXT) RETURNS UUID LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE i karda_kb.knowledge_collaboration_invitation%ROWTYPE;t karda_kb.knowledge_team%ROWTYPE;s JSONB;BEGIN s:=karda_kb.core_scope();IF answer NOT IN ('accept','reject') THEN RAISE EXCEPTION 'core_invalid_action';END IF;
@@ -2262,4 +2269,6 @@ CREATE OR REPLACE FUNCTION karda_kb.core_lock_library_access(target UUID) RETURN
  PERFORM 1 FROM karda_kb.knowledge_stewardship st JOIN karda_kb.knowledge_team t ON t.id=st.team_id JOIN karda_kb.knowledge_membership m ON m.team_id=t.id JOIN karda_kb.knowledge_collaboration_invitation i ON i.id=st.invitation_id WHERE st.kb_id=target AND st.state='active' AND t.state='active' AND m.state='active' AND i.state='accepted' AND st.expires_at>now() AND i.expires_at>now() AND m.realm=karda_kb.core_scope()->>'realm' AND m.subject=karda_kb.core_scope()->>'subject' AND t.space_id::text=karda_kb.core_scope()->>'home' AND (t.workspace_ref IS NULL OR t.workspace_ref::text=karda_kb.core_scope()->>'workspace') FOR SHARE OF st,t,m,i;
  IF NOT FOUND THEN RAISE EXCEPTION 'core_authority_changed';END IF;END $$;
 REVOKE ALL ON FUNCTION karda_kb.core_lock_library_access(UUID) FROM PUBLIC;
+CREATE OR REPLACE FUNCTION karda_kb.core_team_responsibility_count(target UUID) RETURNS BIGINT LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$ SELECT CASE WHEN karda_kb.core_is_team_manager(target) THEN (SELECT count(*) FROM karda_kb.knowledge_base WHERE responsible_team_id=target AND deleted_at IS NULL) ELSE NULL END $$;
+REVOKE ALL ON FUNCTION karda_kb.core_team_responsibility_count(UUID) FROM PUBLIC;
 -- END COLLABORATIVE GOVERNANCE ACCEPT

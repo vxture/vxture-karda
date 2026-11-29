@@ -509,4 +509,4 @@ REVOKE ALL ON FUNCTION karda_kb.core_platform_library_exists(UUID[]) FROM PUBLIC
 GRANT EXECUTE ON FUNCTION karda_kb.core_platform_library_exists(UUID[]) TO karda_svc;
 GRANT UPDATE(responsible_team_id) ON karda_kb.knowledge_base TO karda_svc;
 -- END COLLABORATIVE GOVERNANCE LOCKS
-GRANT EXECUTE ON FUNCTION karda_kb.core_accept_invitation(UUID,INTEGER,TEXT),karda_kb.core_leave_collaboration(UUID,INTEGER),karda_kb.core_claim_team_manager(UUID),karda_kb.core_lock_library_access(UUID) TO karda_svc;
+GRANT EXECUTE ON FUNCTION karda_kb.core_accept_invitation(UUID,INTEGER,TEXT),karda_kb.core_leave_collaboration(UUID,INTEGER),karda_kb.core_claim_team_manager(UUID),karda_kb.core_lock_library_access(UUID),karda_kb.core_team_responsibility_count(UUID) TO karda_svc;

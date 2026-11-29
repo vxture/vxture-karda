@@ -67,7 +67,7 @@ export async function teamCommand(actor: Actor, c: Record<string, unknown>, pool
             const current = (await db.query('SELECT * FROM karda_kb.knowledge_team WHERE id=$1 FOR UPDATE', [team])).rows[0];
             if (current.revision !== integer(c.expectedRevision))
                 throw Error('core_conflict');
-            if (c.state === 'inactive' && (await db.query('SELECT 1 FROM karda_kb.knowledge_base WHERE responsible_team_id=$1 AND deleted_at IS NULL LIMIT 1', [team])).rowCount)
+            if (c.state === 'inactive' && Number((await db.query('SELECT karda_kb.core_team_responsibility_count($1) AS n',[team])).rows[0].n)>0)
                 throw Error('core_responsibility_transfer_required');
             await db.query('UPDATE karda_kb.knowledge_team SET state=$2,revision=revision+1 WHERE id=$1', [team, c.state === 'inactive' ? 'inactive' : 'active']);
             result = { teamId: team };
@@ -106,7 +106,7 @@ export async function collaborationCommand(actor: Actor, c: Record<string, unkno
             if (k.owner_sub)
                 throw Error('core_private_owner_required');
             const target = uuid(c.teamId);
-            if (target === k.responsible_team_id)
+            if((await db.query("SELECT 1 FROM karda_kb.knowledge_collaboration_invitation WHERE kb_id=$1 AND target_team=$2 AND state IN ('pending','accepted') AND expires_at>now()",[kb,target])).rowCount)throw Error('core_collaboration_exists');if (target === k.responsible_team_id)
                 throw Error('core_invalid_team');
             const mode = c.mode === 'direct' ? 'direct' : 'contribution';
             if (!Array.isArray(c.actions) || !c.actions.length || c.actions.some(a => !['read', 'edit', 'source', 'production', 'review', 'publish'].includes(String(a)) || !permitted(s, a as Action, kb)))

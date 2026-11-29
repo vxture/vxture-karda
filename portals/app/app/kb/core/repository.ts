@@ -15,7 +15,7 @@ export async function scoped<T>(actor: Actor, action: Action, kb: string | undef
         await db.query('BEGIN');
         await setScope(db, home, home.actions.read, [], action === 'create');
         const grants = (await db.query('SELECT * FROM karda_kb.core_collaboration_access()')).rows;
-        const grant = kb ? grants.find(g => g.kb_id === kb) : null;
+        const grant = kb ? grants.filter(g=>g.kb_id===kb&&(action==='read'||g.mode==='direct'&&g.actions.includes(action))).sort((a,b)=>Number(b.content_ids.length===0)-Number(a.content_ids.length===0)||Number(b.mode==='direct')-Number(a.mode==='direct')||String(a.team_id).localeCompare(String(b.team_id)))[0] : null;
         let s = home;
         // Home-space authority is tried first. Collaboration never exposes all target-space rows.
         let own = kb ? (await db.query('SELECT id FROM karda_kb.knowledge_base WHERE id=$1 AND space_id=$2 AND deleted_at IS NULL', [kb, home.space])).rows[0] : true;
@@ -37,10 +37,10 @@ export async function scoped<T>(actor: Actor, action: Action, kb: string | undef
         if (kb && !writes.includes(kb) && action !== 'read')
             throw Error('core_forbidden');
         if(kb)await db.query('SELECT karda_kb.core_lock_library_access($1)',[kb]);const value = await work(db, s);
-        assertSame(home, await actor.resolve());
+        assertSame(home, await actor.resolve());if(kb)await db.query('SELECT karda_kb.core_lock_library_access($1)',[kb]);
         await setScope(db, home, home.actions.read, [], action === 'create');
         const after = (await db.query('SELECT * FROM karda_kb.core_collaboration_access()')).rows;
-        if (s.collaboration && fingerprint(after.find(g => g.kb_id === kb)) !== fingerprint(grant))
+        if (s.collaboration && fingerprint(after.find(g => g.kb_id === kb&&g.stamp===grant?.stamp)) !== fingerprint(grant))
             throw Error('core_authority_changed');
         await db.query('COMMIT');
         return value;

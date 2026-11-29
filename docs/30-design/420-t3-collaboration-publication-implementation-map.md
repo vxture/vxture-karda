@@ -11,3 +11,18 @@
 - 所有新增表/列同步baseline、incr、column locks和Prisma；新建/升级重放和真实PG负例在阶段末集中验证。真实UI/390px/#409/平台758和Feishu待验继续登记。
 
 知识变更提案物理名knowledge_change_proposal，历史knowledge_contribution是旧智能体投稿记录，保留历史、旧独立写入口继续停用；新提案为修订变更清单，不成为第二份事实或发布权威。旧团队如缺负责人，需当前具library.manage/data.write上限的既有成员在页面显式认领，且仅在无活跃负责人时成功；迁移不自动分配生产角色或负责人。
+
+## 实际模块映射
+
+| 能力 | 落点 |
+|---|---|
+| 团队/成员/认领/邀请接受/主动退出 | collaboration.ts、team-panel.tsx、0056受限元数据/资格/接受函数 |
+| 跨空间范围 | repository.ts、core_library_admitted/core_collaboration_access、内容/原件/任务/版本RLS；事务前后成员与邀请共享锁 |
+| 贡献/差异/原子合并 | contributions.ts、knowledge_change_proposal、command-receipt.ts、governance-panel.tsx |
+| 真实作者链 | provenance.ts、knowledge_revision_provenance；service.save及production-store.putRevision共同记录 |
+| 结构化许可/披露闭包/审核 | publication.ts、source_license/disclosure、共享披露表单及实际公开预览 |
+| 单一发布/资格拦读 | service.manifest/publish/readRelease、production-worker激活前资格核验；public_payload与disclosure_id绑定统一release |
+| 多库目录/撤回/审计导出 | catalog.ts、共同HTTP适配及workspace；原件键/凭据/私有revision指针不进入公开载荷 |
+| 角色范围登记 | operations.roles仅调用平台库ID存在性布尔函数，不因配置角色获得私有知识读取权 |
+
+旧api/kb及operations旧公共写入口维持已退休状态，无恢复独立发布；semantic/public历史表不删，不增加双写。T4消费方适配单列，不以旧链路暗中消费新公开载荷。现有规则未启用时manifest.rules明确为空，Schema和实际投影参数进入规范manifest/v2，未新增Ontos功能。
