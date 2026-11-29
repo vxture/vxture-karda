@@ -50,7 +50,7 @@ GRANT EXECUTE ON FUNCTION karda_kb.core_due_sync() TO karda_svc;
 CREATE OR REPLACE FUNCTION karda_kb.core_adopt_legacy(target UUID,team UUID) RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE s JSONB; tenant UUID; BEGIN s:=karda_kb.core_scope();IF s->>'realm'<>'customer' OR s->>'create'<>'true' THEN RAISE EXCEPTION 'core_forbidden';END IF;
 SELECT tenant_ref INTO tenant FROM karda_kb.knowledge_space WHERE id=(s->>'space')::uuid AND kind='tenant';
-IF tenant IS NULL OR NOT EXISTS(SELECT 1 FROM vx_provision.app_instance WHERE workspace_id=(s->>'workspace')::uuid AND tenant_id=tenant AND product_code='karda' AND status='active') THEN RAISE EXCEPTION 'core_legacy_tenant_unverified';END IF;
+IF tenant IS NULL OR NOT EXISTS(SELECT 1 FROM vx_provision.app_instance WHERE workspace_id=(s->>'workspace')::uuid AND tenant_id=tenant AND product_code='karda' AND status='provisioned') THEN RAISE EXCEPTION 'core_legacy_tenant_unverified';END IF;
 IF NOT EXISTS(SELECT 1 FROM karda_kb.knowledge_team WHERE id=team AND space_id=(s->>'space')::uuid) THEN RAISE EXCEPTION 'core_scope_required';END IF;
 UPDATE karda_kb.knowledge_base SET space_id=(s->>'space')::uuid,responsible_team_id=team,core_revision=core_revision+1 WHERE id=target AND space_id IS NULL AND workspace_id=(s->>'workspace')::uuid AND (owner_sub IS NULL OR owner_sub=s->>'subject');IF NOT FOUND THEN RAISE EXCEPTION 'core_legacy_unavailable';END IF;
 END $$;
@@ -59,8 +59,18 @@ DO $$ DECLARE t TEXT; BEGIN FOREACH t IN ARRAY ARRAY['document','entry','asserti
  EXECUTE format('ALTER TABLE karda_kb.%I ENABLE ROW LEVEL SECURITY',t);EXECUTE format('ALTER TABLE karda_kb.%I FORCE ROW LEVEL SECURITY',t);
  EXECUTE format('DROP POLICY IF EXISTS unified_legacy_read ON karda_kb.%I',t);EXECUTE format('DROP POLICY IF EXISTS unified_legacy_write ON karda_kb.%I',t);
  EXECUTE format('CREATE POLICY unified_legacy_read ON karda_kb.%I FOR SELECT USING(EXISTS(SELECT 1 FROM karda_kb.knowledge_base k WHERE k.id=kb_id AND (k.space_id IS NULL OR karda_kb.core_allowed(k.space_id,k.id,''read''))))',t);
- EXECUTE format('CREATE POLICY unified_legacy_write ON karda_kb.%I FOR ALL USING(EXISTS(SELECT 1 FROM karda_kb.knowledge_base k WHERE k.id=kb_id AND (k.space_id IS NULL OR karda_kb.core_allowed(k.space_id,k.id,''write'')))) WITH CHECK(EXISTS(SELECT 1 FROM karda_kb.knowledge_base k WHERE k.id=kb_id AND (k.space_id IS NULL OR karda_kb.core_allowed(k.space_id,k.id,''write''))))',t);
+ EXECUTE format('CREATE POLICY unified_legacy_write ON karda_kb.%I FOR ALL USING(EXISTS(SELECT 1 FROM karda_kb.knowledge_base k WHERE k.id=kb_id AND k.space_id IS NULL)) WITH CHECK(EXISTS(SELECT 1 FROM karda_kb.knowledge_base k WHERE k.id=kb_id AND k.space_id IS NULL))',t);
  END LOOP;END $$;
+
+DO $ DECLARE t TEXT; relation TEXT; BEGIN FOR t,relation IN SELECT * FROM (VALUES
+ ('span','document d WHERE d.id=document_id'),('document_text_snapshot','document d WHERE d.id=document_id'),
+ ('evidence','assertion d WHERE d.id=assertion_id'),('assertion_mention','assertion d WHERE d.id=assertion_id')
+) AS related(name,join_sql) LOOP
+ EXECUTE format('ALTER TABLE karda_kb.%I ENABLE ROW LEVEL SECURITY',t);EXECUTE format('ALTER TABLE karda_kb.%I FORCE ROW LEVEL SECURITY',t);
+ EXECUTE format('DROP POLICY IF EXISTS unified_legacy_read ON karda_kb.%I',t);EXECUTE format('DROP POLICY IF EXISTS unified_legacy_write ON karda_kb.%I',t);
+ EXECUTE format('CREATE POLICY unified_legacy_read ON karda_kb.%I FOR SELECT USING(EXISTS(SELECT 1 FROM karda_kb.%s))',t,relation);
+ EXECUTE format('CREATE POLICY unified_legacy_write ON karda_kb.%I FOR ALL USING(EXISTS(SELECT 1 FROM karda_kb.%s AND EXISTS(SELECT 1 FROM karda_kb.knowledge_base k WHERE k.id=d.kb_id AND k.space_id IS NULL))) WITH CHECK(EXISTS(SELECT 1 FROM karda_kb.%s AND EXISTS(SELECT 1 FROM karda_kb.knowledge_base k WHERE k.id=d.kb_id AND k.space_id IS NULL)))',t,relation,relation);
+ END LOOP;END $;
 -- END UNIFIED PRODUCTION LEGACY
 GRANT EXECUTE ON FUNCTION karda_kb.core_adopt_legacy(UUID,UUID) TO karda_svc;
 COMMIT;
