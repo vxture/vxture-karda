@@ -1176,3 +1176,5 @@ No new application release yet. Full evidence and ordered continuation:
 - [222 飞书 VX-KARDA 关键文档登记](222-feishu-architecture-document-register-20261129.md)：总索引、五份架构与实施文档、既有接入配置正本的对应关系与维护规则。
 
 - [223 T1统一资源、知识核心与隔离底座审批计划](223-t1-unified-knowledge-core-plan-20261129.md)：T1.1–T1.6＋R1/R2，V01–V12验收，待用户批准，未实施。
+
+- [224 T2同一生产全流程与双端工作台审批计划](224-t2-unified-production-workspaces-plan-20261129.md)：T2.1–T2.6＋R1/R2、V01–V15，待批准，未实施。

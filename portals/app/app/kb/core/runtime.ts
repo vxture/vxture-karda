@@ -1,0 +1,37 @@
+import { productionCommand } from './production';
+import { randomUUID } from 'node:crypto';
+/** Short bounded passes; only encrypted job pointers are visible before admission. */
+import { corePool } from './repository';
+import { backgroundActor } from './actors';
+import { delegation, delegator, open } from './delegation';
+import { runTask } from './production-worker';
+let busy = false, started = false;
+export async function unifiedProductionPass() { if (busy || !process.env.DATABASE_URL)
+    return; busy = true; const pool = corePool(); try {
+    const jobs = [...(await pool.query('SELECT * FROM karda_kb.core_pending_tasks()')).rows, ...(await pool.query('SELECT *,true AS schedule FROM karda_kb.core_due_sync()')).rows];
+    let completed = 0;
+    for (const j of jobs) {
+        try {
+            const d = delegation(j.actor_realm, j.id, j.kb_id, j.delegation_cipher), base = await backgroundActor(j.actor_realm, j.actor_subject, d.rpsid);
+            const actor = { resolve: async () => { const s = await base.resolve(); if (s.space !== d.space || s.subject !== d.subject)
+                    throw Error('core_delegation_changed'); return s; } };
+            const s = await actor.resolve();
+            if (j.schedule) {
+                await productionCommand(actor, { id: j.kb_id, action: 'sync', connectionId: j.connection_id, requestId: randomUUID(), note: 'Scheduled source synchronization' }, delegator(s, d.rpsid), pool);
+                continue;
+            }
+            const r = await runTask(actor, j.kb_id, j.id, { delegate: delegator(s, d.rpsid), secret: (id, cipher) => String(open(j.actor_realm, 'connection:' + id, cipher)) }, pool);
+            if (r.done)
+                completed++;
+        }
+        catch {
+            await pool.query('SELECT karda_kb.core_block_task($1,$2)', [j.id, j.delegation_cipher]).catch(() => { });
+        }
+    }
+    return { completed };
+}
+finally {
+    busy = false;
+} }
+export function startUnifiedProduction() { if (started)
+    return; started = true; setTimeout(() => void unifiedProductionPass().catch(() => { }), 5000).unref(); setInterval(() => void unifiedProductionPass().catch(() => { }), 10000).unref(); }

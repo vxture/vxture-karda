@@ -2192,6 +2192,7 @@ revision Int @default(1)
 }
 
 model KnowledgeContent {
+candidateState String @default("accepted") @map("candidate_state") @db.VarChar(16)
 id String @id @db.Uuid
 spaceId String @map("space_id") @db.Uuid
 kbId String @map("kb_id") @db.Uuid
@@ -2301,5 +2302,114 @@ note String
 payload Json
 createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
 @@map("knowledge_audit")
+@@schema("karda_kb")
+}
+
+model KnowledgeSourceAsset {
+id String @id @db.Uuid
+spaceId String @map("space_id") @db.Uuid
+kbId String @map("kb_id") @db.Uuid
+sourceId String @map("source_id") @db.Uuid
+mime String @db.VarChar(128)
+filename String @db.VarChar(255)
+objectKey String @map("object_key")
+byteSize BigInt @map("byte_size")
+binaryHash String @map("binary_hash") @db.VarChar(64)
+createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+@@map("knowledge_source_asset")
+@@schema("karda_kb")
+}
+
+model KnowledgeSourceSnapshot {
+revisionId String @id @map("revision_id") @db.Uuid
+spaceId String @map("space_id") @db.Uuid
+kbId String @map("kb_id") @db.Uuid
+assetId String? @map("asset_id") @db.Uuid
+parserVersion String @map("parser_version") @db.VarChar(128)
+textHash String @map("text_hash") @db.VarChar(64)
+locators Json
+visual Json?
+createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+@@map("knowledge_source_snapshot")
+@@schema("karda_kb")
+}
+
+model KnowledgeSourceConnection {
+id String @id @db.Uuid
+spaceId String @map("space_id") @db.Uuid
+kbId String @map("kb_id") @db.Uuid
+config Json
+rights String
+credentialCipher String? @map("credential_cipher")
+state String @db.VarChar(16)
+revision Int @default(1)
+cursor String?
+heads Json @default("[]")
+lastResult Json? @map("last_result")
+nextDue DateTime? @map("next_due") @db.Timestamptz()
+createdBy String @map("created_by") @db.VarChar(160)
+createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+@@map("knowledge_source_connection")
+@@schema("karda_kb")
+}
+
+model KnowledgeProductionTask {
+id String @id @db.Uuid
+spaceId String @map("space_id") @db.Uuid
+kbId String @map("kb_id") @db.Uuid
+kind String @db.VarChar(16)
+sourceId String? @map("source_id") @db.Uuid
+sourceRevisionId String? @map("source_revision_id") @db.Uuid
+assetId String? @map("asset_id") @db.Uuid
+connectionId String? @map("connection_id") @db.Uuid
+releaseId String? @map("release_id") @db.Uuid
+state String @db.VarChar(16)
+revision Int @default(1)
+attempt Int @default(0)
+leaseId String? @map("lease_id") @db.Uuid
+leaseUntil DateTime? @map("lease_until") @db.Timestamptz()
+nextAttempt DateTime @default(now()) @map("next_attempt") @db.Timestamptz()
+input Json @default("{}")
+checkpoint Json @default("{}")
+result Json?
+errorCode String? @map("error_code") @db.VarChar(128)
+dedupKey String @map("dedup_key") @db.VarChar(128)
+actorRealm String @map("actor_realm") @db.VarChar(16)
+actorSubject String @map("actor_subject") @db.VarChar(128)
+delegationCipher String? @map("delegation_cipher")
+createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz()
+@@map("knowledge_production_task")
+@@schema("karda_kb")
+}
+
+model KnowledgeTaskEvent {
+id String @id @db.Uuid
+spaceId String @map("space_id") @db.Uuid
+kbId String @map("kb_id") @db.Uuid
+taskId String @map("task_id") @db.Uuid
+step String @db.VarChar(32)
+state String @db.VarChar(16)
+note String
+payload Json @default("{}")
+createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+@@map("knowledge_task_event")
+@@schema("karda_kb")
+}
+
+model KnowledgeReleaseProjection {
+spaceId String @map("space_id") @db.Uuid
+kbId String @map("kb_id") @db.Uuid
+releaseId String @id @map("release_id") @db.Uuid
+state String @db.VarChar(16)
+required Json
+expectedHeadVersion Int @map("expected_head_version")
+searchData Json? @map("search_data")
+graphData Json? @map("graph_data")
+rdf Json?
+fingerprint String? @db.VarChar(64)
+errorCode String? @map("error_code") @db.VarChar(128)
+createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+@@map("knowledge_release_projection")
 @@schema("karda_kb")
 }

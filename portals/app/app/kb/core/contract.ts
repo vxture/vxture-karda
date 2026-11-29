@@ -2,7 +2,7 @@
 import {createHash} from 'node:crypto';
 export const KINDS=['source','document','fact','evidence','entity','relation'] as const;
 export type Kind=typeof KINDS[number];
-export type Action='read'|'create'|'edit'|'source'|'review'|'publish'|'archive';
+export type Action='production'|'read'|'create'|'edit'|'source'|'review'|'publish'|'archive';
 export const PLATFORM_SPACE='6b617264-6100-4000-8000-000000000001';
 export function stableId(seed:string){const h=createHash('sha256').update(seed).digest('hex');return h.slice(0,8)+'-'+h.slice(8,12)+'-4'+h.slice(13,16)+'-8'+h.slice(17,20)+'-'+h.slice(20,32);}
 export function canonical(v:unknown):unknown{if(Array.isArray(v))return v.map(canonical);if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,x])=>[k,canonical(x)]));return v;}
@@ -19,6 +19,6 @@ export function content(v:Record<string,unknown>):InputContent{if(!KINDS.include
  return x;}
 export interface AuthoritySnapshot {realm:'workforce'|'customer';subject:string;space:string;kind:'platform'|'tenant';tenant:string|null;workspace:string|null;stamp:string;actions:Record<Action,string[]>}
 export interface Actor {resolve():Promise<AuthoritySnapshot>}
-export function permitted(s:AuthoritySnapshot,a:Action,kb?:string){return s.actions[a].includes('*')||!!kb&&s.actions[a].includes(kb);}
+export function permitted(s:AuthoritySnapshot,a:Action,kb?:string){return (s.actions[a]??[]).includes('*')||!!kb&&(s.actions[a]??[]).includes(kb);}
 export function actorKey(s:AuthoritySnapshot){return s.realm+':'+s.subject;}
 export function assertSame(a:AuthoritySnapshot,b:AuthoritySnapshot){if(fingerprint(a)!==fingerprint(b))throw Error('core_authority_changed');}
