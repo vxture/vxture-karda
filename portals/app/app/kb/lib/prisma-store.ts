@@ -17,7 +17,7 @@ import { createWithinLibraryCapacity, type CapacityLimitSource } from "./capacit
 
 type PrismaKbRow = {
   id: string;
-  workspaceId: string;
+  workspaceId: string | null;
   ownerType: string;
   ownerSub: string | null;
   name: string;
@@ -37,6 +37,7 @@ type PrismaKbRow = {
 };
 
 function toRow(r: PrismaKbRow): KnowledgeBaseRow {
+  if (!r.workspaceId) throw new Error("core_platform_requires_scoped_repository");
   return {
     id: r.id,
     workspaceId: r.workspaceId,

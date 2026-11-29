@@ -458,3 +458,11 @@ REVOKE UPDATE,DELETE ON karda_kb.ops_product_settings,karda_kb.ops_product_setti
 GRANT SELECT,INSERT ON karda_kb.ops_product_settings,karda_kb.ops_product_settings_version TO karda_svc;
 GRANT UPDATE(revision,config,updated_by,updated_at) ON karda_kb.ops_product_settings TO karda_svc;
 -- END OPERATIONS CENTER LOCKS
+
+-- T1 immutable core (0054).
+REVOKE UPDATE,DELETE ON karda_kb.knowledge_space,karda_kb.knowledge_team,karda_kb.knowledge_membership,karda_kb.knowledge_stewardship,karda_kb.knowledge_content,karda_kb.knowledge_revision,karda_kb.knowledge_review,karda_kb.knowledge_release,karda_kb.knowledge_release_member,karda_kb.knowledge_release_head,karda_kb.knowledge_command_receipt,karda_kb.knowledge_audit FROM karda_svc;
+GRANT SELECT,INSERT ON karda_kb.knowledge_space,karda_kb.knowledge_team,karda_kb.knowledge_membership,karda_kb.knowledge_stewardship,karda_kb.knowledge_content,karda_kb.knowledge_revision,karda_kb.knowledge_review,karda_kb.knowledge_release,karda_kb.knowledge_release_member,karda_kb.knowledge_release_head,karda_kb.knowledge_command_receipt,karda_kb.knowledge_audit TO karda_svc;
+GRANT UPDATE(head_id,version,archived) ON karda_kb.knowledge_content TO karda_svc;
+GRANT UPDATE(state,reviewed_by) ON karda_kb.knowledge_review TO karda_svc;
+GRANT UPDATE(release_id,version,state) ON karda_kb.knowledge_release_head TO karda_svc;
+GRANT UPDATE(core_revision) ON karda_kb.knowledge_base TO karda_svc;
