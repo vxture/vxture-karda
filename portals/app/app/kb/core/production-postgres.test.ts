@@ -155,7 +155,7 @@ test('T2 real PG: source/native parser/model boundary, pending candidates, exact
         else
             process.env.KARDA_JENA_JAR = oldJar;
         await pool.end();
-        for (const table of ['knowledge_revision_provenance','knowledge_disclosure','knowledge_source_license','knowledge_contribution','knowledge_collaboration_invitation','knowledge_task_event', 'knowledge_production_task', 'knowledge_release_projection', 'knowledge_source_snapshot', 'knowledge_source_asset', 'knowledge_source_connection', 'knowledge_release_member', 'knowledge_release_head', 'knowledge_release', 'knowledge_review', 'knowledge_audit'])
+        for (const table of ['knowledge_revision_provenance','knowledge_disclosure','knowledge_source_license','knowledge_change_proposal','knowledge_collaboration_invitation','knowledge_task_event', 'knowledge_production_task', 'knowledge_release_projection', 'knowledge_source_snapshot', 'knowledge_source_asset', 'knowledge_source_connection', 'knowledge_release_member', 'knowledge_release_head', 'knowledge_release', 'knowledge_review', 'knowledge_audit'])
             await admin.query('DELETE FROM karda_kb.' + table + ' WHERE kb_id=ANY($1::uuid[])', [ids]);
         await admin.query('DELETE FROM karda_kb.knowledge_command_receipt WHERE subject=ANY($1::varchar[])', [subjects]);
         await admin.query('UPDATE karda_kb.knowledge_content SET head_id=NULL WHERE kb_id=ANY($1::uuid[])', [ids]);

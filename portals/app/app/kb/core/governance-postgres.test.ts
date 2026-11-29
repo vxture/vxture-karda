@@ -97,7 +97,7 @@ test('T3 real PG: teams/invitations, scoped collaboration, atomic contributions,
         await tc(partner, 'collaborationLeave', { invitationId: inv.id, expectedRevision: accepted.revision });
         await assert.rejects(detail(partner, kb, pool), /not_found/);
         assert.equal((await readRelease(owner, kb, String(released.releaseId), pool)).release.id, released.releaseId);
-        assert.equal((await admin.query('SELECT state FROM karda_kb.knowledge_contribution WHERE id=$1', [pid])).rows[0].state, 'merged');
+        assert.equal((await admin.query('SELECT state FROM karda_kb.knowledge_change_proposal WHERE id=$1', [pid])).rows[0].state, 'merged');
         // Source-license revocation stops even fixed release reads while projection remains.
         await pc(owner, kb, 'licenseSave', { sourceId: source.contentId, expectedRevision: 1, capabilities: { ...caps, knowledge: false }, basis: 'Fixture revocation' });
         await assert.rejects(readRelease(owner, kb, String(released.releaseId), pool), /unavailable|revoked/);
@@ -106,7 +106,7 @@ test('T3 real PG: teams/invitations, scoped collaboration, atomic contributions,
     }
     finally {
         await pool.end();
-        for (const table of ['knowledge_revision_provenance', 'knowledge_source_license', 'knowledge_disclosure', 'knowledge_contribution', 'knowledge_stewardship', 'knowledge_collaboration_invitation', 'knowledge_task_event', 'knowledge_production_task', 'knowledge_release_projection', 'knowledge_source_snapshot', 'knowledge_source_asset', 'knowledge_source_connection', 'knowledge_release_member', 'knowledge_release_head', 'knowledge_release', 'knowledge_review', 'knowledge_audit'])
+        for (const table of ['knowledge_revision_provenance', 'knowledge_source_license', 'knowledge_disclosure', 'knowledge_change_proposal', 'knowledge_stewardship', 'knowledge_collaboration_invitation', 'knowledge_task_event', 'knowledge_production_task', 'knowledge_release_projection', 'knowledge_source_snapshot', 'knowledge_source_asset', 'knowledge_source_connection', 'knowledge_release_member', 'knowledge_release_head', 'knowledge_release', 'knowledge_review', 'knowledge_audit'])
             await admin.query('DELETE FROM karda_kb.' + table + ' WHERE kb_id=ANY($1::uuid[])', [kbIds]);
         await admin.query('DELETE FROM karda_kb.knowledge_collaboration_invitation WHERE team_id=ANY($1::uuid[])', [teamIds]);
         await admin.query('DELETE FROM karda_kb.knowledge_command_receipt WHERE subject=ANY($1::varchar[])', [subjects]);

@@ -9,11 +9,11 @@ ALTER TABLE karda_kb.knowledge_stewardship ADD COLUMN IF NOT EXISTS invitation_i
 CREATE TABLE IF NOT EXISTS karda_kb.knowledge_collaboration_invitation (
  id UUID PRIMARY KEY,space_id UUID NOT NULL,kb_id UUID,kind VARCHAR(16) NOT NULL CHECK(kind IN ('team','collaboration')),team_id UUID NOT NULL REFERENCES karda_kb.knowledge_team(id),target_team UUID REFERENCES karda_kb.knowledge_team(id),target_realm VARCHAR(16) CHECK(target_realm IN ('customer','workforce')),target_subject VARCHAR(128),actions JSONB NOT NULL DEFAULT '[]',content_ids JSONB NOT NULL DEFAULT '[]',mode VARCHAR(16) NOT NULL DEFAULT 'contribution' CHECK(mode IN ('contribution','direct')),state VARCHAR(16) NOT NULL DEFAULT 'pending' CHECK(state IN ('pending','accepted','rejected','revoked','ended')),revision INTEGER NOT NULL DEFAULT 1,expires_at TIMESTAMPTZ NOT NULL,created_by VARCHAR(160) NOT NULL,accepted_by VARCHAR(160),note TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),FOREIGN KEY(space_id,kb_id) REFERENCES karda_kb.knowledge_base(space_id,id),CHECK((kind='team' AND kb_id IS NULL AND target_realm IS NOT NULL AND target_subject IS NOT NULL) OR (kind='collaboration' AND kb_id IS NOT NULL AND target_team IS NOT NULL))
 );
-CREATE TABLE IF NOT EXISTS karda_kb.knowledge_contribution (
+CREATE TABLE IF NOT EXISTS karda_kb.knowledge_change_proposal (
  id UUID PRIMARY KEY,space_id UUID NOT NULL,kb_id UUID NOT NULL,team_id UUID NOT NULL REFERENCES karda_kb.knowledge_team(id),author VARCHAR(160) NOT NULL,changes JSONB NOT NULL,state VARCHAR(16) NOT NULL DEFAULT 'draft' CHECK(state IN ('draft','submitted','returned','withdrawn','rejected','merged')),revision INTEGER NOT NULL DEFAULT 1,reviewed_by VARCHAR(160),note TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),FOREIGN KEY(space_id,kb_id) REFERENCES karda_kb.knowledge_base(space_id,id)
 );
 CREATE TABLE IF NOT EXISTS karda_kb.knowledge_revision_provenance (
- revision_id UUID PRIMARY KEY,space_id UUID NOT NULL,kb_id UUID NOT NULL,team_id UUID NOT NULL REFERENCES karda_kb.knowledge_team(id),authors JSONB NOT NULL,contribution_id UUID REFERENCES karda_kb.knowledge_contribution(id),merged_by VARCHAR(160),created_at TIMESTAMPTZ NOT NULL DEFAULT now(),FOREIGN KEY(space_id,kb_id,revision_id) REFERENCES karda_kb.knowledge_revision(space_id,kb_id,id)
+ revision_id UUID PRIMARY KEY,space_id UUID NOT NULL,kb_id UUID NOT NULL,team_id UUID NOT NULL REFERENCES karda_kb.knowledge_team(id),authors JSONB NOT NULL,contribution_id UUID REFERENCES karda_kb.knowledge_change_proposal(id),merged_by VARCHAR(160),created_at TIMESTAMPTZ NOT NULL DEFAULT now(),FOREIGN KEY(space_id,kb_id,revision_id) REFERENCES karda_kb.knowledge_revision(space_id,kb_id,id)
 );
 CREATE TABLE IF NOT EXISTS karda_kb.knowledge_source_license (
  space_id UUID NOT NULL,kb_id UUID NOT NULL,source_id UUID PRIMARY KEY,revision INTEGER NOT NULL DEFAULT 1,capabilities JSONB NOT NULL,expires_at TIMESTAMPTZ,basis TEXT NOT NULL,updated_by VARCHAR(160) NOT NULL,updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),FOREIGN KEY(space_id,kb_id,source_id) REFERENCES karda_kb.knowledge_content(space_id,kb_id,id)
@@ -38,14 +38,14 @@ CREATE OR REPLACE FUNCTION karda_kb.core_contributor_active(k UUID,t UUID,a TEXT
 CREATE OR REPLACE FUNCTION karda_kb.core_platform_library_exists(ids UUID[]) RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$ SELECT cardinality(ids)=(SELECT count(*) FROM karda_kb.knowledge_base WHERE id=ANY(ids) AND space_id='6b617264-6100-4000-8000-000000000001' AND deleted_at IS NULL) $$;
 -- END COLLABORATIVE GOVERNANCE
 -- BEGIN COLLABORATIVE GOVERNANCE POLICIES
-DO $$ DECLARE t TEXT; BEGIN FOREACH t IN ARRAY ARRAY['knowledge_collaboration_invitation','knowledge_contribution','knowledge_revision_provenance','knowledge_source_license','knowledge_disclosure'] LOOP
+DO $$ DECLARE t TEXT; BEGIN FOREACH t IN ARRAY ARRAY['knowledge_collaboration_invitation','knowledge_change_proposal','knowledge_revision_provenance','knowledge_source_license','knowledge_disclosure'] LOOP
  EXECUTE format('ALTER TABLE karda_kb.%I ENABLE ROW LEVEL SECURITY',t);EXECUTE format('ALTER TABLE karda_kb.%I FORCE ROW LEVEL SECURITY',t);
  EXECUTE format('DROP POLICY IF EXISTS governance_read ON karda_kb.%I',t);EXECUTE format('DROP POLICY IF EXISTS governance_insert ON karda_kb.%I',t);EXECUTE format('DROP POLICY IF EXISTS governance_update ON karda_kb.%I',t);
  IF t='knowledge_collaboration_invitation' THEN
  EXECUTE format('CREATE POLICY governance_read ON karda_kb.%I FOR SELECT USING(karda_kb.core_allowed(space_id,kb_id,''read'') OR karda_kb.core_is_team_manager(team_id))',t);
  EXECUTE format('CREATE POLICY governance_insert ON karda_kb.%I FOR INSERT WITH CHECK((kind=''collaboration'' AND karda_kb.core_allowed(space_id,kb_id,''write'')) OR (kind=''team'' AND space_id::text=karda_kb.core_scope()->>''home'' AND karda_kb.core_is_team_manager(team_id)))',t);
  EXECUTE format('CREATE POLICY governance_update ON karda_kb.%I FOR UPDATE USING(karda_kb.core_allowed(space_id,kb_id,''write'') OR karda_kb.core_is_team_manager(team_id))',t);
- ELSIF t='knowledge_contribution' THEN
+ ELSIF t='knowledge_change_proposal' THEN
  EXECUTE format('CREATE POLICY governance_read ON karda_kb.%I FOR SELECT USING(karda_kb.core_allowed(space_id,kb_id,''read'') AND (karda_kb.core_scope()->>''limited'' IS DISTINCT FROM ''true'' OR author=karda_kb.core_scope()->>''actor''))',t);
  EXECUTE format('CREATE POLICY governance_insert ON karda_kb.%I FOR INSERT WITH CHECK(karda_kb.core_allowed(space_id,kb_id,''read'') AND author=karda_kb.core_scope()->>''actor'')',t);
  EXECUTE format('CREATE POLICY governance_update ON karda_kb.%I FOR UPDATE USING(karda_kb.core_allowed(space_id,kb_id,''write'') OR (karda_kb.core_allowed(space_id,kb_id,''read'') AND author=karda_kb.core_scope()->>''actor''))',t);
@@ -102,10 +102,10 @@ REVOKE ALL ON FUNCTION karda_kb.core_leave_collaboration(UUID,INTEGER) FROM PUBL
 -- BEGIN COLLABORATIVE GOVERNANCE LOCKS
 REVOKE ALL ON FUNCTION karda_kb.core_collaboration_access(),karda_kb.core_team_directory(),karda_kb.core_is_team_manager(UUID) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION karda_kb.core_collaboration_access(),karda_kb.core_team_directory(),karda_kb.core_is_team_manager(UUID) TO karda_svc;
-REVOKE UPDATE,DELETE ON karda_kb.knowledge_collaboration_invitation,karda_kb.knowledge_contribution,karda_kb.knowledge_revision_provenance,karda_kb.knowledge_source_license,karda_kb.knowledge_disclosure FROM karda_svc;
-GRANT SELECT,INSERT ON karda_kb.knowledge_collaboration_invitation,karda_kb.knowledge_contribution,karda_kb.knowledge_revision_provenance,karda_kb.knowledge_source_license,karda_kb.knowledge_disclosure TO karda_svc;
+REVOKE UPDATE,DELETE ON karda_kb.knowledge_collaboration_invitation,karda_kb.knowledge_change_proposal,karda_kb.knowledge_revision_provenance,karda_kb.knowledge_source_license,karda_kb.knowledge_disclosure FROM karda_svc;
+GRANT SELECT,INSERT ON karda_kb.knowledge_collaboration_invitation,karda_kb.knowledge_change_proposal,karda_kb.knowledge_revision_provenance,karda_kb.knowledge_source_license,karda_kb.knowledge_disclosure TO karda_svc;
 GRANT UPDATE(state,revision,accepted_by) ON karda_kb.knowledge_collaboration_invitation TO karda_svc;
-GRANT UPDATE(changes,state,revision,reviewed_by,note,updated_at) ON karda_kb.knowledge_contribution TO karda_svc;
+GRANT UPDATE(changes,state,revision,reviewed_by,note,updated_at) ON karda_kb.knowledge_change_proposal TO karda_svc;
 GRANT UPDATE(state,reviewed_by) ON karda_kb.knowledge_disclosure TO karda_svc;
 GRANT UPDATE(capabilities,expires_at,basis,revision,updated_by,updated_at) ON karda_kb.knowledge_source_license TO karda_svc;
 GRANT UPDATE(name,state,revision,workspace_ref) ON karda_kb.knowledge_team TO karda_svc;

@@ -14,7 +14,7 @@ export async function contributionCommand(actor: Actor, c: Record<string, unknow
         if (!merging && !permitted(await actor.resolve(), 'edit', kb))
             throw Error('core_forbidden');
         const id = uuid(c.proposalId), note = text(c.note, 2000);
-        const old = (await db.query('SELECT * FROM karda_kb.knowledge_contribution WHERE id=$1 AND kb_id=$2 FOR UPDATE', [id, kb])).rows[0];
+        const old = (await db.query('SELECT * FROM karda_kb.knowledge_change_proposal WHERE id=$1 AND kb_id=$2 FOR UPDATE', [id, kb])).rows[0];
         if (action === 'proposalSave') {
             if (old && (old.author !== actorKey(s) || !['draft', 'returned'].includes(old.state) || old.revision !== integer(c.expectedRevision)))
                 throw Error('core_conflict');
@@ -33,9 +33,9 @@ export async function contributionCommand(actor: Actor, c: Record<string, unknow
             if (s.collaboration && s.collaboration.teamId !== team)
                 throw Error('core_forbidden');
             if (old)
-                await db.query("UPDATE karda_kb.knowledge_contribution SET changes=$2,state='draft',revision=revision+1,note=$3,updated_at=now() WHERE id=$1", [id, JSON.stringify(changes), note]);
+                await db.query("UPDATE karda_kb.knowledge_change_proposal SET changes=$2,state='draft',revision=revision+1,note=$3,updated_at=now() WHERE id=$1", [id, JSON.stringify(changes), note]);
             else
-                await db.query('INSERT INTO karda_kb.knowledge_contribution(id,space_id,kb_id,team_id,author,changes,note) VALUES($1,$2,$3,$4,$5,$6,$7)', [id, s.space, kb, team, actorKey(s), JSON.stringify(changes), note]);
+                await db.query('INSERT INTO karda_kb.knowledge_change_proposal(id,space_id,kb_id,team_id,author,changes,note) VALUES($1,$2,$3,$4,$5,$6,$7)', [id, s.space, kb, team, actorKey(s), JSON.stringify(changes), note]);
         }
         else {
             if (!old || old.revision !== integer(c.expectedRevision))
@@ -45,12 +45,12 @@ export async function contributionCommand(actor: Actor, c: Record<string, unknow
             if (action === 'proposalSubmit') {
                 if (!['draft', 'returned'].includes(old.state))
                     throw Error('core_invalid_state');
-                await db.query("UPDATE karda_kb.knowledge_contribution SET state='submitted',revision=revision+1,updated_at=now() WHERE id=$1", [id]);
+                await db.query("UPDATE karda_kb.knowledge_change_proposal SET state='submitted',revision=revision+1,updated_at=now() WHERE id=$1", [id]);
             }
             else if (action === 'proposalWithdraw') {
                 if (!['draft', 'returned', 'submitted'].includes(old.state))
                     throw Error('core_invalid_state');
-                await db.query("UPDATE karda_kb.knowledge_contribution SET state='withdrawn',revision=revision+1,updated_at=now() WHERE id=$1", [id]);
+                await db.query("UPDATE karda_kb.knowledge_change_proposal SET state='withdrawn',revision=revision+1,updated_at=now() WHERE id=$1", [id]);
             }
             else if (merging) {
                 if (s.collaboration || old.state !== 'submitted')
@@ -82,7 +82,7 @@ export async function contributionCommand(actor: Actor, c: Record<string, unknow
                         }
                     }
                 }
-                await db.query('UPDATE karda_kb.knowledge_contribution SET state=$2,revision=revision+1,reviewed_by=$3,note=$4,updated_at=now() WHERE id=$1', [id, action === 'proposalMerge' ? 'merged' : action === 'proposalReturn' ? 'returned' : 'rejected', actorKey(s), note]);
+                await db.query('UPDATE karda_kb.knowledge_change_proposal SET state=$2,revision=revision+1,reviewed_by=$3,note=$4,updated_at=now() WHERE id=$1', [id, action === 'proposalMerge' ? 'merged' : action === 'proposalReturn' ? 'returned' : 'rejected', actorKey(s), note]);
             }
             else
                 throw Error('core_invalid_action');

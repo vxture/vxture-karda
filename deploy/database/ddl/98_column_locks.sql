@@ -490,10 +490,10 @@ GRANT EXECUTE ON FUNCTION karda_kb.core_adopt_legacy(UUID,UUID) TO karda_svc;
 -- BEGIN COLLABORATIVE GOVERNANCE LOCKS
 REVOKE ALL ON FUNCTION karda_kb.core_collaboration_access(),karda_kb.core_team_directory(),karda_kb.core_is_team_manager(UUID) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION karda_kb.core_collaboration_access(),karda_kb.core_team_directory(),karda_kb.core_is_team_manager(UUID) TO karda_svc;
-REVOKE UPDATE,DELETE ON karda_kb.knowledge_collaboration_invitation,karda_kb.knowledge_contribution,karda_kb.knowledge_revision_provenance,karda_kb.knowledge_source_license,karda_kb.knowledge_disclosure FROM karda_svc;
-GRANT SELECT,INSERT ON karda_kb.knowledge_collaboration_invitation,karda_kb.knowledge_contribution,karda_kb.knowledge_revision_provenance,karda_kb.knowledge_source_license,karda_kb.knowledge_disclosure TO karda_svc;
+REVOKE UPDATE,DELETE ON karda_kb.knowledge_collaboration_invitation,karda_kb.knowledge_change_proposal,karda_kb.knowledge_revision_provenance,karda_kb.knowledge_source_license,karda_kb.knowledge_disclosure FROM karda_svc;
+GRANT SELECT,INSERT ON karda_kb.knowledge_collaboration_invitation,karda_kb.knowledge_change_proposal,karda_kb.knowledge_revision_provenance,karda_kb.knowledge_source_license,karda_kb.knowledge_disclosure TO karda_svc;
 GRANT UPDATE(state,revision,accepted_by) ON karda_kb.knowledge_collaboration_invitation TO karda_svc;
-GRANT UPDATE(changes,state,revision,reviewed_by,note,updated_at) ON karda_kb.knowledge_contribution TO karda_svc;
+GRANT UPDATE(changes,state,revision,reviewed_by,note,updated_at) ON karda_kb.knowledge_change_proposal TO karda_svc;
 GRANT UPDATE(state,reviewed_by) ON karda_kb.knowledge_disclosure TO karda_svc;
 GRANT UPDATE(capabilities,expires_at,basis,revision,updated_by,updated_at) ON karda_kb.knowledge_source_license TO karda_svc;
 GRANT UPDATE(name,state,revision,workspace_ref) ON karda_kb.knowledge_team TO karda_svc;

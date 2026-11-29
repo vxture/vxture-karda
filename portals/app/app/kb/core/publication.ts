@@ -48,7 +48,7 @@ export async function publicationPreview(db: PoolClient, kb: string, manifest: a
             issues.push('knowledge_distribution_restricted:' + r.content_id);
             continue;
         }
-        if (r.kind === 'evidence' && right && !right.capabilities.excerpt) {
+        if (['document','evidence'].includes(r.kind) && right && (!right.capabilities.excerpt || !right.capabilities.fullText && (r.body===src?.body || r.end_offset-r.start_offset>=src?.body.length))) {
             issues.push('excerpt_distribution_restricted:' + r.content_id);
             continue;
         }
