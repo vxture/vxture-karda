@@ -110,7 +110,8 @@ export class ReservedObjectStore implements ObjectStore {
           // Includes soft-deleted documents and deleted libraries: preserve all
           // retained references until a separately reviewed retention purge.
           const visualRefs=await tx.$queryRawUnsafe<{n:number}[]>("SELECT count(*)::integer AS n FROM karda_kb.visual_asset WHERE image_ref=$1",row.objectKey);
-          if (await tx.document.count({ where: { storageRef: row.objectKey } }) || visualRefs[0].n>0) {
+          const coreRefs=await tx.$queryRawUnsafe<{yes:boolean}[]>("SELECT karda_kb.core_object_referenced($1) AS yes",row.objectKey);
+          if (await tx.document.count({ where: { storageRef: row.objectKey } }) || visualRefs[0].n>0 || coreRefs[0].yes) {
             await tx.storedObject.update({ where: { id: row.id }, data: { retryAt: new Date(Date.now() + GRACE_MS) } });
             return false;
           }

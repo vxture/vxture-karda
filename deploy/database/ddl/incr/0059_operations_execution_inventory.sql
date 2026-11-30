@@ -17,4 +17,7 @@ GRANT EXECUTE ON FUNCTION karda_kb.core_storage_inventory(UUID),karda_kb.core_st
 CREATE OR REPLACE FUNCTION karda_kb.core_block_execution_task(target UUID,cipher TEXT) RETURNS VOID LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $$ UPDATE karda_kb.knowledge_production_task SET state='paused',error_code='core_execution_authority_required',lease_id=NULL,lease_until=NULL,revision=revision+1 WHERE id=target AND checkpoint->>'operationsBinding'=cipher AND (state='queued' OR state='running' AND lease_until<now()) $$;
 REVOKE ALL ON FUNCTION karda_kb.core_block_execution_task(UUID,TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION karda_kb.core_block_execution_task(UUID,TEXT) TO karda_svc;
+CREATE OR REPLACE FUNCTION karda_kb.core_object_referenced(target TEXT) RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$ SELECT EXISTS(SELECT 1 FROM karda_kb.knowledge_source_asset WHERE object_key=target) OR EXISTS(SELECT 1 FROM karda_kb.knowledge_change_proposal p CROSS JOIN LATERAL jsonb_array_elements(p.attachments) a WHERE a->>'objectKey'=target) $$;
+REVOKE ALL ON FUNCTION karda_kb.core_object_referenced(TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION karda_kb.core_object_referenced(TEXT) TO karda_svc;
 COMMIT;
