@@ -13,8 +13,8 @@ export async function storageLock(tx: Prisma.TransactionClient, workspaceId: str
 
 /** Caller holds the workspace storage lock. Includes retained legacy references. */
 export async function retainedBytes(tx: Prisma.TransactionClient, workspaceId: string): Promise<bigint> {
-  const inventory = await tx.$queryRawUnsafe<Array<{used:bigint}>>("SELECT karda_kb.core_storage_inventory($1::uuid) AS used",workspaceId);
-  return BigInt(inventory[0].used);
+  try{const inventory = await tx.$queryRawUnsafe<Array<{used:bigint}>>("SELECT karda_kb.core_storage_inventory($1::uuid) AS used",workspaceId);
+  return BigInt(inventory[0].used);}catch{throw new CapacityError("capacity_unavailable",metric);}
 }
 
 /** Durable snapshot outbox, committed with byte reservations/deletion. */
