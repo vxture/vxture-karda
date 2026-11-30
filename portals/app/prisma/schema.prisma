@@ -15,7 +15,15 @@ datasource db {
 // ===== vx_provision =====
 
 model StorageWatermark {
-  workspaceId String @id @map("workspace_id") @db.Uuid
+  scopeId String @id @default(dbgenerated("gen_random_uuid()")) @map("scope_id") @db.Uuid
+  workspaceId String? @unique(map: "storage_watermark_workspace_key") @map("workspace_id") @db.Uuid
+  scopeType String @default("tenant") @map("scope_type") @db.VarChar(16)
+  productId String? @map("product_id") @db.Uuid
+  environment String? @db.VarChar(16)
+  costSubjectId String? @map("cost_subject_id") @db.Uuid
+  confirmedValue BigInt? @map("confirmed_value")
+  confirmedAt DateTime? @map("confirmed_at") @db.Timestamptz()
+  errorCode String? @map("error_code") @db.VarChar(128)
   value BigInt
   observedAt DateTime @map("observed_at") @db.Timestamptz()
   pending Boolean @default(true)

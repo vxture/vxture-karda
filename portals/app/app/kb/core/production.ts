@@ -9,7 +9,7 @@ import { actorKey, fingerprint, integer, permitted, stableId, text, uuid, type A
 import { putRevision, enqueue, currentSource, type ProductionTask } from './production-store';
 import { config as connectorConfig, initial } from '../connectors/automatic/contract';
 import { getRawObjectStore, type ObjectStore } from '../storage/objectstore';
-import {prepareStorage,admitStorage,queueStorage,flushStorage} from './storage';
+import {prepareStorage,admitStorage,queueAdmission,flushStorage} from './storage';
 import type {GaugeTransport} from '../storage/gauge';
 import { sourceHash } from '../processing/source-snapshot';
 export type Delegator = (taskId: string, kbId: string) => string;
@@ -43,8 +43,8 @@ export async function uploadSource(actor: Actor, kb: string, input: {
         throw Error('core_forbidden');
     const hash = sourceHash(input.bytes), source = stableId(kb + ':upload:' + input.requestId), asset = stableId(source + ':asset:' + hash);
     const store = objects ?? getRawObjectStore();
-    const workspace=await scoped(actor,'source',kb,async db=>(await db.query('SELECT workspace_id FROM karda_kb.knowledge_base WHERE id=$1',[kb])).rows[0].workspace_id,pool);
-    const admission=await prepareStorage(workspace,pool,gauge);
+    const ownership=await scoped(actor,'source',kb,async db=>(await db.query('SELECT workspace_id,owner_type,space_id FROM karda_kb.knowledge_base WHERE id=$1',[kb])).rows[0],pool);
+    const workspace=ownership.workspace_id,admission=await prepareStorage(workspace,pool,gauge,ownership.owner_type==='platform'&&ownership.space_id==='6b617264-6100-4000-8000-000000000001');
     // Reserve durable metadata before external PUT; uncertain writes remain counted.
     const reserved = await scoped(actor, 'source', kb, async (db, current) => {
         sourceAllowed(await coreConfig(db,current,kb),input.mime,input.bytes.length);const exists = (await db.query('SELECT id,binary_hash FROM karda_kb.knowledge_source_asset WHERE id=$1 AND kb_id=$2', [asset, kb])).rows[0];
@@ -57,7 +57,7 @@ export async function uploadSource(actor: Actor, kb: string, input: {
         await putRevision(db, current, kb, source, { kind: 'source', title: text(input.title, 512), body: 'Source awaits parsing', uri: input.uri, rights: text(input.rights, 4000), validity: 'unknown' }, 0);
         const key = current.space + '/' + kb + '_' + asset + '/' + hash.slice(0, 2) + '/' + hash;
         await db.query('INSERT INTO karda_kb.knowledge_source_asset(id,space_id,kb_id,source_id,mime,filename,object_key,byte_size,binary_hash) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)', [asset, current.space, kb, source, text(input.mime, 128), text(input.filename, 255), key, input.bytes.length, hash]);
-        if(admission)await queueStorage(db,admission.workspace);
+        await queueAdmission(db,admission);
         return { already: false,space:current.space };
     }, pool);
     await flushStorage(admission,pool);

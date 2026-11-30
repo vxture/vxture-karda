@@ -63,8 +63,11 @@
 - [x] 工作台采集表单、任务到执行页链接、执行页按任务定位、知识库链接实际定位及切库清空。
 - [x] 调用明细提供方/资源筛选；Storage 本地登记量与平台账单/额度明确区分。
 - [x] 阶段类型检查及7项协议定向测试通过。
-- [ ] CI真实PG、构建及安全门禁、合并、0060迁移、生产部署。
-- [ ] 平台Storage运营计量正式契约、上报/额度/精确回执与补报贯通。
+- [x] 最终CI46396597656/扫描46396597444，主干CI46397332475/扫描46397332547通过；1268应用+7Java零失败/跳过。PR428已合并7870b90d。
+- [x] 0060迁移46397943718成功，155/155表。
+- [x] v0.12.78生产部署46398340959成功；health/ready200，db/redis/storageConfig/Jena正常，匿名执行页307/API401。
+- [x] 已读取平台Storage正式M2-local契约。
+- [ ] M3库存维护票、scope/watermark、完整盘点/并发准入/回执/恢复已编码，阶段CI待验；平台M2上线证据待交付。
 - [x] Karda生产集成文件配置Runos官方网关地址；匿名MCP POST401已核实，待部署。
 - [ ] 真实供应商调用与费用对账。
 - [ ] N2.2/N2.4/N2.5/N2.6真实双端业务、退出和390px验收；飞书更新。
@@ -72,3 +75,15 @@
 详细边界：[460 资源执行闭环](../30-design/460-n2-operations-resource-closure.md)。
 
 阶段CI46395865029/扫描46395864591通过，含真实PG采集路径。最终网关配置和查询状态保护纳入同一PR428最终门禁后合并发布。
+
+Storage待核实需求已补充原[平台问题758](https://github.com/vxture-platform/vxture-platform/issues/758#issuecomment-7275236565)，未修改平台仓。
+
+## 飞书正本恢复读取（本轮后段）
+
+已成功读取Karda v1.2-M3-handoff及独立API v0.7-M2-local。Storage正式契约已明确：Accounts /oidc/operations/metering-token、Platform PUT /usage/operations/gauge及GET /usage/operations/gauges；独立InventoryReporter票，aud=vxture、purpose=operations_inventory、scope=operations:storage:report。平台文档明确M2本地已验证但未提交/上线；此前主干无接口与此状态一致。此前“契约待核实”改为“已读取、产品M3适配待完成，平台M2上线证据待交付”。既有P5已发布与M2库存新能力不能混为一谈。
+
+继续N2的Storage子阶段，按M3-01至M3-06及A01-A16对照实施：作用域/资产归属，维护票，统一watermark/outbox扩展，容量并发及物理生命周期，精确回执/补报，验收证据。运营全量盘点与来源对象维护不依赖员工在线；不能把NULL工作区当作完整归属。平台资源项resource_availability按资源判断就绪，缺项拒绝该资源新增调用；不能以旧聚合ready门控所有资源。
+
+## M3实现映射
+
+[470 库存适配](../30-design/470-n2-operations-inventory-adaptation.md)记录M3-01～06、资产入口表、0061增量及回退。独立维护票/精确回执、统一水位扩展、完整盘点、双入口准入、离线worker、诊断/恢复已编码；类型检查与7项协议定向验证通过。真实PG及阶段CI待执行，A01–A16尚不能整体勾选。

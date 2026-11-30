@@ -1,3 +1,5 @@
+import {prepareOperations,queueOperations,flushOperations,admitOperations,type OperationsStorage} from '../storage/operations';
+import type {OperationsInventoryClient} from '../../operations/lib/inventory-client';
 import {executionCommand,binding,serviceTaskActor,reconciledCalls} from './execution';
 import {withPlatformAuthority} from '../../operations/lib/authority';
 import type {OperationsExecutionClient} from '../../operations/lib/execution-client';
@@ -184,6 +186,18 @@ test('T2 real PG: source/native parser/model boundary, pending candidates, exact
         assert.equal((await runTask(operator,id,String(lostCap.taskId),{runos:lostDeps},pool)).done,false);const beforeRetry=invokes;
         const lostState=(await productionView(operator,id,pool)).tasks.find(x=>x.id===lostCap.taskId)!;await production(operator,id,'taskControl',{taskId:lostCap.taskId,expectedRevision:lostState.revision,operation:'resume'});
         assert.equal((await runTask(operator,id,String(lostCap.taskId),{runos},pool)).done,false);assert.equal(invokes,beforeRetry,'resume preserves uncertain supplier call checkpoint');
+        // M3 uses the existing watermark table; no employee session or fake workspace.
+        const inventoryScope={type:'operations' as const,product_id:randomUUID(),environment:'stable' as const,cost_subject_id:randomUUID()};let remoteBytes=0n,remoteAt=new Date(0),limit=0n,lateSnapshot=false;
+        const inventoryClient={prepare:async()=>inventoryScope,report:async(_scope:unknown,value:bigint,at:Date)=>{remoteBytes=value;remoteAt=at;if(lateSnapshot){lateSnapshot=false;const db=await pool.connect();try{await db.query('BEGIN');await queueOperations(db,inventoryAdmission);await db.query('COMMIT');}finally{db.release();}}return{status:'applied',current:{value:value.toString(),observed_at:at.toISOString()},received_at:new Date().toISOString()};},capacity:async()=>({value:remoteBytes.toString(),observedAt:remoteAt.toISOString(),receivedAt:new Date().toISOString(),remaining:(limit>remoteBytes?limit-remoteBytes:0n).toString(),limit:limit.toString(),overage:'0',admission:'allowed',fresh:true})} as unknown as OperationsInventoryClient;
+        const inventoryAdmission=await prepareOperations(pool,inventoryClient);limit=remoteBytes+3n;
+        try{
+         const reservations=await Promise.allSettled([0,1].map(index=>scoped(operator,'source',id,async db=>{await admitOperations(db,inventoryAdmission,3n);await db.query("INSERT INTO karda_kb.knowledge_source_asset(id,space_id,kb_id,source_id,mime,filename,object_key,byte_size,binary_hash) VALUES($1,$2,$3,$4,'text/plain','retained.bin',$5,3,$6)",[randomUUID(),PLATFORM_SPACE,id,capSource.content_id,'M3-uncertain/'+randomUUID(),'0'.repeat(64)]);await queueOperations(db,inventoryAdmission);},pool)));
+         assert.equal(reservations.filter(r=>r.status==='fulfilled').length,1,'shared operations headroom admits exactly one writer');
+         const pendingInventory=(await admin.query('SELECT * FROM karda_kb.storage_watermark WHERE scope_id=$1',[inventoryAdmission.id])).rows[0];assert.equal(pendingInventory.workspace_id,null);assert.equal(pendingInventory.pending,true);
+         lateSnapshot=true;await flushOperations(inventoryAdmission,pool);assert.equal((await admin.query('SELECT pending FROM karda_kb.storage_watermark WHERE scope_id=$1',[inventoryAdmission.id])).rows[0].pending,true,'old response cannot clear new pending');await flushOperations(inventoryAdmission,pool);
+         assert.equal((await admin.query('SELECT pending FROM karda_kb.storage_watermark WHERE scope_id=$1',[inventoryAdmission.id])).rows[0].pending,false);
+         await assert.rejects(admin.query("UPDATE karda_kb.storage_watermark SET environment='beta' WHERE scope_id=$1",[inventoryAdmission.id]),/immutable/);
+        }finally{await admin.query('DELETE FROM karda_kb.storage_watermark WHERE scope_id=$1',[inventoryAdmission.id]);}
         // Cancel while external parser is running; the late result must not commit.
         const pending = await uploadSource(operator, id, { title: 'Cancel fixture', filename: 'late.pdf', mime: PDF_MIME, rights: 'Synthetic', validity: 'current', uri: 'https://example.gov/late', bytes: syntheticPdf(['Late source text']), requestId: randomUUID() }, undefined, pool, objects);
         const late = await runTask(operator, id, pending.taskId, { objects, normalize: async (mime, bytes) => { const current = (await productionView(operator, id, pool)).tasks.find(t => t.id === pending.taskId)!; await production(operator, id, 'taskControl', { taskId: current.id, expectedRevision: current.revision, operation: 'cancel' }); return normalizeSource(mime, bytes); } }, pool);

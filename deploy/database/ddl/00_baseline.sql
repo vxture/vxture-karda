@@ -1066,7 +1066,11 @@ CREATE TABLE IF NOT EXISTS vx_provision.access_revision (
 
 -- Durable byte reservations. Structure changes run through reviewed db-init only.
 CREATE TABLE IF NOT EXISTS karda_kb.storage_watermark (
-  workspace_id UUID PRIMARY KEY,
+  scope_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  workspace_id UUID UNIQUE,
+  scope_type VARCHAR(16) NOT NULL DEFAULT 'tenant',
+  product_id UUID, environment VARCHAR(16), cost_subject_id UUID,
+  confirmed_value BIGINT, confirmed_at TIMESTAMPTZ, error_code VARCHAR(128),
   value BIGINT NOT NULL CHECK (value >= 0),
   observed_at TIMESTAMPTZ NOT NULL,
   pending BOOLEAN NOT NULL DEFAULT true,
@@ -2374,3 +2378,19 @@ CREATE OR REPLACE FUNCTION karda_kb.core_block_execution_task(target UUID,cipher
 REVOKE ALL ON FUNCTION karda_kb.core_block_execution_task(UUID,TEXT) FROM PUBLIC;
 CREATE OR REPLACE FUNCTION karda_kb.core_object_referenced(target TEXT) RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$ SELECT EXISTS(SELECT 1 FROM karda_kb.knowledge_source_asset WHERE object_key=target) OR EXISTS(SELECT 1 FROM karda_kb.knowledge_change_proposal p CROSS JOIN LATERAL jsonb_array_elements(p.attachments) a WHERE a->>'objectKey'=target) $$;
 REVOKE ALL ON FUNCTION karda_kb.core_object_referenced(TEXT) FROM PUBLIC;
+
+CREATE OR REPLACE FUNCTION karda_kb.core_operations_storage_inventory() RETURNS BIGINT LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE total BIGINT;BEGIN
+-- Only the verified product-owned platform space is an operations owner; NULL alone is never ownership.
+IF EXISTS(SELECT 1 FROM karda_kb.document d JOIN karda_kb.knowledge_base k ON k.id=d.kb_id WHERE k.workspace_id IS NULL AND d.storage_ref IS NOT NULL AND (k.owner_type<>'platform' OR k.space_id IS DISTINCT FROM '6b617264-6100-4000-8000-000000000001'::uuid OR d.size_bytes IS NULL OR d.size_bytes<0)) THEN RAISE EXCEPTION 'inventory_ownership_required';END IF;
+IF EXISTS(SELECT 1 FROM karda_kb.stored_object o JOIN karda_kb.knowledge_base k ON k.id=o.kb_id WHERE k.owner_type='platform' AND k.space_id='6b617264-6100-4000-8000-000000000001' AND o.state<>'deleted') THEN RAISE EXCEPTION 'inventory_ownership_conflict';END IF;
+IF EXISTS(SELECT 1 FROM karda_kb.knowledge_change_proposal p JOIN karda_kb.knowledge_base k ON k.id=p.kb_id CROSS JOIN LATERAL jsonb_array_elements(p.attachments) a WHERE k.owner_type='platform' AND k.space_id='6b617264-6100-4000-8000-000000000001' AND (a->>'objectKey' IS NULL OR a->>'bytes' IS NULL OR a->>'bytes'!~'^(0|[1-9][0-9]*)$' OR (a->>'billingWorkspace') IS NOT NULL)) THEN RAISE EXCEPTION 'inventory_ownership_required';END IF;
+WITH refs AS (
+ SELECT d.storage_ref object_key,d.size_bytes n,k.workspace_id,k.owner_type,k.space_id FROM karda_kb.document d JOIN karda_kb.knowledge_base k ON k.id=d.kb_id WHERE d.storage_ref IS NOT NULL
+ UNION ALL SELECT a.object_key,a.byte_size,k.workspace_id,k.owner_type,k.space_id FROM karda_kb.knowledge_source_asset a JOIN karda_kb.knowledge_base k ON k.id=a.kb_id
+ UNION ALL SELECT a->>'objectKey',(a->>'bytes')::bigint,k.workspace_id,k.owner_type,k.space_id FROM karda_kb.knowledge_change_proposal p JOIN karda_kb.knowledge_base k ON k.id=p.kb_id CROSS JOIN LATERAL jsonb_array_elements(p.attachments) a
+ UNION ALL SELECT o.object_key,o.size_bytes,o.workspace_id,k.owner_type,k.space_id FROM karda_kb.stored_object o JOIN karda_kb.knowledge_base k ON k.id=o.kb_id WHERE o.state<>'deleted'
+),own AS(SELECT object_key,max(n) n FROM refs WHERE owner_type='platform' AND space_id='6b617264-6100-4000-8000-000000000001' AND workspace_id IS NULL GROUP BY object_key),bad AS(SELECT 1 FROM own a JOIN refs b USING(object_key) WHERE b.workspace_id IS NOT NULL OR b.owner_type<>'platform' OR b.space_id IS DISTINCT FROM '6b617264-6100-4000-8000-000000000001'::uuid)
+SELECT CASE WHEN EXISTS(SELECT 1 FROM bad) THEN NULL ELSE COALESCE(sum(n),0)::bigint END INTO total FROM own;
+IF total IS NULL THEN RAISE EXCEPTION 'inventory_ownership_conflict';END IF;RETURN total;END;$$;
+REVOKE ALL ON FUNCTION karda_kb.core_operations_storage_inventory() FROM PUBLIC;

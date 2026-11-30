@@ -1,3 +1,5 @@
+import {operationsInventoryPass} from './operations';
+import {operationsConfig} from '../../operations/lib/config';
 import { getRawObjectStore } from "./objectstore";
 import { ReservedObjectStore } from "./reservations";
 import { StorageGauge } from "./gauge";
@@ -14,9 +16,10 @@ export function startStorageRecovery(): void {
       const result = await new ReservedObjectStore(getRawObjectStore()).recover();
       await gauge.seedMissing();
       await gauge.retry();
+      
       if (result.recovered || result.deleted || result.retained) console.info("[storage/recovery]", result);
     } catch { console.error("[storage/recovery] unavailable; reservations retained"); }
-    finally { running = false; }
+    finally { if(operationsConfig().enabled)await operationsInventoryPass().catch(()=>console.error("[storage/operations] inventory retained; growth requires confirmed baseline")); running = false; }
   };
   setTimeout(() => { void tick(); }, 5_000).unref();
   setInterval(() => { void tick(); }, 300_000).unref();
