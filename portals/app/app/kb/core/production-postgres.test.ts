@@ -102,7 +102,7 @@ test('T2 real PG: source/native parser/model boundary, pending candidates, exact
         const first = await runTask(operator, id, String(release.taskId), { objects,operations:{prepare:async()=>modelTicket,post:async(_ticket,path,body)=>{assert.equal(path,'/v1/embed');assert.equal(body.workspaceId,undefined);assert.equal(body.tenantId,undefined);embeds++;return{vectors:(body.texts as string[]).map(()=>[1,0]),modelCode:'fixture-vector'};}}, jena: async (rdf) => { const report = await executeJena(rdf); assert.equal(report.conforms, true); return { engine: report.engine, version: report.version }; } }, pool);
         assert.equal(first.done, true, JSON.stringify(first));assert.equal(embeds,1);
         assert.ok((await admin.query('SELECT search_data FROM karda_kb.knowledge_release_projection WHERE release_id=$1',[release.releaseId])).rows[0].search_data.vector.vectors.length);
-        assert.equal((await publishedView(operator, id, '', pool)).items.length, 3);
+        assert.equal((await publishedView(operator, id, '', pool)).items.length, 5,'unfiltered release contains source and all four accepted candidates');
         await assert.rejects(publishedView(operator,id,'Delivery',pool),/core_operations_model_accounting_required/,'interactive model search retains its separate execution requirement');
         // A new source/body revision makes the prior approved candidate stale, then an independent new review is required.
         await command(operator, id, 'rename', { name: 'T2 revised fixture' });
@@ -115,6 +115,7 @@ test('T2 real PG: source/native parser/model boundary, pending candidates, exact
         let state = (await productionView(operator, id, pool)).tasks.find(x => x.id === second.taskId)!;
         await production(operator, id, 'taskControl', { taskId: state.id, expectedRevision: state.revision, operation: 'retry' });
         assert.equal((await runTask(operator, id, String(second.taskId), { objects, jena: async (rdf) => { const report = await executeJena(rdf); return { engine: report.engine, version: report.version }; } }, pool)).done, true);
+        assert.equal((await publishedView(operator,id,'Delivery',pool)).items.length,3,'fulltext-only production remains queryable without an extra model call');
         await command(operator, id, 'withdraw');
         await assert.rejects(publishedView(operator, id, 'Delivery', pool), /release_unavailable/);
         assert.equal((await admin.query('SELECT count(*)::int AS n FROM karda_kb.knowledge_release_projection WHERE release_id=$1', [second.releaseId])).rows[0].n, 1, 'withdrawal does not rely on deleting stale projections');
