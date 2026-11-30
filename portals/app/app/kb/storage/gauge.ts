@@ -134,10 +134,9 @@ export class StorageGauge {
 
   async retry(batchSize = 20): Promise<void> {
     const db = await getPrismaClient();
-    const due = await db.storageWatermark.findMany({ where: { pending: true, attempts: { lt: 10 }, retryAt: { lte: new Date() } },
-      orderBy: { retryAt: "asc" }, take: batchSize });
+    const due = await db.$queryRaw<Array<{workspaceId:string}>>`SELECT workspace_id AS "workspaceId" FROM karda_kb.storage_watermark WHERE scope_type='tenant' AND workspace_id IS NOT NULL AND pending AND attempts<10 AND retry_at<=now() ORDER BY retry_at LIMIT ${batchSize}`;
     for (const row of due) {
-      try { await this.flush(row.workspaceId); }
+      try { if(row.workspaceId)await this.flush(row.workspaceId); }
       catch { console.error("[storage/gauge] snapshot retained for retry/operator recovery"); }
     }
   }

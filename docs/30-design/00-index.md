@@ -75,3 +75,5 @@ the Prisma schema - `lint:data-design` is a hard gate on their lockstep.
 - [450 N1运营执行与计量贯通实现映射](450-n1-operations-execution-metering-map.md)
 
 - [460 N2 operations resource closure](460-n2-operations-resource-closure.md) - Atlas/Runos execution isolation and durable source ingestion; Storage contract pending.
+
+- [470 N2 operations inventory adaptation](470-n2-operations-inventory-adaptation.md) - M3 scope, token, inventory/outbox, admission and acceptance.
