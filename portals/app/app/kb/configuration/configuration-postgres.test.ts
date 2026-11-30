@@ -114,7 +114,7 @@ test('T5 real PG: inherited/overridden/forced configuration, isolated scopes, cu
         const tightening = { ...objects, get: async (key: string) => { const bytes = await objects.get(key); await apply(manager, 'tenant', ownScope, { 'production.enabled': false }); return bytes; } };
         const interrupted = await runTask(actor, library, inFlight.taskId, { objects: tightening as any }, pool);
         assert.equal(interrupted.done, false);
-        assert.equal(interrupted.error, 'config_production_paused');
+        assert.ok('error' in interrupted);assert.equal(interrupted.error, 'config_production_paused');
         // Version audit is readable only in the authorized scope and records reasons without knowledge bodies.
         assert.ok((await configurationView(manager, 'library', library, pool)).versions.every(v => v.note === 'T5 isolated acceptance fixture'));
         state.stamp = 'changed';
