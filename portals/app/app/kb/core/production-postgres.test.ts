@@ -171,6 +171,19 @@ test('T2 real PG: source/native parser/model boundary, pending candidates, exact
         await admin.query('INSERT INTO karda_kb.knowledge_change_proposal(id,space_id,kb_id,team_id,author,changes,note,attachments) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[randomUUID(),tenantScope.space,tenantId,original.responsible_team_id,'customer:'+tenantScope.subject,'[]','N1 retained references',JSON.stringify([{objectKey:original.object_key,bytes:Number(original.byte_size),state:'ready'},{objectKey:'fixture-orphan/'+randomUUID(),bytes:2,state:'excluded',billingWorkspace:randomUUID()}])]);
         assert.equal(BigInt((await admin.query('SELECT karda_kb.core_storage_inventory($1) AS used',[workspace])).rows[0].used),retained+2n,'merge references count once; uncertain/excluded originals stay counted under asset ownership');
         assert.equal((await pool.query('SELECT karda_kb.core_object_referenced($1) AS yes',[original.object_key])).rows[0].yes,true,'cleanup sees retained core references even without an RLS content scope');
+        // N2: Runos output enters the same source qualification pipeline; unknown dispatch is not replayed.
+        const capabilityInput={capability:'example.reader',version:'1.2.3',operation:'fetch',arguments:{id:'fixture'},textPath:'data.text',title:'Runos source',rights:'Synthetic evidence only',uri:'https://example.gov/runos'};
+        await assert.rejects(production(tenant,tenantId,'capability',capabilityInput),/forbidden/);
+        const cap=await production(operator,id,'capability',capabilityInput);let invokes=0;
+        const runos={prepare:async()=>modelTicket,resolve:async()=>({capability_id:'example.reader',version:'1.2.3',primitive_type:'connector',state:'stable',contract:{operations:[{operation:'fetch',riskLevel:'read',interactionMode:'sync'}]}}),invoke:async()=>{invokes++;return{data:{text:'Runos imported evidence paragraph.'}};}};
+        const capResult=await runTask(operator,id,String(cap.taskId),{runos},pool);assert.equal(capResult.done,true);assert.equal(invokes,1);
+        const capSource=(await detail(operator,id,pool)).contents.find(x=>x.title==='Runos source')!;assert.equal(capSource.validity,'unknown');assert.equal(capSource.body,'Runos imported evidence paragraph.');
+        await assert.rejects(production(operator,id,'process',{sourceId:capSource.content_id}),/source_unavailable/);
+        await runTask(operator,id,String(cap.taskId),{runos},pool);assert.equal(invokes,1);
+        const lostCap=await production(operator,id,'capability',capabilityInput);const lostDeps={...runos,invoke:async()=>{invokes++;throw Error('fixture_lost_response');}};
+        assert.equal((await runTask(operator,id,String(lostCap.taskId),{runos:lostDeps},pool)).done,false);const beforeRetry=invokes;
+        const lostState=(await productionView(operator,id,pool)).tasks.find(x=>x.id===lostCap.taskId)!;await production(operator,id,'taskControl',{taskId:lostCap.taskId,expectedRevision:lostState.revision,operation:'resume'});
+        assert.equal((await runTask(operator,id,String(lostCap.taskId),{runos},pool)).done,false);assert.equal(invokes,beforeRetry,'resume preserves uncertain supplier call checkpoint');
         // Cancel while external parser is running; the late result must not commit.
         const pending = await uploadSource(operator, id, { title: 'Cancel fixture', filename: 'late.pdf', mime: PDF_MIME, rights: 'Synthetic', validity: 'current', uri: 'https://example.gov/late', bytes: syntheticPdf(['Late source text']), requestId: randomUUID() }, undefined, pool, objects);
         const late = await runTask(operator, id, pending.taskId, { objects, normalize: async (mime, bytes) => { const current = (await productionView(operator, id, pool)).tasks.find(t => t.id === pending.taskId)!; await production(operator, id, 'taskControl', { taskId: current.id, expectedRevision: current.revision, operation: 'cancel' }); return normalizeSource(mime, bytes); } }, pool);

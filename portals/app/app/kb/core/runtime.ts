@@ -1,4 +1,5 @@
-import {binding,serviceTaskActor,employeeModel} from './execution';
+import {operationsRunos} from './operations-runos';
+import {binding,serviceTaskActor,employeeModel,employeeRunos} from './execution';
 import {operationsModel} from './operations-model';
 import {executionClient} from '../../operations/lib/execution-client';
 import {scoped} from './repository';
@@ -19,7 +20,7 @@ export async function unifiedProductionPass() { if (busy || !process.env.DATABAS
     for (const j of jobs) {
         try {
             const bound=j.execution_binding?binding(j.id,j.kb_id,j.execution_binding):null;
-            if(bound){const actor=await serviceTaskActor(bound,executionClient(),pool);const r=await runTask(actor,j.kb_id,j.id,{automatic:true,operations:operationsModel(executionClient(),async()=>({task_grant_id:bound.grant.id}))},pool);if(r.done)completed++;continue;}
+            if(bound){const actor=await serviceTaskActor(bound,executionClient(),pool);const r=await runTask(actor,j.kb_id,j.id,{automatic:true,operations:operationsModel(executionClient(),async()=>({task_grant_id:bound.grant.id})),runos:operationsRunos(executionClient(),async()=>({task_grant_id:bound.grant.id}))},pool);if(r.done)completed++;continue;}
             const d = delegation(j.actor_realm??'workforce', j.id, j.kb_id, j.delegation_cipher), base = await backgroundActor(j.actor_realm??'workforce', j.actor_subject, d.rpsid);
             const actor = { resolve: async () => { const s = await base.resolve(); if (s.space !== d.space || s.subject !== d.subject)
                     throw Error('core_delegation_changed'); return s; } };
@@ -28,7 +29,7 @@ export async function unifiedProductionPass() { if (busy || !process.env.DATABAS
                 await productionCommand(actor, { id: j.kb_id, action: 'sync', connectionId: j.connection_id, requestId: randomUUID(), note: 'Scheduled source synchronization' }, delegator(s, d.rpsid), pool);
                 continue;
             }
-            const r = await runTask(actor, j.kb_id, j.id, { automatic:true,...(s.kind==='platform'?{operations:employeeModel(actor,j.kb_id,j.id,{sub:s.subject,rpsid:d.rpsid},pool)}:{}),delegate: delegator(s, d.rpsid), secret: (id, cipher) => String(open(j.actor_realm, 'connection:' + id, cipher)) }, pool);
+            const r = await runTask(actor, j.kb_id, j.id, { automatic:true,...(s.kind==='platform'?{operations:employeeModel(actor,j.kb_id,j.id,{sub:s.subject,rpsid:d.rpsid},pool),runos:employeeRunos(actor,j.kb_id,j.id,{sub:s.subject,rpsid:d.rpsid},pool)}:{}),delegate: delegator(s, d.rpsid), secret: (id, cipher) => String(open(j.actor_realm, 'connection:' + id, cipher)) }, pool);
             if (r.done)
                 completed++;
         }

@@ -7,7 +7,7 @@ export interface ProductionTask {
     id: string;
     space_id: string;
     kb_id: string;
-    kind: 'parse' | 'scan' | 'process' | 'project' | 'visual' | 'ocr';
+    kind: 'parse' | 'scan' | 'process' | 'project' | 'visual' | 'ocr' | 'capability';
     source_id: string | null;
     source_revision_id: string | null;
     asset_id: string | null;
