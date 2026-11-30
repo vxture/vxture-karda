@@ -1194,4 +1194,6 @@ No new application release yet. Full evidence and ordered continuation:
 
 2026-11-30：T5.1–T5.6软件整体交付并上线v0.12.76/d6415affcc07e77994b78c364803cd2ad6f1af84。PR421/422合并；最终分支CI46340403866/scan46340403878及mainCI46340858273/scan46340858343全部通过，1259应用+7Java零失败/跳过。0058固定SHA迁移46341326194成功155/155表；正式部署46341516381成功。线上health/ready200确认版本与SHA，db/redis/storageConfig/Jena均ok；双域配置API匿名/伪造401，租户configuration307直接Accounts回跳，运营settings307独立门禁，RSC含重定向。首轮ready/运营页面连接超时已定点复核通过，完整证据temp/t5-live-first.json和t5-live-v76.json保留。真实员工/客户界面、实际390px/#409、正式Agent/上游协议/计量/连接器及飞书最终同步仍待验。
 
-- [230 N1运营生产执行与计量配额贯通](230-n1-operations-execution-metering-20261130.md)：用户批准N1.1–N1.6＋R1/R2整板块，实施完成、集中验收与发布待执行。
+- [230 N1运营生产执行与计量配额贯通](230-n1-operations-execution-metering-20261130.md)：N1.1–N1.6软件已上线v0.12.77；R1/R2工程完成，真实员工/390px/供应商账单待确认。
+
+- [231 N2 双端与运营资源闭环](231-n2-dual-workspace-business-closure-20261130.md) - approved, implementation in progress; Storage contract pending.

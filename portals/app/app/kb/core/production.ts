@@ -1,3 +1,4 @@
+import {capabilityInput} from './operations-runos';
 import {coreConfig,sourceAllowed,enabled} from '../configuration/runtime';
 import { validateOntology } from '../semantic/projection';
 /** Unified sources and persistent production commands. No realm-specific backend. */
@@ -70,7 +71,11 @@ export async function productionCommand(actor: Actor, c: Record<string, unknown>
     return scoped(actor, required, kb, async (db, s) => {
         const note = text(c.note, 2000);
         let result: Record<string, unknown> = { id: kb };
-        if (action === 'connectionSave') {
+        if(action==='capability'){
+ if(s.kind!=='platform'||s.collaboration||!permitted(s,'source',kb)||!permitted(s,'edit',kb))throw Error('core_forbidden');
+ const input=capabilityInput(c),key='capability:'+uuid(c.requestId);enabled(await coreConfig(db,s,kb));const prior=(await db.query('SELECT input FROM karda_kb.knowledge_production_task WHERE kb_id=$1 AND dedup_key=$2',[kb,key])).rows[0];if(prior&&fingerprint(capabilityInput(prior.input))!==fingerprint(input))throw Error('core_idempotency_conflict');result.taskId=await enqueue(db,s,kb,'capability',key,{}, {...input},delegate?id=>delegate(id,kb):undefined);
+ }
+ else if (action === 'connectionSave') {
             const cfg = connectorConfig(c.config), policy=await coreConfig(db,s,kb);if(cfg.intervalMinutes<policy.values['sync.minIntervalMinutes'])throw Error('config_sync_interval');const id = uuid(c.connectionId), rights = text(c.rights, 4000);
             const previous = (await db.query('SELECT revision,rights FROM karda_kb.knowledge_source_connection WHERE id=$1 AND kb_id=$2 FOR UPDATE', [id, kb])).rows[0];
             if ((previous?.revision ?? 0) !== integer(c.expectedRevision))

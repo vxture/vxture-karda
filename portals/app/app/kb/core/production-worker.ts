@@ -1,3 +1,4 @@
+import {capabilityInput,capabilityText,readContract,type OperationsRunos} from './operations-runos';
 import {coreConfig,enabled,sourceAllowed,fence} from '../configuration/runtime';
 import {qualityReport} from './quality';
 import {checkReleaseQualification} from './publication';
@@ -33,6 +34,7 @@ import { buildProjection, validateProjection, type ProjectedRevision } from './p
 export interface WorkerDeps {
     objects?: ObjectStore;
     operations?:OperationsModel;
+    runos?:OperationsRunos;
     render?:typeof renderOcrPages;
     normalize?: typeof normalizeSource;
     transport?: Transport;
@@ -63,7 +65,7 @@ export async function runTask(actor: Actor, kb: string, taskId: string, deps: Wo
             return null; if (!['queued', 'running'].includes(t.state) || t.state === 'running' && t.lease_until && t.lease_until > new Date())
             throw Error('core_task_busy'); const policy=await coreConfig(db,s,kb);enabled(policy);if(deps.automatic&&!policy.values['production.automaticEnabled'])throw Error('config_automatic_paused');if (t.attempt >= policy.values['production.maxAttempts'])
             throw Error('core_task_attempt_limit'); if (t.kind === 'project' ? !permitted(s, 'publish', kb) : !permitted(s, 'source', kb))
-            throw Error('core_forbidden'); if (['process', 'ocr', 'visual'].includes(t.kind) && !permitted(s, 'edit', kb))
+            throw Error('core_forbidden'); if (['process', 'ocr', 'visual', 'capability'].includes(t.kind) && !permitted(s, 'edit', kb))
             throw Error('core_forbidden'); const lease = randomUUID(); const updated = (await db.query<ProductionTask>("UPDATE karda_kb.knowledge_production_task SET state='running',lease_id=$2,lease_until=now()+interval '4 minutes',attempt=attempt+1,revision=revision+1,updated_at=now() WHERE id=$1 RETURNING *", [taskId, lease])).rows[0]; await event(db, s, kb, taskId, t.kind, 'running', 'Step claimed'); if (t.release_id)
             await db.query("UPDATE karda_kb.knowledge_release_projection SET state='building',error_code=NULL WHERE release_id=$1", [t.release_id]); return updated; }, pool);
         if (!claimed)
@@ -104,7 +106,24 @@ export async function runTask(actor: Actor, kb: string, taskId: string, deps: Wo
             if (parsed.text.length > 500000)
                 throw Error('core_text_budget');
         }
-        else if (t.kind === 'visual') {
+        else if(t.kind==='capability') {
+ if(inputs.s.kind!=='platform'||!deps.runos)throw Error('core_runos_execution_required');
+ await scoped(actor,action,kb,async(db,s)=>sourceAllowed(await coreConfig(db,s,kb),'text/plain',0),pool);
+ const input=capabilityInput(t.input),key='runos',prior=checkpoint[key] as any;
+ let value:unknown;
+ if(prior?.state==='done')value=prior.value;
+ else {
+  if(prior?.state==='calling')throw Error('core_external_outcome_unknown');
+  const callId=stableId(t.id+':runos:'+String((checkpoint.operationsRecovery as any)?.[key]??0));
+  const ticket=await deps.runos.prepare(t.id,callId);
+  // Resolve is read-only, does not invoke the provider, and is safe to repeat before dispatch.
+  readContract(await deps.runos.resolve(ticket,t.id,callId,input),input);
+  value=await external(key,()=>deps.runos!.invoke(ticket,t.id,callId,input),{callId,executionId:ticket.executionId,costSubjectId:ticket.costSubjectId,environment:ticket.environment,capability:input.capability,version:input.version,operation:input.operation,startedAt:new Date().toISOString()});
+ }
+ const body=capabilityText(value,input.textPath);
+ parsed={contentHash:sourceHash(body),mime:'text/plain',parserVersion:'runos-connector/v1',textHash:sourceHash(body),text:body,locators:parseFastPath(body).elements.map((e,i)=>({...e.range,ordinal:i}))};
+ }
+ else if (t.kind === 'visual') {
             if (!bytes || !inputs.asset)
                 throw Error('core_source_unavailable');
             visual = (await visualSource('inventory', inputs.asset.mime, bytes)).locators;
@@ -161,11 +180,12 @@ export async function runTask(actor: Actor, kb: string, taskId: string, deps: Wo
         }
         return await scoped(actor, action, kb, async (db, s) => {
             await guard(db, t);const policy=await coreConfig(db,s,kb);enabled(policy);fence((t.input.effectiveConfig as any)??policy,policy);if(inputs.asset)sourceAllowed(policy,inputs.asset.mime,Number(inputs.asset.byte_size));
-            if (t.kind === 'project' && !permitted(s, 'publish', kb) || t.kind !== 'project' && !permitted(s, 'source', kb) || ['process', 'ocr', 'visual'].includes(t.kind) && !permitted(s, 'edit', kb))
+            if (t.kind === 'project' && !permitted(s, 'publish', kb) || t.kind !== 'project' && !permitted(s, 'source', kb) || ['process', 'ocr', 'visual', 'capability'].includes(t.kind) && !permitted(s, 'edit', kb))
                 throw Error('core_forbidden');
             let result: Record<string, unknown> = {}, again = false;
             if (parsed) {
-                const source = inputs.source;
+                if(t.kind==='capability')sourceAllowed(policy,'text/plain',Buffer.byteLength(parsed.text));
+                const source = inputs.source??{content_id:stableId(t.id+':source'),title:t.input.title,uri:t.input.uri,rights:t.input.rights,version:0};
                 const saved = await putRevision(db, s, kb, source.content_id, { kind: 'source', title: source.title, body: parsed.text, uri: String(t.input.uri ?? source.uri), rights: String(t.input.rights ?? source.rights), validity: t.kind === 'ocr' ? source.validity : String(t.input.validity ?? 'unknown') }, source.version);
                 await db.query('INSERT INTO karda_kb.knowledge_source_snapshot(revision_id,space_id,kb_id,asset_id,parser_version,text_hash,locators) VALUES($1,$2,$3,$4,$5,$6,$7)', [saved.revisionId, s.space, kb, t.asset_id, parsed.parserVersion, parsed.textHash, JSON.stringify(parsed.locators)]);
                 if (s.workspace)
