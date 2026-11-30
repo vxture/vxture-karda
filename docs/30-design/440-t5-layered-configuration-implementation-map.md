@@ -1,6 +1,6 @@
 # T5 分层配置实现映射
 
-2026-11-30，227整体已批准。状态：实现/集中验收中，未上线。
+2026-11-30，227整体已批准。状态：软件已上线v0.12.76；真实UI/外部待验。
 
 ## 单一配置权威
 
@@ -38,3 +38,8 @@ configuration/contract注册20个有类型业务项。层为operations/product_d
 ## 验收与边界
 
 227 V01–V16对应contract.test/configuration-postgres.test，以及T4真实PG服务预算/图谱场景。T5 PG使用独立config_acceptance_UUID数据库，避免全局配置更改影响其他并行回归。真实员工/客户UI、390px/#409、正式Agent及外部费用不以夹具替代。仅Karda，未授生产角色/团队、未改平台、未删历史。
+
+
+## T5软件正式交付状态
+
+2026-11-30：T5.1–T5.6软件整体交付并上线v0.12.76/d6415affcc07e77994b78c364803cd2ad6f1af84。PR421/422合并；最终分支CI46340403866/scan46340403878及mainCI46340858273/scan46340858343全部通过，1259应用+7Java零失败/跳过。0058固定SHA迁移46341326194成功155/155表；正式部署46341516381成功。线上health/ready200确认版本与SHA，db/redis/storageConfig/Jena均ok；双域配置API匿名/伪造401，租户configuration307直接Accounts回跳，运营settings307独立门禁，RSC含重定向。首轮ready/运营页面连接超时已定点复核通过，完整证据temp/t5-live-first.json和t5-live-v76.json保留。真实员工/客户界面、实际390px/#409、正式Agent/上游协议/计量/连接器及飞书最终同步仍待验。
