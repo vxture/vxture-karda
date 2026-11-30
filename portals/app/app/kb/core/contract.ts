@@ -17,7 +17,7 @@ export function content(v:Record<string,unknown>):InputContent{if(!KINDS.include
  if(['document','fact','evidence'].includes(kind)){x.startOffset=integer(v.startOffset);x.endOffset=integer(v.endOffset);if(x.endOffset<=x.startOffset||!x.body.trim())throw Error('core_invalid_locator');}
  if(kind==='relation'){x.subjectId=uuid(v.subjectId);x.objectId=uuid(v.objectId);x.predicate=text(v.predicate,128);}
  return x;}
-export interface AuthoritySnapshot {configManage?:boolean;exportAllowed?:boolean;homeSpace?:string;homeAuthority?:string;collaboration?:{kb:string;mode:string;contentIds:string[];teamId?:string;stamp:string};realm:'workforce'|'customer';subject:string;space:string;kind:'platform'|'tenant';tenant:string|null;workspace:string|null;stamp:string;actions:Record<Action,string[]>}
+export interface AuthoritySnapshot {productOwner?:boolean;configManage?:boolean;exportAllowed?:boolean;homeSpace?:string;homeAuthority?:string;collaboration?:{kb:string;mode:string;contentIds:string[];teamId?:string;stamp:string};realm:'workforce'|'customer';subject:string;space:string;kind:'platform'|'tenant';tenant:string|null;workspace:string|null;stamp:string;actions:Record<Action,string[]>}
 export interface Actor {resolve():Promise<AuthoritySnapshot>}
 export function permitted(s:AuthoritySnapshot,a:Action,kb?:string){return (s.actions[a]??[]).includes('*')||!!kb&&(s.actions[a]??[]).includes(kb);}
 export function actorKey(s:AuthoritySnapshot){return s.realm+':'+s.subject;}

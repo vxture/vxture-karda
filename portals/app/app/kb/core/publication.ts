@@ -1,3 +1,4 @@
+import {reviewDecision} from './review-policy';
 import { previousCommand, saveCommand } from './command-receipt';
 /** Public disclosure is a reviewed, bounded payload, not a library flag. */
 import { randomUUID } from 'node:crypto';
@@ -141,7 +142,7 @@ export async function publicationCommand(actor: Actor, c: Record<string, unknown
                 if (d.manifest_hash !== fingerprint(m) || !preview.ready || fingerprint(d.rights) !== fingerprint(preview.rights) || fingerprint(d.payload) !== fingerprint(preview.payload))
                     throw Error('core_disclosure_stale');
                 if (action === 'disclosureApprove')
-                    independent(actorKey(s), [d.submitted_by, ...m.members.flatMap((x: any) => x.authors ?? [x.author])]);
+                    Object.assign(result,reviewDecision(s,[d.submitted_by,...m.members.flatMap((x:any)=>x.authors??[x.author])],c.ownerConfirm));
                 else if (action !== 'disclosureReject')
                     throw Error('core_invalid_action');
                 await db.query('UPDATE karda_kb.knowledge_disclosure SET state=$2,reviewed_by=$3 WHERE id=$1', [id, action === 'disclosureApprove' ? 'approved' : 'rejected', actorKey(s)]);
