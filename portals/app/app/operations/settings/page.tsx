@@ -1,4 +1,4 @@
 import ManagementFrame from '../management-frame';
-import ManagementCenter from '../management-center';
+import ConfigurationPanel from '../../kb/configuration/panel';
 export const dynamic='force-dynamic';
-export default function Page(){return <ManagementFrame active='/operations/settings'><ManagementCenter section='settings'/></ManagementFrame>;}
+export default function Page(){return <ManagementFrame active='/operations/settings'><ConfigurationPanel endpoint='/api/operations/configuration'/></ManagementFrame>;}

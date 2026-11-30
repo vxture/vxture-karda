@@ -1,3 +1,5 @@
+import {coreConfig,enabled,sourceAllowed,fence} from '../configuration/runtime';
+import {qualityReport} from './quality';
 import {checkReleaseQualification} from './publication';
 import { QuotaError, UnavailableError } from '../processing/orchestrator';
 import { getExtractionClient } from '../atlas/extract';
@@ -28,6 +30,7 @@ export interface WorkerDeps {
     jena?: typeof validateProjection;
     secret?: (connection: string, cipher: string) => string;
     delegate?: (task: string, kb: string) => string;
+    automatic?:boolean;
 }
 async function guard(db: import('pg').PoolClient, t: ProductionTask) { const now = (await db.query<ProductionTask>('SELECT * FROM karda_kb.knowledge_production_task WHERE id=$1 AND kb_id=$2 FOR UPDATE', [t.id, t.kb_id])).rows[0]; if (!now || now.lease_id !== t.lease_id || now.state !== 'running' || !now.lease_until || now.lease_until <= new Date())
     throw Error('core_task_changed'); if (t.source_id && t.source_revision_id) {
@@ -49,7 +52,7 @@ export async function runTask(actor: Actor, kb: string, taskId: string, deps: Wo
         const claimed = await scoped(actor, action, kb, async (db, s) => { const t = (await db.query<ProductionTask>('SELECT * FROM karda_kb.knowledge_production_task WHERE id=$1 AND kb_id=$2 FOR UPDATE', [taskId, kb])).rows[0]; if (!t)
             throw Error('core_not_found'); if (t.state === 'done')
             return null; if (!['queued', 'running'].includes(t.state) || t.state === 'running' && t.lease_until && t.lease_until > new Date())
-            throw Error('core_task_busy'); if (t.attempt >= 5)
+            throw Error('core_task_busy'); const policy=await coreConfig(db,s,kb);enabled(policy);if(deps.automatic&&!policy.values['production.automaticEnabled'])throw Error('config_automatic_paused');if (t.attempt >= policy.values['production.maxAttempts'])
             throw Error('core_task_attempt_limit'); if (t.kind === 'project' ? !permitted(s, 'publish', kb) : !permitted(s, 'source', kb))
             throw Error('core_forbidden'); if (['process', 'ocr', 'visual'].includes(t.kind) && !permitted(s, 'edit', kb))
             throw Error('core_forbidden'); const lease = randomUUID(); const updated = (await db.query<ProductionTask>("UPDATE karda_kb.knowledge_production_task SET state='running',lease_id=$2,lease_until=now()+interval '4 minutes',attempt=attempt+1,revision=revision+1,updated_at=now() WHERE id=$1 RETURNING *", [taskId, lease])).rows[0]; await event(db, s, kb, taskId, t.kind, 'running', 'Step claimed'); if (t.release_id)
@@ -58,7 +61,7 @@ export async function runTask(actor: Actor, kb: string, taskId: string, deps: Wo
             return { done: true, duplicate: true };
         task = claimed;
         const t = claimed;
-        const inputs = await scoped(actor, action, kb, async (db, s) => { await guard(db, t); return { s, source: t.source_id ? await currentSource(db, kb, t.source_id) : null, asset: t.asset_id ? (await db.query('SELECT * FROM karda_kb.knowledge_source_asset WHERE id=$1', [t.asset_id])).rows[0] : null, connection: t.connection_id ? (await db.query('SELECT * FROM karda_kb.knowledge_source_connection WHERE id=$1', [t.connection_id])).rows[0] : null, snapshot: t.source_revision_id ? (await db.query('SELECT * FROM karda_kb.knowledge_source_snapshot WHERE revision_id=$1', [t.source_revision_id])).rows[0] : null, projection: t.release_id ? (await db.query('SELECT p.*,r.manifest,r.audience,r.disclosure_id,r.manifest_hash FROM karda_kb.knowledge_release_projection p JOIN karda_kb.knowledge_release r ON r.id=p.release_id WHERE p.release_id=$1', [t.release_id])).rows[0] : null, rows: t.release_id ? (await db.query<ProjectedRevision>('SELECT r.* FROM karda_kb.knowledge_release_member m JOIN karda_kb.knowledge_revision r ON r.id=m.revision_id AND r.kb_id=m.kb_id WHERE m.release_id=$1 ORDER BY r.content_id', [t.release_id])).rows : [] }; }, pool);
+        const inputs = await scoped(actor, action, kb, async (db, s) => { await guard(db, t);const policy=await coreConfig(db,s,kb);enabled(policy);if(deps.automatic&&!policy.values['production.automaticEnabled'])throw Error('config_automatic_paused');fence((t.input.effectiveConfig as any)??policy,policy);return { s, source: t.source_id ? await currentSource(db, kb, t.source_id) : null, asset: t.asset_id ? (await db.query('SELECT * FROM karda_kb.knowledge_source_asset WHERE id=$1', [t.asset_id])).rows[0] : null, connection: t.connection_id ? (await db.query('SELECT * FROM karda_kb.knowledge_source_connection WHERE id=$1', [t.connection_id])).rows[0] : null, snapshot: t.source_revision_id ? (await db.query('SELECT * FROM karda_kb.knowledge_source_snapshot WHERE revision_id=$1', [t.source_revision_id])).rows[0] : null, projection: t.release_id ? (await db.query('SELECT p.*,r.manifest,r.audience,r.disclosure_id,r.manifest_hash FROM karda_kb.knowledge_release_projection p JOIN karda_kb.knowledge_release r ON r.id=p.release_id WHERE p.release_id=$1', [t.release_id])).rows[0] : null, rows: t.release_id ? (await db.query<ProjectedRevision>('SELECT r.* FROM karda_kb.knowledge_release_member m JOIN karda_kb.knowledge_revision r ON r.id=m.revision_id AND r.kb_id=m.kb_id WHERE m.release_id=$1 ORDER BY r.content_id', [t.release_id])).rows : [] }; }, pool);
         let parsed: SourceSnapshot | undefined, visual: unknown, scan: Scan | undefined, project: ReturnType<typeof buildProjection> | undefined, vector: unknown, extracted: PreparedAssertion[] | undefined, extractRejected: unknown;
         const checkpoint = { ...t.checkpoint };
         const external = async <T>(key: string, call: () => Promise<T>): Promise<T> => { const saved = checkpoint[key] as {
@@ -67,8 +70,8 @@ export async function runTask(actor: Actor, kb: string, taskId: string, deps: Wo
         } | undefined; if (saved?.state === 'done')
             return saved.value as T; if (saved?.state === 'calling')
             throw Error('core_external_outcome_unknown'); const store = async (value: unknown) => scoped(actor, action, kb, async (db, current) => { if (fingerprint(current) !== fingerprint(inputs.s))
-            throw Error('core_authority_changed'); await guard(db, t); checkpoint[key] = value; await db.query('UPDATE karda_kb.knowledge_production_task SET checkpoint=$2 WHERE id=$1', [t.id, JSON.stringify(checkpoint)]); }, pool); await store({ state: 'calling' }); const value = await call(); await store({ state: 'done', value }); return value; };
-        const objects = deps.objects ?? getRawObjectStore();
+            throw Error('core_authority_changed'); await guard(db, t);const policy=await coreConfig(db,current,kb);enabled(policy);fence((t.input.effectiveConfig as any)??policy,policy);checkpoint[key] = value; await db.query('UPDATE karda_kb.knowledge_production_task SET checkpoint=$2 WHERE id=$1', [t.id, JSON.stringify(checkpoint)]); }, pool); await store({ state: 'calling' }); const value = await call(); await store({ state: 'done', value }); return value; };
+        await scoped(actor,action,kb,async(db,s)=>{const policy=await coreConfig(db,s,kb);enabled(policy);if(inputs.asset)sourceAllowed((t.input.effectiveConfig as any)??policy,inputs.asset.mime,Number(inputs.asset.byte_size));},pool);const objects = deps.objects ?? getRawObjectStore();
         let bytes: Buffer | null = null;
         if (inputs.asset) {
             bytes = await objects.get(inputs.asset.object_key);
@@ -151,7 +154,7 @@ export async function runTask(actor: Actor, kb: string, taskId: string, deps: Wo
             }
         }
         return await scoped(actor, action, kb, async (db, s) => {
-            await guard(db, t);
+            await guard(db, t);const policy=await coreConfig(db,s,kb);enabled(policy);fence((t.input.effectiveConfig as any)??policy,policy);if(inputs.asset)sourceAllowed(policy,inputs.asset.mime,Number(inputs.asset.byte_size));
             if (t.kind === 'project' && !permitted(s, 'publish', kb) || t.kind !== 'project' && !permitted(s, 'source', kb) || ['process', 'ocr', 'visual'].includes(t.kind) && !permitted(s, 'edit', kb))
                 throw Error('core_forbidden');
             let result: Record<string, unknown> = {}, again = false;
@@ -220,12 +223,12 @@ export async function runTask(actor: Actor, kb: string, taskId: string, deps: Wo
                         else
                             heads.push(h);
                     }
-                    await db.query("UPDATE karda_kb.knowledge_source_connection SET heads=$2,cursor=$3,last_result=$4,next_due=now()+($5::int*interval '1 minute') WHERE id=$1", [conn.id, JSON.stringify(heads), scan.nextCursor, JSON.stringify({ records: scan.records.length, complete: scan.complete }), conn.config.intervalMinutes]);
+                    await db.query("UPDATE karda_kb.knowledge_source_connection SET heads=$2,cursor=$3,last_result=$4,next_due=now()+($5::int*interval '1 minute') WHERE id=$1", [conn.id, JSON.stringify(heads), scan.nextCursor, JSON.stringify({ records: scan.records.length, complete: scan.complete }), Math.max(conn.config.intervalMinutes,policy.values['sync.minIntervalMinutes'])]);
                     result = { records: scan.records.length, cursor: scan.nextCursor };
                 }
             }
             else if (project) {
-                const p = inputs.projection;await checkReleaseQualification(db,kb,p);
+                const p = inputs.projection;if(policy.values['publication.blockWarnings']&&qualityReport(inputs.rows as any,p.required.schema).counts.warnings)throw Error('config_quality_warnings');await checkReleaseQualification(db,kb,p);
                 const head = (await db.query('SELECT version FROM karda_kb.knowledge_release_head WHERE kb_id=$1 FOR UPDATE', [kb])).rows[0];
                 if ((head?.version ?? 0) !== p.expected_head_version)
                     throw Error('core_publish_head_changed');
@@ -249,7 +252,7 @@ export async function runTask(actor: Actor, kb: string, taskId: string, deps: Wo
             throw e;
         if (task) {
             const t = task;
-            await scoped(actor, action, kb, async (db, s) => { const blocked = /outcome_unknown|required|unavailable|forbidden|changed|stale|revoked|quota|attempt_limit/.test(code); const transitioned = await db.query("UPDATE karda_kb.knowledge_production_task SET state=$3,error_code=$4,lease_id=NULL,lease_until=NULL,revision=revision+1,next_attempt=now()+interval '30 seconds',updated_at=now() WHERE id=$1 AND lease_id=$2", [t.id, t.lease_id, blocked ? 'paused' : /timeout|automatic_http_5|automatic_dns_unavailable/.test(code) && t.attempt < 3 ? 'queued' : 'failed', code]); if (!transitioned.rowCount)
+            await scoped(actor, action, kb, async (db, s) => { const blocked = /config_|outcome_unknown|required|unavailable|forbidden|changed|stale|revoked|quota|attempt_limit/.test(code); const transitioned = await db.query("UPDATE karda_kb.knowledge_production_task SET state=$3,error_code=$4,lease_id=NULL,lease_until=NULL,revision=revision+1,next_attempt=now()+interval '30 seconds',updated_at=now() WHERE id=$1 AND lease_id=$2", [t.id, t.lease_id, blocked ? 'paused' : /timeout|automatic_http_5|automatic_dns_unavailable/.test(code) && t.attempt < Math.min(3,Number((t.input.effectiveConfig as any)?.values?.['production.maxAttempts']??5)) ? 'queued' : 'failed', code]); if (!transitioned.rowCount)
                 return; if (t.release_id)
                 await db.query("UPDATE karda_kb.knowledge_release_projection SET state='failed',error_code=$2 WHERE release_id=$1 AND state<>'ready'", [t.release_id, code]); await event(db, s, kb, t.id, t.kind, blocked ? 'paused' : 'failed', code); }, pool).catch(() => { });
         }

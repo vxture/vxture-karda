@@ -1,3 +1,4 @@
+import {configurationCommand,type ConfigActor} from '../configuration/service';
 import { uploadSource } from '../core/production';
 import { InMemoryObjectStore } from '../storage/objectstore';
 import test from 'node:test';
@@ -142,10 +143,7 @@ test('T4 real PG: default-open public releases, policy denial, manifest consiste
         assert.equal(((await executeSupply(cb, { requestId: randomUUID(), action: 'graph', bundleId: bundle }, pool)).body as any).mappings.length, 1);
         await management(owner, ops, 'mappingRevoke', { id: mapping });
         assert.equal(((await executeSupply(cb, { requestId: randomUUID(), action: 'graph', bundleId: bundle }, pool)).body as any).mappings.length, 0);
-        await consumerCommand(ca, { action: 'preferenceSave', expectedRevision: 0, config: { kbIds: [p1.id], topK: 3, contextBytes: 65536 } }, pool);
-        assert.equal((await invoke(ca, [ref(p2)])).status, 403);
-        assert.equal((await invoke(cb, [ref(p2)])).status, 200);
-        await assert.rejects(consumerCommand(ca, { action: 'preferenceSave', expectedRevision: 0, config: { kbIds: [], topK: 3, contextBytes: 65536 } }, pool), /conflict/);
+        const key=consumerKey(await ca.resolve());const cfgActor:ConfigActor={resolve:async()=>({subject:'customer:a',stamp:'one',productRead:false,productWrite:false,scopes:{personal:[key]},writes:{personal:[key]}})};const pref={level:'personal',scope:key,expectedRevision:0,requestId:randomUUID(),note:'Explicit personal selection',values:{'supply.kbIds':[p1.id],'supply.topK':3,'supply.contextBytes':65536,'graph.maxNodes':1,'graph.layout':'circular'}};const pp:any=await configurationCommand(cfgActor,{action:'preview',...pref},pool);await configurationCommand(cfgActor,{action:'apply',...pref,previewHash:pp.previewHash},pool);await assert.rejects(configurationCommand(cfgActor,{action:'preview',...pref,requestId:randomUUID()},pool),/conflict/);await assert.rejects(consumerCommand(ca,{action:'preferenceSave'},pool),/configuration_changed/);const configuredGraph:any=await invoke(ca,[ref(p1)],'graph');assert.equal(configuredGraph.status,200);assert.equal(configuredGraph.body.graph.layout,'circular');assert.ok(configuredGraph.body.graph.nodes.length<=1);assert.ok(configuredGraph.body.items.length<=3);
         const requestId = randomUUID();
         assert.equal((await invoke(cb, [ref(p1)], 'search', { requestId })).status, 200);
         assert.equal((await invoke(cb, [ref(p2)], 'search', { requestId })).status, 409);
@@ -159,7 +157,7 @@ test('T4 real PG: default-open public releases, policy denial, manifest consiste
         await pool.end();
         await admin.query('DELETE FROM karda_kb.supply_feedback WHERE consumer_key=ANY($1::varchar[])', [keys]);
         await admin.query('DELETE FROM karda_kb.supply_execution WHERE consumer_key=ANY($1::varchar[])', [keys]);
-        await admin.query('DELETE FROM karda_kb.supply_preference WHERE consumer_key=ANY($1::varchar[])', [keys]);
+        await admin.query('DELETE FROM karda_kb.config_version WHERE scope_key=ANY($1::varchar[])',[keys]);await admin.query('DELETE FROM karda_kb.config_profile WHERE scope_key=ANY($1::varchar[])',[keys]);await admin.query('DELETE FROM karda_kb.supply_preference WHERE consumer_key=ANY($1::varchar[])', [keys]);
         await admin.query('DELETE FROM karda_kb.supply_feedback WHERE execution_id IN (SELECT id FROM karda_kb.supply_execution WHERE manifest::text LIKE ANY($1::text[]))', [kbIds.map(id => '%' + id + '%')]);
         await admin.query('DELETE FROM karda_kb.supply_execution WHERE manifest::text LIKE ANY($1::text[])', [kbIds.map(id => '%' + id + '%')]);
         await admin.query('DELETE FROM karda_kb.supply_entity_mapping WHERE bundle_id=ANY($1::uuid[])', [bundles]);

@@ -522,3 +522,11 @@ GRANT UPDATE(config,revision,updated_at) ON karda_kb.supply_preference TO karda_
 GRANT UPDATE(state,reviewed_by) ON karda_kb.supply_entity_mapping TO karda_svc;
 GRANT UPDATE(approved_by,approved_at) ON karda_kb.supply_bundle_version TO karda_svc;
 -- END KNOWLEDGE SUPPLY LOCKS
+
+-- BEGIN LAYERED CONFIGURATION LOCKS
+REVOKE ALL ON FUNCTION karda_kb.config_impact() FROM PUBLIC;GRANT EXECUTE ON FUNCTION karda_kb.config_impact() TO karda_svc;
+GRANT SELECT,INSERT ON karda_kb.config_profile,karda_kb.config_version TO karda_svc;
+REVOKE UPDATE,DELETE ON karda_kb.config_profile,karda_kb.config_version FROM karda_svc;
+GRANT UPDATE(revision,"values",updated_by,updated_at) ON karda_kb.config_profile TO karda_svc;
+REVOKE INSERT,UPDATE,DELETE ON karda_kb.ops_product_settings,karda_kb.ops_product_settings_version,karda_kb.supply_preference FROM karda_svc;
+-- END LAYERED CONFIGURATION LOCKS

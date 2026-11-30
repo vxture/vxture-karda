@@ -7,21 +7,10 @@ import { independent } from '../core/provenance';
 import { bundleConfig, ACTIONS, consumerKey, type ConsumerActor, type Invocation } from './contract';
 import { consumerTx } from './repository';
 import { resolveExecution } from './resolve';
-async function rawBrowse(actor: ConsumerActor, pool?: Pool) { return consumerTx(actor, async (db) => ({ bundles: (await db.query("SELECT b.*,v.config,v.config_hash FROM karda_kb.supply_bundle b LEFT JOIN karda_kb.supply_bundle_version v ON v.id=b.active_version ORDER BY b.created_at DESC LIMIT 200")).rows, versions: (await db.query('SELECT id,bundle_id,version,config,config_hash FROM karda_kb.supply_bundle_version ORDER BY created_at DESC LIMIT 300')).rows, preferences: (await db.query('SELECT revision,config FROM karda_kb.supply_preference')).rows[0] ?? { revision: 0, config: {} }, calls: (await db.query('SELECT id,request_id,action,manifest_hash,manifest,status,result_count,output_bytes,reason_code,created_at FROM karda_kb.supply_execution ORDER BY created_at DESC LIMIT 100')).rows, mappings: (await db.query('SELECT * FROM karda_kb.supply_entity_mapping ORDER BY created_at DESC LIMIT 100')).rows }), pool); }
+async function rawBrowse(actor: ConsumerActor, pool?: Pool) { return consumerTx(actor, async (db) => ({ bundles: (await db.query("SELECT b.*,v.config,v.config_hash FROM karda_kb.supply_bundle b LEFT JOIN karda_kb.supply_bundle_version v ON v.id=b.active_version ORDER BY b.created_at DESC LIMIT 200")).rows, versions: (await db.query('SELECT id,bundle_id,version,config,config_hash FROM karda_kb.supply_bundle_version ORDER BY created_at DESC LIMIT 300')).rows, preferences:{revision:0,config:{},next:'/configuration'}, calls: (await db.query('SELECT id,request_id,action,manifest_hash,manifest,status,result_count,output_bytes,reason_code,created_at FROM karda_kb.supply_execution ORDER BY created_at DESC LIMIT 100')).rows, mappings: (await db.query('SELECT * FROM karda_kb.supply_entity_mapping ORDER BY created_at DESC LIMIT 100')).rows }), pool); }
 export async function consumerCommand(actor: ConsumerActor, c: any, pool?: Pool) {
     return consumerTx(actor, async (db, s) => {
-        if (c.action === 'preferenceSave') {
-            await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,57))', ['supply:preferences:' + consumerKey(s)]);
-            const revision = (await db.query('SELECT revision FROM karda_kb.supply_preference FOR UPDATE')).rows[0]?.revision ?? 0;
-            if (revision !== integer(c.expectedRevision))
-                throw Error('supply_conflict');
-            const cfg = c.config;
-            if (!cfg || !Array.isArray(cfg.kbIds) || cfg.kbIds.length > 20 || !Number.isSafeInteger(cfg.topK) || cfg.topK < 1 || cfg.topK > 100 || !Number.isSafeInteger(cfg.contextBytes) || cfg.contextBytes < 4096 || cfg.contextBytes > 262144)
-                throw Error('supply_invalid_preference');
-            const value = { kbIds: [...new Set(cfg.kbIds.map(uuid))], topK: cfg.topK, contextBytes: cfg.contextBytes, defaultService: cfg.defaultService ? uuid(cfg.defaultService) : null };
-            await db.query('INSERT INTO karda_kb.supply_preference(consumer_key,config) VALUES($1,$2) ON CONFLICT(consumer_key) DO UPDATE SET revision=supply_preference.revision+1,config=EXCLUDED.config,updated_at=now()', [consumerKey(s), JSON.stringify(value)]);
-            return { saved: true };
-        }
+        if (c.action === 'preferenceSave')throw Error('supply_configuration_changed');
         if (c.action === 'feedback') {
             const call = (await db.query('SELECT id FROM karda_kb.supply_execution WHERE id=$1', [uuid(c.executionId)])).rows[0];
             if (!call || !['useful', 'incorrect', 'missing'].includes(c.rating))

@@ -1,3 +1,4 @@
+import {coreConfig,sourceAllowed,enabled} from '../configuration/runtime';
 import { validateOntology } from '../semantic/projection';
 /** Unified sources and persistent production commands. No realm-specific backend. */
 import { randomUUID } from 'node:crypto';
@@ -42,7 +43,7 @@ export async function uploadSource(actor: Actor, kb: string, input: {
     const store = objects ?? getRawObjectStore();
     // Reserve durable metadata before external PUT; uncertain writes remain counted.
     const reserved = await scoped(actor, 'source', kb, async (db, current) => {
-        const exists = (await db.query('SELECT id,binary_hash FROM karda_kb.knowledge_source_asset WHERE id=$1 AND kb_id=$2', [asset, kb])).rows[0];
+        sourceAllowed(await coreConfig(db,current,kb),input.mime,input.bytes.length);const exists = (await db.query('SELECT id,binary_hash FROM karda_kb.knowledge_source_asset WHERE id=$1 AND kb_id=$2', [asset, kb])).rows[0];
         if (exists) {
             if (exists.binary_hash !== hash)
                 throw Error('core_idempotency_conflict');
@@ -63,7 +64,7 @@ export async function uploadSource(actor: Actor, kb: string, input: {
     const stored = await store.put(reserved.space, kb + '_' + asset, input.bytes);
     if (stored.contentHash !== hash || stored.sizeBytes !== input.bytes.length)
         throw Error('core_object_mismatch');
-    return scoped(actor, 'source', kb, async (db, current) => { const row = await currentSource(db, kb, source); const task = await enqueue(db, current, kb, 'parse', 'parse:' + asset, { sourceId: source, revisionId: row.id, assetId: asset }, { title: input.title, rights: input.rights, validity: input.validity, uri: input.uri }, delegate ? id => delegate(id, kb) : undefined); await audit(db, current, kb, 'source_upload', 'Retain source and enqueue parser', { asset, task, hash }); return { id: kb, sourceId: source, assetId: asset, taskId: task, reused: reserved.already }; }, pool);
+    return scoped(actor, 'source', kb, async (db, current) => { sourceAllowed(await coreConfig(db,current,kb),input.mime,input.bytes.length);const row = await currentSource(db, kb, source); const task = await enqueue(db, current, kb, 'parse', 'parse:' + asset, { sourceId: source, revisionId: row.id, assetId: asset }, { title: input.title, rights: input.rights, validity: input.validity, uri: input.uri }, delegate ? id => delegate(id, kb) : undefined); await audit(db, current, kb, 'source_upload', 'Retain source and enqueue parser', { asset, task, hash }); return { id: kb, sourceId: source, assetId: asset, taskId: task, reused: reserved.already }; }, pool);
 }
 export async function productionCommand(actor: Actor, c: Record<string, unknown>, delegate?: Delegator, pool?: Pool, sealSecret?: (id: string, secret: string) => string) {
     const kb = uuid(c.id), action = text(c.action, 32), taskKind = action === 'taskControl' ? await scoped(actor, 'read', kb, async (db) => (await db.query('SELECT kind FROM karda_kb.knowledge_production_task WHERE id=$1 AND kb_id=$2', [uuid(c.taskId), kb])).rows[0]?.kind, pool) : null, required = taskKind === 'project' ? 'publish' : ['connectionSave', 'connectionState', 'sync'].includes(action) ? 'source' : ['candidate', 'resolveConflict'].includes(action) ? 'edit' : 'production';
@@ -71,7 +72,7 @@ export async function productionCommand(actor: Actor, c: Record<string, unknown>
         const note = text(c.note, 2000);
         let result: Record<string, unknown> = { id: kb };
         if (action === 'connectionSave') {
-            const cfg = connectorConfig(c.config), id = uuid(c.connectionId), rights = text(c.rights, 4000);
+            const cfg = connectorConfig(c.config), policy=await coreConfig(db,s,kb);if(cfg.intervalMinutes<policy.values['sync.minIntervalMinutes'])throw Error('config_sync_interval');const id = uuid(c.connectionId), rights = text(c.rights, 4000);
             const previous = (await db.query('SELECT revision,rights FROM karda_kb.knowledge_source_connection WHERE id=$1 AND kb_id=$2 FOR UPDATE', [id, kb])).rows[0];
             if ((previous?.revision ?? 0) !== integer(c.expectedRevision))
                 throw Error('core_conflict');
@@ -99,7 +100,7 @@ export async function productionCommand(actor: Actor, c: Record<string, unknown>
             const connection = (await db.query('SELECT * FROM karda_kb.knowledge_source_connection WHERE id=$1 AND kb_id=$2', [uuid(c.connectionId), kb])).rows[0];
             if (!connection || connection.state !== 'active')
                 throw Error('core_connection_inactive');
-            await db.query("UPDATE karda_kb.knowledge_source_connection SET next_due=now()+interval '1 minute' WHERE id=$1", [connection.id]);
+            const policy=await coreConfig(db,s,kb);enabled(policy);if(connection.last_result&&connection.next_due&&connection.next_due>new Date())throw Error('config_sync_not_due');await db.query("UPDATE karda_kb.knowledge_source_connection SET next_due=now()+($2::int*interval '1 minute') WHERE id=$1", [connection.id,Math.max(connection.config.intervalMinutes,policy.values['sync.minIntervalMinutes'])]);
             if ((await db.query("SELECT id FROM karda_kb.knowledge_production_task WHERE connection_id=$1 AND state IN ('queued','running')", [connection.id])).rowCount)
                 throw Error('core_task_busy');
             const key = 'scan:' + connection.id + ':' + uuid(c.requestId);

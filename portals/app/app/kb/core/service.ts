@@ -1,3 +1,4 @@
+import {readEffective} from '../configuration/runtime';
 import { recordProvenance, independent } from './provenance';
 import { publicationPreview, checkDisclosure, checkReleaseQualification } from './publication';
 import { qualityReport } from './quality';
@@ -47,7 +48,7 @@ export async function manifest(db: PoolClient, id: string) {
     if (!rows.length)
         throw Error('core_empty');
     const quality = qualityReport(rows as import('./quality').QualityRow[], k.processing_params?.coreSchema);
-    if (!quality.canSubmit)
+    const cfg=await readEffective(db,{tenant:k.workspace_id?k.space_id+':'+k.workspace_id:undefined,library:id});if(cfg.values['publication.blockWarnings']&&quality.counts.warnings)throw Error('config_quality_warnings');if (!quality.canSubmit)
         throw Error('core_quality_failed');
     const byRevision = new Map(rows.map(r => [r.id, r])), byContent = new Map(rows.map(r => [r.content_id, r]));
     for (const r of rows) {
