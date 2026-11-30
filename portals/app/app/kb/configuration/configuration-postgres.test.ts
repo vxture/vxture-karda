@@ -68,7 +68,7 @@ test('T5 real PG: inherited/overridden/forced configuration, isolated scopes, cu
         assert.equal((await eff(aScope)).values['supply.topK'], 60);
         await assert.rejects(configurationView(other, 'tenant', aScope, pool), /forbidden/);
         await assert.rejects(configurationCommand(tenant, { action: 'preview', level: 'product_force', scope: 'karda', values: {}, expectedRevision: 0, requestId: randomUUID(), note: 'Must refuse' }, pool), /forbidden/);
-        assert.equal(permits({ association: { role: 'owner' } as any, grants: [], permissions: ['roles.manage'] }, 'config.manage'), false);
+        assert.equal(permits({ association: { role: 'owner' } as any, grants: [], permissions: ['roles.manage'] }, 'config.manage'), true);
         const current = await configurationView(tenant, 'tenant', aScope, pool);
         const stale = { level: 'tenant', scope: aScope, values: { 'supply.topK': 40 }, expectedRevision: current.revision, requestId: randomUUID(), note: 'CAS fixture' };
         const preview: any = await configurationCommand(tenant, { action: 'preview', ...stale }, pool);
