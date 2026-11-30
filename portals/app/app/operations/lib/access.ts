@@ -19,7 +19,7 @@ export async function operator(){return(await operatorContext()).sub;}
 export function withOperatorAuthority<T>(actor:{sub:string;rpsid:string},work:()=>Promise<T>){return withPlatformAuthority(runtimeAuthority(actor),work);}
 export interface Grant {id:string;role_id:string;code:string;permissions:OpsPermission[];scope:{type:'product'}|{type:'libraries';ids:string[]};revision:number}
 export interface Access {association:ProductAssociation;grants:Grant[];permissions:OpsPermission[]}
-export function permits(access:Access,permission:OpsPermission,libraryId?:string){if(access.association.role==='owner')return true;if(permission==='operations.enter')return true;if(permission==='members.manage'||permission==='roles.manage')return access.association.role==='owner';return access.grants.some(g=>g.permissions.includes(permission)&&(g.scope.type==='product'||!!libraryId&&g.scope.ids.includes(libraryId)));}
+export function permits(access:Access,permission:OpsPermission,libraryId?:string){if(access.association.role==='owner')return true;if(permission==='operations.enter')return true;if(permission==='members.manage'||permission==='roles.manage')return false;return access.grants.some(g=>g.permissions.includes(permission)&&(g.scope.type==='product'||!!libraryId&&g.scope.ids.includes(libraryId)));}
 export function requirePermission(access:Access,permission:OpsPermission,libraryId?:string){if(!permits(access,permission,libraryId))throw Error('operations_forbidden');}
 /** Mirrors observed facts for management display, never treats that mirror as authority. */
 export async function readAccess(db:PoolClient,sub:string,association:ProductAssociation):Promise<Access>{
