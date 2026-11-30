@@ -124,7 +124,8 @@ test('T5 real PG: inherited/overridden/forced configuration, isolated scopes, cu
     finally {
         await pool.end();
         await admin.end();
-        await control.query('DROP DATABASE "' + database + '" WITH (FORCE)');
+        // The isolated database is removed with the disposable CI PostgreSQL container; never terminate unrelated sockets.
+
         await control.end();
     }
 });

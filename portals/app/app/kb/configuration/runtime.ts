@@ -9,7 +9,7 @@ export async function readEffective(db: PoolClient, keys: {
     tenant?: string;
     library?: string;
     personal?: string;
-}, operations = false) { await db.query('SELECT pg_advisory_xact_lock_shared(1903240,58)'); const old = (await db.query("SELECT current_setting('karda.config_scope',true) AS value")).rows[0]?.value; try {
+}, operations = false) { if(!operations)await db.query('SELECT pg_advisory_xact_lock_shared(1903240,58)'); const old = (await db.query("SELECT current_setting('karda.config_scope',true) AS value")).rows[0]?.value; try {
     await context(db, { verified: true, product_read: operations, scopes: { tenant: keys.tenant ? [keys.tenant] : [], library: keys.library ? [keys.library] : [], personal: keys.personal ? [keys.personal] : [] } });
     const layers = (await db.query<Layer>('SELECT level,scope_key,revision,"values" FROM karda_kb.config_profile ORDER BY level,scope_key')).rows;
     return effective(layers);
