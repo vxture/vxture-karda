@@ -90,7 +90,7 @@ test('T5 real PG: inherited/overridden/forced configuration, isolated scopes, cu
         state.scopes = { tenant: [ownScope], library: [library] };
         state.writes = { tenant: [ownScope], library: [library] };
         await apply(manager, 'tenant', ownScope, { 'source.maxBytes': 1024, 'source.formats': ['text/plain'] });
-        const objects = new InMemoryObjectStore();
+        const ownerConfig=await scoped(actor,'read',library,db=>coreConfig(db,{...snapshot,workspace:randomUUID()},library),pool);assert.equal(ownerConfig.values['source.maxBytes'],1024,'maintenance configuration follows target library owner, not collaborator billing workspace');const objects = new InMemoryObjectStore();
         await assert.rejects(uploadSource(actor, library, { title: 'Too large', filename: 'x.txt', mime: 'text/plain', rights: 'Fixture', validity: 'unknown', uri: 'https://example.org/source', bytes: Buffer.alloc(2048, 65), requestId: randomUUID() }, undefined, pool, objects), /config_source_restricted/);
         const upload = await uploadSource(actor, library, { title: 'Allowed', filename: 'x.txt', mime: 'text/plain', rights: 'Fixture', validity: 'unknown', uri: 'https://example.org/source', bytes: Buffer.from('Contract performance is required.'), requestId: randomUUID() }, undefined, pool, objects);
         await apply(manager, 'tenant', ownScope, { 'production.enabled': false });

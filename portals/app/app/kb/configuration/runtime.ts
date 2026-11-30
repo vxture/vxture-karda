@@ -17,7 +17,7 @@ export async function readEffective(db: PoolClient, keys: {
 finally {
     await db.query("SELECT set_config('karda.config_scope',$1,true)", [old || '{}']);
 } }
-export async function coreConfig(db: PoolClient, s: AuthoritySnapshot, kb?: string) { return readEffective(db, { tenant: s.kind === 'tenant' ? tenantScope(s.space, s.workspace) : undefined, library: kb }); }
+export async function coreConfig(db: PoolClient, s: AuthoritySnapshot, kb?: string) { const owner=kb?(await db.query('SELECT space_id,workspace_id FROM karda_kb.knowledge_base WHERE id=$1 AND deleted_at IS NULL',[kb])).rows[0]:null;if(kb&&!owner)throw Error('config_forbidden');return readEffective(db,{tenant:owner?owner.workspace_id?tenantScope(owner.space_id,owner.workspace_id):undefined:s.kind==='tenant'?tenantScope(s.space,s.workspace):undefined,library:kb}); }
 export async function consumerConfig(db: PoolClient, c: Consumer) { return readEffective(db, { tenant: c.tenant ? tenantScope(c.home, c.workspace) : undefined, personal: consumerKey(c) }); }
 export function enabled(c: Effective) { if (!c.values['production.enabled'])
     throw Error('config_production_paused'); }
