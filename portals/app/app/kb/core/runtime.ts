@@ -19,7 +19,7 @@ export async function unifiedProductionPass() { if (busy || !process.env.DATABAS
     for (const j of jobs) {
         try {
             const bound=j.execution_binding?binding(j.id,j.kb_id,j.execution_binding):null;
-            if(bound?.grant.kind==='product_service'){const actor=await serviceTaskActor(bound,executionClient(),pool);const r=await runTask(actor,j.kb_id,j.id,{automatic:true,operations:operationsModel(executionClient(),async()=>({task_grant_id:bound.grant.id}))},pool);if(r.done)completed++;continue;}
+            if(bound){const actor=await serviceTaskActor(bound,executionClient(),pool);const r=await runTask(actor,j.kb_id,j.id,{automatic:true,operations:operationsModel(executionClient(),async()=>({task_grant_id:bound.grant.id}))},pool);if(r.done)completed++;continue;}
             const d = delegation(j.actor_realm??'workforce', j.id, j.kb_id, j.delegation_cipher), base = await backgroundActor(j.actor_realm??'workforce', j.actor_subject, d.rpsid);
             const actor = { resolve: async () => { const s = await base.resolve(); if (s.space !== d.space || s.subject !== d.subject)
                     throw Error('core_delegation_changed'); return s; } };
