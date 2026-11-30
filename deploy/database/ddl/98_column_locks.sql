@@ -536,3 +536,5 @@ GRANT EXECUTE ON FUNCTION karda_kb.core_storage_inventory(UUID),karda_kb.core_pe
 
 REVOKE ALL ON FUNCTION karda_kb.core_object_referenced(TEXT),karda_kb.core_block_execution_task(UUID,TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION karda_kb.core_object_referenced(TEXT),karda_kb.core_block_execution_task(UUID,TEXT) TO karda_svc;
+
+GRANT UPDATE(confirmed_value,confirmed_at,error_code) ON karda_kb.storage_watermark TO karda_svc;

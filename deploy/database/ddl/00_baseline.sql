@@ -1078,6 +1078,16 @@ CREATE TABLE IF NOT EXISTS karda_kb.storage_watermark (
   retry_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Baseline role locks run before increments on upgrades; expose additive columns first.
+ALTER TABLE karda_kb.storage_watermark ADD COLUMN IF NOT EXISTS scope_id UUID NOT NULL DEFAULT gen_random_uuid();
+ALTER TABLE karda_kb.storage_watermark ADD COLUMN IF NOT EXISTS scope_type VARCHAR(16) NOT NULL DEFAULT 'tenant';
+ALTER TABLE karda_kb.storage_watermark ADD COLUMN IF NOT EXISTS product_id UUID;
+ALTER TABLE karda_kb.storage_watermark ADD COLUMN IF NOT EXISTS environment VARCHAR(16);
+ALTER TABLE karda_kb.storage_watermark ADD COLUMN IF NOT EXISTS cost_subject_id UUID;
+ALTER TABLE karda_kb.storage_watermark ADD COLUMN IF NOT EXISTS confirmed_value BIGINT;
+ALTER TABLE karda_kb.storage_watermark ADD COLUMN IF NOT EXISTS confirmed_at TIMESTAMPTZ;
+ALTER TABLE karda_kb.storage_watermark ADD COLUMN IF NOT EXISTS error_code VARCHAR(128);
+
 CREATE TABLE IF NOT EXISTS karda_kb.stored_object (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   workspace_id UUID NOT NULL,
