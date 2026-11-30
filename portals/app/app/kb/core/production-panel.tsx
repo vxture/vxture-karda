@@ -69,7 +69,7 @@ type Production = {
     }[];
 };
 const field = 'w-full min-w-0 rounded border border-border bg-background p-2';
-const messages: Record<string, string> = { core_external_outcome_unknown: '外部调用结果未确认；已暂停再次调用，请先核对模型调用记录，避免重复费用', core_pending_candidates: '还有待确认候选，请先接受或剔除', core_operations_model_accounting_required: '平台模型费用契约尚未接通；可继续原生解析与人工维护', core_current_authority_required: '当前委托已失效，请登录后重新授权恢复任务', core_source_changed: '来源修订已变化，请按当前来源重新加工', core_task_changed: '任务已暂停、取消或租约变化，旧结果未提交', core_forbidden: '当前角色无此操作权限', core_projection_invalid: '图投影校验未通过，保留上一有效版本', core_scan_incomplete: '扫描不完整，保留检查点与来源，请检查后重试', core_model_unavailable: '模型服务当前不可用', core_session_renewal_required: '会话需要重新登录后恢复任务' };
+const messages: Record<string, string> = { core_external_outcome_unknown: '外部调用结果未确认；已暂停再次调用，请先核对模型调用记录，避免重复费用', core_pending_candidates: '还有待确认候选，请先接受或剔除', core_operations_model_accounting_required: '当前执行入口缺少运营模型授权，请进入生产执行与用量管理检查', core_operations_execution_required:'平台执行条件尚未就绪，请检查成本主体、额度与执行通道', core_execution_revoked:'任务执行授权已撤销或失效，请重新授权', core_execution_authorization_required:'任务授权请求待确认，请在生产执行与用量页面恢复原请求', core_current_authority_required: '当前委托已失效，请登录后重新授权恢复任务', core_source_changed: '来源修订已变化，请按当前来源重新加工', core_task_changed: '任务已暂停、取消或租约变化，旧结果未提交', core_forbidden: '当前角色无此操作权限', core_projection_invalid: '图投影校验未通过，保留上一有效版本', core_scan_incomplete: '扫描不完整，保留检查点与来源，请检查后重试', core_model_unavailable: '模型服务当前不可用', core_session_renewal_required: '会话需要重新登录后恢复任务' };
 export default function ProductionPanel({ endpoint, kb, contents, quality, actions, note, onChanged }: {
     endpoint: string;
     kb: string;

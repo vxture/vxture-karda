@@ -13,20 +13,8 @@ export async function storageLock(tx: Prisma.TransactionClient, workspaceId: str
 
 /** Caller holds the workspace storage lock. Includes retained legacy references. */
 export async function retainedBytes(tx: Prisma.TransactionClient, workspaceId: string): Promise<bigint> {
-  const rows = await tx.storedObject.findMany({ where: { workspaceId, state: { not: "deleted" } } });
-  let used = rows.reduce((sum, row) => sum + row.sizeBytes, 0n);
-  const tracked = new Set(rows.map(row => row.objectKey));
-  const legacy = await tx.document.groupBy({ by: ["storageRef"],
-    where: { knowledgeBase: { workspaceId }, storageRef: { not: null } },
-    _max: { sizeBytes: true }, _min: { sizeBytes: true }, _count: { _all: true, sizeBytes: true } });
-  for (const row of legacy) {
-    if (!row.storageRef || tracked.has(row.storageRef)) continue;
-    if (row._max.sizeBytes === null || row._min.sizeBytes! < 0n || row._count.sizeBytes !== row._count._all) {
-      throw new CapacityError("capacity_unavailable", metric);
-    }
-    used += row._max.sizeBytes;
-  }
-  return used;
+  try{const inventory = await tx.$queryRawUnsafe<Array<{used:bigint}>>("SELECT karda_kb.core_storage_inventory($1::uuid) AS used",workspaceId);
+  return BigInt(inventory[0].used);}catch{throw new CapacityError("capacity_unavailable",metric);}
 }
 
 /** Durable snapshot outbox, committed with byte reservations/deletion. */
@@ -68,7 +56,7 @@ export function validateGaugeReceipt(raw: unknown, workspaceId: string, value: b
   }
 }
 
-function platformGauge(): GaugeTransport {
+export function platformGauge(): GaugeTransport {
   const contexts = new Map<string, Awaited<ReturnType<typeof workspacePlatformContext>>>();
   return {
   async prepare(workspaceId) {

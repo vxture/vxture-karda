@@ -1,3 +1,6 @@
+import {executionCommand,binding,serviceTaskActor,reconciledCalls} from './execution';
+import {withPlatformAuthority} from '../../operations/lib/authority';
+import type {OperationsExecutionClient} from '../../operations/lib/execution-client';
 import { legacyInventory, adoptLegacy } from './legacy';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,7 +33,8 @@ test('T2 real PG: source/native parser/model boundary, pending candidates, exact
     const operator = actor('platform'), reviewer = actor('platform'), tenant = actor('tenant', randomUUID());
     const command = async (a: Actor, id: string, action: string, extra: Record<string, unknown> = {}) => execute(a, { id, action, note: 'T2 synthetic fixture', requestId: randomUUID(), expectedRevision: (await detail(a, id, pool)).library.core_revision, ...extra }, pool);
     const production = (a: Actor, id: string, action: string, extra: Record<string, unknown> = {}) => productionCommand(a, { id, action, note: 'T2 fixture', requestId: randomUUID(), ...extra }, undefined, pool);
-    const savedDB = process.env.DATABASE_URL, oldJar = process.env.KARDA_JENA_JAR;
+    const savedDB = process.env.DATABASE_URL, oldJar = process.env.KARDA_JENA_JAR,oldOpsSecret=process.env.KARDA_OPS_CLIENT_SECRET;
+    process.env.KARDA_OPS_CLIENT_SECRET='synthetic-N1-test-secret-only';
     process.env.DATABASE_URL = url.toString();
     process.env.KARDA_JENA_JAR = resolve(process.cwd(), '../semantic/target/karda-semantic.jar');
     try {
@@ -93,9 +97,13 @@ test('T2 real PG: source/native parser/model boundary, pending candidates, exact
         const release = await command(operator, id, 'publish', { reviewId: review.reviewId });
         assert.equal(release.state, 'staged');
         await assert.rejects(readRelease(operator, id, String(release.releaseId), pool), /release_unavailable/);
-        const first = await runTask(operator, id, String(release.taskId), { objects, jena: async (rdf) => { const report = await executeJena(rdf); assert.equal(report.conforms, true); return { engine: report.engine, version: report.version }; } }, pool);
-        assert.equal(first.done, true, JSON.stringify(first));
-        assert.equal((await publishedView(operator, id, 'Delivery', pool)).items.length, 3);
+        await admin.query("UPDATE karda_kb.knowledge_release_projection SET required=jsonb_set(required,'{vector}','true') WHERE release_id=$1",[release.releaseId]);
+        let embeds=0;const modelTicket={token:'synthetic-not-a-real-ticket',executionId:randomUUID(),costSubjectId:randomUUID(),environment:'stable',expiresAt:Date.now()/1000+60};
+        const first = await runTask(operator, id, String(release.taskId), { objects,operations:{prepare:async()=>modelTicket,post:async(_ticket,path,body)=>{assert.equal(path,'/v1/embed');assert.equal(body.workspaceId,undefined);assert.equal(body.tenantId,undefined);embeds++;return{vectors:(body.texts as string[]).map(()=>[1,0]),modelCode:'fixture-vector'};}}, jena: async (rdf) => { const report = await executeJena(rdf); assert.equal(report.conforms, true); return { engine: report.engine, version: report.version }; } }, pool);
+        assert.equal(first.done, true, JSON.stringify(first));assert.equal(embeds,1);
+        assert.ok((await admin.query('SELECT search_data FROM karda_kb.knowledge_release_projection WHERE release_id=$1',[release.releaseId])).rows[0].search_data.vector.vectors.length);
+        assert.equal((await publishedView(operator, id, '', pool)).items.length, 5,'unfiltered release contains source and all four accepted candidates');
+        await assert.rejects(publishedView(operator,id,'Delivery',pool),/core_operations_model_accounting_required/,'interactive model search retains its separate execution requirement');
         // A new source/body revision makes the prior approved candidate stale, then an independent new review is required.
         await command(operator, id, 'rename', { name: 'T2 revised fixture' });
         review = await command(operator, id, 'submit');
@@ -107,6 +115,7 @@ test('T2 real PG: source/native parser/model boundary, pending candidates, exact
         let state = (await productionView(operator, id, pool)).tasks.find(x => x.id === second.taskId)!;
         await production(operator, id, 'taskControl', { taskId: state.id, expectedRevision: state.revision, operation: 'retry' });
         assert.equal((await runTask(operator, id, String(second.taskId), { objects, jena: async (rdf) => { const report = await executeJena(rdf); return { engine: report.engine, version: report.version }; } }, pool)).done, true);
+        assert.equal((await publishedView(operator,id,'Delivery',pool)).items.length,3,'fulltext-only production remains queryable without an extra model call');
         await command(operator, id, 'withdraw');
         await assert.rejects(publishedView(operator, id, 'Delivery', pool), /release_unavailable/);
         assert.equal((await admin.query('SELECT count(*)::int AS n FROM karda_kb.knowledge_release_projection WHERE release_id=$1', [second.releaseId])).rows[0].n, 1, 'withdrawal does not rely on deleting stale projections');
@@ -115,6 +124,53 @@ test('T2 real PG: source/native parser/model boundary, pending candidates, exact
         const result = await runTask(operator, id, String(ai.taskId), { objects }, pool);
         assert.equal(result.done, false);
         assert.equal('error' in result ? result.error : '', 'core_operations_model_accounting_required');
+        // N1: the same scoped task succeeds with the operations adapter, without tenant impersonation or local token billing.
+        let aiState=(await productionView(operator,id,pool)).tasks.find(x=>x.id===ai.taskId)!;
+        await production(operator,id,'taskControl',{taskId:aiState.id,expectedRevision:aiState.revision,operation:'retry'});
+        let extractionCalls=0;const aiResult=await runTask(operator,id,String(ai.taskId),{objects,operations:{prepare:async(taskId,callId)=>{assert.equal(taskId,ai.taskId);assert.match(callId,/^[a-f0-9-]{36}$/);return modelTicket;},post:async(_ticket,path,body)=>{extractionCalls++;assert.equal(path,'/v1/chat');assert.equal(body.workspaceId,undefined);assert.equal(body.tenantId,undefined);return{content:'{"assertions":[]}'};}}},pool);
+        assert.equal(aiResult.done,true,JSON.stringify(aiResult));assert.equal(extractionCalls,1);
+        const unknownSource=await uploadSource(operator,id,{title:'Unknown model response',filename:'unknown.txt',mime:'text/plain',rights:'Synthetic',validity:'current',uri:'https://example.gov/unknown',bytes:Buffer.from('Unknown supplier response must not cause another paid invocation.'),requestId:randomUUID()},undefined,pool,objects);
+        assert.equal((await runTask(operator,id,unknownSource.taskId,{objects},pool)).done,true);
+        const unknown=await production(operator,id,'process',{sourceId:unknownSource.sourceId,modelExtraction:true});let paidCalls=0;
+        const lostAdapter={prepare:async()=>modelTicket,post:async()=>{paidCalls++;throw Error('fixture_response_lost_after_dispatch');}};
+        assert.equal((await runTask(operator,id,String(unknown.taskId),{objects,operations:lostAdapter},pool)).done,false);
+        aiState=(await productionView(operator,id,pool)).tasks.find(x=>x.id===unknown.taskId)!;assert.equal(aiState.state,'paused');
+        await production(operator,id,'taskControl',{taskId:aiState.id,expectedRevision:aiState.revision,operation:'retry'});
+        assert.equal((await runTask(operator,id,String(unknown.taskId),{objects,operations:lostAdapter},pool)).done,false);assert.equal(paidCalls,1,'retry never repeats an unknown paid call');
+        // Durable grant creation survives a lost response. Product service uses an explicit task grant plus current local roles.
+        const opSub=(await operator.resolve()).subject;let createAttempts=0,replayedIntent:any=null,revoked=false;const grantId=randomUUID();
+        const fixtureGrant={id:grantId,kind:'product_service',task_id:String(unknown.taskId),task_type:'knowledge.process',audiences:['atlas'],expires_at:new Date(Date.now()+3600000).toISOString(),revoked:false,revision:'1'};
+        const grantClient={grant:async(_credential:any,command:string,fields:any,revision?:string,key?:string)=>{if(command==='create'){fixtureGrant.expires_at=fields.expires_at;createAttempts++;if(!replayedIntent)replayedIntent={fields,revision,key};else assert.deepEqual({fields,revision,key},replayedIntent,'response-loss retry preserves the exact command');if(createAttempts===1)throw Error('fixture_lost_grant_response');return fixtureGrant;}if(command==='revoke'){revoked=true;return{...fixtureGrant,revoked:true,revision:'2'};}return fixtureGrant;},context:async()=>{if(revoked)throw Error('core_execution_revoked');return{execution_available:true,environment:'stable'};}} as unknown as OperationsExecutionClient;
+        const platformAuthority={environment:'production',access:async()=>({product:'karda' as const,subject:opSub,authorized:true,role:'owner' as const,authorizationVersion:'1',environment:'production'}),members:async()=>({items:[],nextCursor:null,authorizationVersion:'1'})};
+        const grantCommand=async(action:string,extra:Record<string,unknown>={})=>{const t=(await productionView(operator,id,pool)).tasks.find(x=>x.id===unknown.taskId)!;return withPlatformAuthority(platformAuthority,()=>executionCommand(operator,{sub:opSub,rpsid:'fixture-session-handle'},{kb:id,task:unknown.taskId,expectedRevision:t.revision,action,kind:'product_service',hours:1,note:'N1 synthetic task grant',requestId:randomUUID(),...extra},pool,grantClient,async()=>({subject_token:'fixture-subject-token'})));};
+        await assert.rejects(grantCommand('authorize'),/fixture_lost_grant_response/);
+        assert.ok((await admin.query('SELECT checkpoint FROM karda_kb.knowledge_production_task WHERE id=$1',[unknown.taskId])).rows[0].checkpoint.operationsGrantIntent);
+        await grantCommand('authorize');assert.equal(createAttempts,2);
+        const bound=(await admin.query('SELECT checkpoint FROM karda_kb.knowledge_production_task WHERE id=$1',[unknown.taskId])).rows[0].checkpoint;
+        assert.equal(bound.operationsGrantIntent,undefined);assert.equal(JSON.stringify(bound).includes(grantId),false,'task credential is encrypted');
+        const credential=binding(String(unknown.taskId),id,bound.operationsBinding);assert.throws(()=>binding(String(unknown.taskId),randomUUID(),bound.operationsBinding),/binding_invalid/);
+        await admin.query("INSERT INTO karda_kb.ops_platform_member(sub,platform_role,active,authority_version,environment) VALUES($1,'owner',true,'1','production')",[opSub]);
+        const assignment=randomUUID();await admin.query("INSERT INTO karda_kb.ops_role_assignment(id,sub,role_id,scope,created_by) VALUES($1,$2,'00000000-0000-4000-9000-000000000001',$3,$2)",[assignment,opSub,JSON.stringify({type:'libraries',ids:[id]})]);
+        const service=await serviceTaskActor(credential,grantClient,pool);assert.deepEqual((await service.resolve()).actions.production,[id]);
+        await admin.query("UPDATE karda_kb.ops_role_assignment SET state='suspended',revision=revision+1 WHERE id=$1",[assignment]);assert.deepEqual((await service.resolve()).actions.production,[],'local role withdrawal is observed without a cached authorization');
+        await grantCommand('revoke');await assert.rejects(service.resolve(),/execution_revoked/);
+        assert.throws(()=>reconciledCalls([{call_id:'other',quota_status:'settled',cost_status:'confirmed'}],'original'),/reconciliation_required/);
+        assert.throws(()=>reconciledCalls([{call_id:'original',quota_status:'pending',cost_status:'pending'}],'original'),/reconciliation_required/);
+        assert.equal(reconciledCalls([{call_id:'original',quota_status:'settled',cost_status:'confirmed'}],'original').length,1);
+        const pdf=await uploadSource(operator,id,{title:'OCR operations fixture',filename:'ocr.pdf',mime:PDF_MIME,rights:'Synthetic',validity:'current',uri:'https://example.gov/ocr',bytes:syntheticPdf(['Original OCR document']),requestId:randomUUID()},undefined,pool,objects);
+        assert.equal((await runTask(operator,id,pdf.taskId,{objects},pool)).done,true);
+        const ocr=await production(operator,id,'ocr',{sourceId:pdf.sourceId,model:'fixture-vision'});
+        assert.equal((await runTask(operator,id,String(ocr.taskId),{objects,render:async()=>['fixture-image'],operations:{prepare:async()=>modelTicket,post:async(_ticket,path,body)=>{assert.equal(path,'/v1/parse');assert.equal(body.workspaceId,undefined);return{task:'ocr',modelCode:'fixture-vision',pages:[{pageIndex:0,spans:[{bbox:[0,0,1,1],text:'Recognized evidence fixture'}]}]};}}},pool)).done,true);
+        // N1: core assets and proposal originals use the same physical-object inventory and shared headroom.
+        const workspace=tenantScope.workspace!,used=BigInt((await admin.query('SELECT karda_kb.core_storage_inventory($1) AS used',[workspace])).rows[0].used);let remoteValue=0n;
+        const gauge={report:async(_ws:string,value:bigint)=>{remoteValue=value;},remaining:async()=>used+4n-remoteValue};
+        const uploads=await Promise.allSettled([0,1].map(i=>uploadSource(tenant,tenantId,{title:'Shared headroom '+i,filename:'headroom.txt',mime:'text/plain',rights:'Synthetic',validity:'current',uri:'https://example.gov/shared',bytes:Buffer.from('abc'),requestId:randomUUID()},undefined,pool,objects,gauge)));
+        assert.equal(uploads.filter(x=>x.status==='fulfilled').length,1,'concurrent core writes cannot use shared headroom twice');
+        const retained=BigInt((await admin.query('SELECT karda_kb.core_storage_inventory($1) AS used',[workspace])).rows[0].used);assert.equal(retained,used+3n);assert.equal(remoteValue,retained);
+        const original=(await admin.query('SELECT a.*,k.responsible_team_id FROM karda_kb.knowledge_source_asset a JOIN karda_kb.knowledge_base k ON k.id=a.kb_id WHERE a.kb_id=$1 LIMIT 1',[tenantId])).rows[0];
+        await admin.query('INSERT INTO karda_kb.knowledge_change_proposal(id,space_id,kb_id,team_id,author,changes,note,attachments) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[randomUUID(),tenantScope.space,tenantId,original.responsible_team_id,'customer:'+tenantScope.subject,'[]','N1 retained references',JSON.stringify([{objectKey:original.object_key,bytes:Number(original.byte_size),state:'ready'},{objectKey:'fixture-orphan/'+randomUUID(),bytes:2,state:'excluded',billingWorkspace:randomUUID()}])]);
+        assert.equal(BigInt((await admin.query('SELECT karda_kb.core_storage_inventory($1) AS used',[workspace])).rows[0].used),retained+2n,'merge references count once; uncertain/excluded originals stay counted under asset ownership');
+        assert.equal((await pool.query('SELECT karda_kb.core_object_referenced($1) AS yes',[original.object_key])).rows[0].yes,true,'cleanup sees retained core references even without an RLS content scope');
         // Cancel while external parser is running; the late result must not commit.
         const pending = await uploadSource(operator, id, { title: 'Cancel fixture', filename: 'late.pdf', mime: PDF_MIME, rights: 'Synthetic', validity: 'current', uri: 'https://example.gov/late', bytes: syntheticPdf(['Late source text']), requestId: randomUUID() }, undefined, pool, objects);
         const late = await runTask(operator, id, pending.taskId, { objects, normalize: async (mime, bytes) => { const current = (await productionView(operator, id, pool)).tasks.find(t => t.id === pending.taskId)!; await production(operator, id, 'taskControl', { taskId: current.id, expectedRevision: current.revision, operation: 'cancel' }); return normalizeSource(mime, bytes); } }, pool);
@@ -146,6 +202,9 @@ test('T2 real PG: source/native parser/model boundary, pending candidates, exact
         assert.equal(JSON.stringify(await productionView(operator, id, pool)).includes('delegation_cipher'), false);
     }
     finally {
+        if(oldOpsSecret===undefined)delete process.env.KARDA_OPS_CLIENT_SECRET;else process.env.KARDA_OPS_CLIENT_SECRET=oldOpsSecret;
+        await admin.query('DELETE FROM karda_kb.ops_role_assignment WHERE sub=ANY($1::varchar[])',[subjects]);
+        await admin.query('DELETE FROM karda_kb.ops_platform_member WHERE sub=ANY($1::varchar[])',[subjects]);
         if (savedDB === undefined)
             delete process.env.DATABASE_URL;
         else
@@ -166,6 +225,7 @@ test('T2 real PG: source/native parser/model boundary, pending candidates, exact
         await admin.query('DELETE FROM karda_kb.knowledge_base WHERE id=ANY($1::uuid[])', [ids]);
         await admin.query('DELETE FROM vx_provision.app_instance WHERE workspace_id=ANY($1::uuid[])', [snapshots.map(s => s.workspace).filter(Boolean)]);
         await admin.query('DELETE FROM karda_kb.knowledge_membership WHERE subject=ANY($1::varchar[])', [subjects]);
+        await admin.query('DELETE FROM karda_kb.storage_watermark WHERE workspace_id=ANY($1::uuid[])',[snapshots.map(s=>s.workspace).filter(Boolean)]);
         await admin.query('DELETE FROM local_usage.raw WHERE workspace_id=ANY($1::uuid[])', [snapshots.map(s => s.workspace).filter(Boolean)]);
         await admin.end();
     }

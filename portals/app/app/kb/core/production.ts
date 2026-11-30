@@ -8,7 +8,8 @@ import { actorKey, fingerprint, integer, permitted, stableId, text, uuid, type A
 import { putRevision, enqueue, currentSource, type ProductionTask } from './production-store';
 import { config as connectorConfig, initial } from '../connectors/automatic/contract';
 import { getRawObjectStore, type ObjectStore } from '../storage/objectstore';
-import { platformLimit, validateCapacityLimit } from '../lib/capacity';
+import {prepareStorage,admitStorage,queueStorage,flushStorage} from './storage';
+import type {GaugeTransport} from '../storage/gauge';
 import { sourceHash } from '../processing/source-snapshot';
 export type Delegator = (taskId: string, kbId: string) => string;
 export async function productionView(actor: Actor, kb: string, pool?: Pool) {
@@ -31,7 +32,7 @@ export async function uploadSource(actor: Actor, kb: string, input: {
     uri: string;
     bytes: Buffer;
     requestId: string;
-}, delegate?: Delegator, pool?: Pool, objects?: ObjectStore) {
+}, delegate?: Delegator, pool?: Pool, objects?: ObjectStore, gauge?:GaugeTransport) {
     uuid(kb);
     uuid(input.requestId);
     if (!input.bytes.length || input.bytes.length > 8 * 1024 * 1024)
@@ -41,6 +42,8 @@ export async function uploadSource(actor: Actor, kb: string, input: {
         throw Error('core_forbidden');
     const hash = sourceHash(input.bytes), source = stableId(kb + ':upload:' + input.requestId), asset = stableId(source + ':asset:' + hash);
     const store = objects ?? getRawObjectStore();
+    const workspace=await scoped(actor,'source',kb,async db=>(await db.query('SELECT workspace_id FROM karda_kb.knowledge_base WHERE id=$1',[kb])).rows[0].workspace_id,pool);
+    const admission=await prepareStorage(workspace,pool,gauge);
     // Reserve durable metadata before external PUT; uncertain writes remain counted.
     const reserved = await scoped(actor, 'source', kb, async (db, current) => {
         sourceAllowed(await coreConfig(db,current,kb),input.mime,input.bytes.length);const exists = (await db.query('SELECT id,binary_hash FROM karda_kb.knowledge_source_asset WHERE id=$1 AND kb_id=$2', [asset, kb])).rows[0];
@@ -49,20 +52,16 @@ export async function uploadSource(actor: Actor, kb: string, input: {
                 throw Error('core_idempotency_conflict');
             return { already: true,space:current.space };
         }
-        if (current.workspace) {
-            const limit = validateCapacityLimit(await platformLimit(current.workspace, 'storage.bytes'));
-            await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', ['karda:storage:' + current.workspace]);
-            const used = Number((await db.query('SELECT karda_kb.core_storage_used() AS used')).rows[0].used);
-            if (limit !== -1 && used + input.bytes.length > limit)
-                throw Error('capacity_exceeded');
-        }
+        await admitStorage(db,admission,input.bytes.length);
         await putRevision(db, current, kb, source, { kind: 'source', title: text(input.title, 512), body: 'Source awaits parsing', uri: input.uri, rights: text(input.rights, 4000), validity: 'unknown' }, 0);
         const key = current.space + '/' + kb + '_' + asset + '/' + hash.slice(0, 2) + '/' + hash;
         await db.query('INSERT INTO karda_kb.knowledge_source_asset(id,space_id,kb_id,source_id,mime,filename,object_key,byte_size,binary_hash) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)', [asset, current.space, kb, source, text(input.mime, 128), text(input.filename, 255), key, input.bytes.length, hash]);
+        if(admission)await queueStorage(db,admission.workspace);
         return { already: false,space:current.space };
     }, pool);
+    await flushStorage(admission,pool);
     const stored = await store.put(reserved.space, kb + '_' + asset, input.bytes);
-    if (stored.contentHash !== hash || stored.sizeBytes !== input.bytes.length)
+    if (stored.key!==reserved.space+'/'+kb+'_'+asset+'/'+hash.slice(0,2)+'/'+hash || stored.contentHash !== hash || stored.sizeBytes !== input.bytes.length)
         throw Error('core_object_mismatch');
     return scoped(actor, 'source', kb, async (db, current) => { sourceAllowed(await coreConfig(db,current,kb),input.mime,input.bytes.length);const row = await currentSource(db, kb, source); const task = await enqueue(db, current, kb, 'parse', 'parse:' + asset, { sourceId: source, revisionId: row.id, assetId: asset }, { title: input.title, rights: input.rights, validity: input.validity, uri: input.uri }, delegate ? id => delegate(id, kb) : undefined); await audit(db, current, kb, 'source_upload', 'Retain source and enqueue parser', { asset, task, hash }); return { id: kb, sourceId: source, assetId: asset, taskId: task, reused: reserved.already }; }, pool);
 }

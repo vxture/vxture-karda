@@ -107,3 +107,5 @@ exercised (live since v0.1.0); the beta tier stays a reserved channel (TD-001).
 - [570 平台功能贯通阶段发布](570-platform-functional-integration-release-20261127.md)：实施与阶段门禁记录，尚未上线。
 
 - [640 产品运营管理中心使用与发布](640-product-operations-management-center-guide-20261129.md)
+
+- [700 运营生产执行与用量管理](700-operations-execution-metering-guide-20261130.md)

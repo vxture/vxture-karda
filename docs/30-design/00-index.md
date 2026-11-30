@@ -65,3 +65,11 @@ the Prisma schema - `lint:data-design` is a hard gate on their lockstep.
 - [310 平台功能贯通与真实状态](310-platform-functional-integration.md)：管理/消费权限、导航选择器和真实运营状态。
 
 - [360 产品运营管理中心](360-product-operations-management-center.md)
+
+- [370 产品运营团队与统一知识平台架构](370-product-operations-team-knowledge-architecture.md)
+
+- [380 统一知识平台架构决策评审](380-unified-knowledge-architecture-decision-review.md)
+
+- [390 统一知识核心详细设计基线](390-unified-knowledge-core-design-baseline.md)
+
+- [450 N1运营执行与计量贯通实现映射](450-n1-operations-execution-metering-map.md)
