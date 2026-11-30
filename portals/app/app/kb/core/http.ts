@@ -29,7 +29,7 @@ export function customerActor(): Actor {
             return customerSnapshot(auth.user);
         } };
 }
-function failure(e: unknown) { const code = e instanceof Error ? e.message : 'core_unavailable'; const status = code === 'core_unauthenticated' || code === 'operations_unauthenticated' ? 401 : code === 'core_not_found' ? 404 : code.includes('forbidden') || code.includes('not_associated') || code === 'capacity_exceeded' ? 403 : code.includes('conflict') || code.includes('changed') || code.includes('stale') ? 409 : code.startsWith('core_') && !['core_unavailable', 'core_authority_unavailable'].includes(code) ? 400 : 503; return NextResponse.json({ error: status === 503 ? 'core_unavailable' : code }, { status, headers: { 'Cache-Control': 'no-store' } }); }
+function failure(e: unknown) { const code = e instanceof Error ? e.message : 'core_unavailable'; const status = code === 'core_unauthenticated' || code === 'operations_unauthenticated' ? 401 : code === 'core_not_found' ? 404 : code.includes('forbidden') || code.includes('not_associated') || code === 'capacity_exceeded' ? 403 : code.includes('conflict') || code.includes('changed') || code.includes('stale') ? 409 : code.startsWith('config_') ? (/paused|restricted/.test(code)?403:/changed|conflict/.test(code)?409:400) : code.startsWith('core_') && !['core_unavailable', 'core_authority_unavailable'].includes(code) ? 400 : 503; return NextResponse.json({ error: status === 503 ? 'core_unavailable' : code }, { status, headers: { 'Cache-Control': 'no-store' } }); }
 async function boundedBody(req: Request, max: number) {
     const chunks: Uint8Array[] = [];
     let size = 0;

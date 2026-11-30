@@ -1,3 +1,5 @@
+import {scoped} from './repository';
+import {coreConfig} from '../configuration/runtime';
 import { productionCommand } from './production';
 import { randomUUID } from 'node:crypto';
 /** Short bounded passes; only encrypted job pointers are visible before admission. */
@@ -16,11 +18,11 @@ export async function unifiedProductionPass() { if (busy || !process.env.DATABAS
             const actor = { resolve: async () => { const s = await base.resolve(); if (s.space !== d.space || s.subject !== d.subject)
                     throw Error('core_delegation_changed'); return s; } };
             const s = await actor.resolve();
-            if (j.schedule) {
+            const automaticAllowed=await scoped(actor,'read',j.kb_id,async(db,s)=>(await coreConfig(db,s,j.kb_id)).values['production.automaticEnabled']);if(!automaticAllowed)continue;if (j.schedule) {
                 await productionCommand(actor, { id: j.kb_id, action: 'sync', connectionId: j.connection_id, requestId: randomUUID(), note: 'Scheduled source synchronization' }, delegator(s, d.rpsid), pool);
                 continue;
             }
-            const r = await runTask(actor, j.kb_id, j.id, { delegate: delegator(s, d.rpsid), secret: (id, cipher) => String(open(j.actor_realm, 'connection:' + id, cipher)) }, pool);
+            const r = await runTask(actor, j.kb_id, j.id, { automatic:true,delegate: delegator(s, d.rpsid), secret: (id, cipher) => String(open(j.actor_realm, 'connection:' + id, cipher)) }, pool);
             if (r.done)
                 completed++;
         }

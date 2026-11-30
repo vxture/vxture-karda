@@ -70,6 +70,7 @@ export function NavPane({
           display: none;
         }
       `}</style>
+      <Link href='/configuration' className='m-2 rounded border p-2'>配置管理</Link>
       <ShellSidebarNav
         domainName="Karda"
         sections={sections}

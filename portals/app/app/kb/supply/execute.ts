@@ -1,3 +1,4 @@
+import {consumerConfig,readEffective,tenantScope} from '../configuration/runtime';
 import { originalSource } from '../core/production';
 import { scoped } from '../core/repository';
 import { randomUUID } from 'node:crypto';
@@ -50,7 +51,7 @@ export function resultFor(resolved: Awaited<ReturnType<typeof resolveExecution>>
         groups.set(key, [...(groups.get(key) ?? []), x]);
     }
     const conflicts = [...groups.values()].filter(g => g.length > 1).map(g => ({ kind: g[0].kind, reason: g[0].kind === 'entity' ? 'same_name_distinct_identity' : 'multiple_source_statements', members: g.map(x => ({ kbId: x.kbId, releaseId: x.releaseId, id: x.id, body: x.body })) }));
-    const graph = q.action === 'graph' ? { nodes: items.filter(x => x.kind !== 'relation').map(x => ({ id: x.kbId + ':' + x.id, label: x.title, kind: x.kind, kbId: x.kbId, releaseId: x.releaseId })), edges: items.filter(x => x.kind === 'relation').map(x => ({ id: x.kbId + ':' + x.id, source: x.kbId + ':' + x.subjectId, target: x.kbId + ':' + x.objectId, label: x.predicate })).filter(e => items.some(x => x.kbId + ':' + x.id === e.source) && items.some(x => x.kbId + ':' + x.id === e.target)) } : null;
+    const graphIds=new Set(items.filter(x=>x.kind!=='relation').slice(0,resolved.manifest.configuration.graph.maxNodes).map(x=>x.kbId+':'+x.id));const graph = q.action === 'graph' ? { layout:resolved.manifest.configuration.graph.layout,nodes: items.filter(x => x.kind !== 'relation'&&graphIds.has(x.kbId+':'+x.id)).map(x => ({ id: x.kbId + ':' + x.id, label: x.title, kind: x.kind, kbId: x.kbId, releaseId: x.releaseId })), edges: items.filter(x => x.kind === 'relation').map(x => ({ id: x.kbId + ':' + x.id, source: x.kbId + ':' + x.subjectId, target: x.kbId + ':' + x.objectId, label: x.predicate })).filter(e => graphIds.has(e.source)&&graphIds.has(e.target)) } : null;
     const mappings = resolved.mappings.filter((m: any) => [m.left_ref, m.right_ref].every(r => resolved.leaves.some(v => v.kbId === r.kbId && v.releaseId === r.releaseId && v.payload.items.some((x: any) => x.id === r.contentId && x.kind === 'entity'))));
     const body = { format: 'karda-knowledge-supply/v1', manifestHash: resolved.hash, manifest: resolved.manifest, items, conflicts, mappings, graph, context: q.action === 'context' ? items.map(x => '[' + x.kbId + '/' + x.releaseId + '/' + x.id + '] ' + x.title + '\n' + x.body).join('\n\n') : null, truncated: candidates > items.length, untrustedContent: true };
     if (Buffer.byteLength(JSON.stringify(body)) > resolved.budget.contextBytes)
@@ -81,7 +82,7 @@ export async function executeSupply(actor: ConsumerActor, value: unknown, pool?:
         if (after.hash !== resolved.hash)
             throw Error('supply_manifest_changed');
         await consumerTx(actor, async (db, current) => {
-            if (current.stamp !== resolved!.manifest.authority || consumerKey(current) !== key)
+            if((await consumerConfig(db,current)).hash!==resolved!.manifest.configuration.hash)throw Error('supply_manifest_changed');for(const lib of resolved!.manifest.configuration.libraries){const cfg=await readEffective(db,{tenant:current.tenant?tenantScope(current.home,current.workspace):undefined,personal:consumerKey(current),library:lib.kbId});if(cfg.hash!==lib.hash)throw Error('supply_manifest_changed');}if (current.stamp !== resolved!.manifest.authority || consumerKey(current) !== key)
                 throw Error('supply_authorization_changed');
             await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,57))', [key + q.requestId]);
             const previous = (await db.query('SELECT input_hash,manifest_hash FROM karda_kb.supply_execution WHERE request_id=$1', [q.requestId])).rows[0];
