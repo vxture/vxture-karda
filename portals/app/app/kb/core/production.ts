@@ -13,10 +13,10 @@ import {prepareStorage,admitStorage,queueAdmission,flushStorage} from './storage
 import type {GaugeTransport} from '../storage/gauge';
 import { sourceHash } from '../processing/source-snapshot';
 export type Delegator = (taskId: string, kbId: string) => string;
-export async function productionView(actor: Actor, kb: string, pool?: Pool) {
+export async function productionView(actor: Actor, kb: string, pool?: Pool, focusTask?:string) {
     return scoped(actor, 'read', uuid(kb), async (db,s) => {if(s.collaboration?.contentIds.length||s.collaboration?.mode==='contribution')throw Error('core_full_scope_required');return ({
         history: { assertions: (await db.query('SELECT id,kind,subject,statement,verification_state FROM karda_kb.assertion WHERE kb_id=$1 ORDER BY created_at DESC LIMIT 200', [kb])).rows, entities: (await db.query('SELECT id,name,kind,aliases FROM karda_kb.entity WHERE kb_id=$1 ORDER BY created_at DESC LIMIT 200', [kb])).rows, evidence: (await db.query('SELECT e.id,e.assertion_id,e.supports_id,e.stance,s.document_id,s.document_version,s.start_offset,s.end_offset,s.excerpt FROM karda_kb.evidence e JOIN karda_kb.assertion a ON a.id=e.assertion_id LEFT JOIN karda_kb.span s ON s.id=e.span_id WHERE a.kb_id=$1 ORDER BY e.created_at DESC LIMIT 200', [kb])).rows },
-        tasks: (await db.query('SELECT id,kind,source_id,source_revision_id,connection_id,release_id,state,revision,attempt,lease_until,result,error_code,created_at,updated_at FROM karda_kb.knowledge_production_task WHERE kb_id=$1 ORDER BY created_at DESC LIMIT 200', [kb])).rows,
+        tasks: (await db.query('SELECT id,kind,source_id,source_revision_id,connection_id,release_id,state,revision,attempt,lease_until,result,error_code,created_at,updated_at FROM karda_kb.knowledge_production_task WHERE kb_id=$1 ORDER BY (id=$2::uuid) DESC NULLS LAST,created_at DESC LIMIT 200', [kb,focusTask?uuid(focusTask):null])).rows,
         connections: (await db.query('SELECT id,config,rights,state,revision,cursor,last_result,next_due,credential_cipher IS NOT NULL AS has_credential FROM karda_kb.knowledge_source_connection WHERE kb_id=$1 ORDER BY created_at DESC', [kb])).rows,
         snapshots: (await db.query('SELECT revision_id,parser_version,locators,visual,asset_id FROM karda_kb.knowledge_source_snapshot WHERE kb_id=$1', [kb])).rows,
         assets: (await db.query('SELECT id,source_id,mime,filename,byte_size::int,binary_hash FROM karda_kb.knowledge_source_asset WHERE kb_id=$1', [kb])).rows,

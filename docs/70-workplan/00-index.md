@@ -1197,3 +1197,5 @@ No new application release yet. Full evidence and ordered continuation:
 - [230 N1运营生产执行与计量配额贯通](230-n1-operations-execution-metering-20261130.md)：N1.1–N1.6软件已上线v0.12.77；R1/R2工程完成，真实员工/390px/供应商账单待确认。
 
 - [231 N2 双端与运营资源闭环](231-n2-dual-workspace-business-closure-20261130.md) - approved, implementation in progress; Storage contract pending.
+
+- [232 N2 workspace and recovery closure](232-n2-workspace-and-recovery-closure-20261130.md) - approved N2 continuation; production inventory rollout waits platform M2.

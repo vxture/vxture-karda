@@ -179,6 +179,8 @@ test('T2 real PG: source/native parser/model boundary, pending candidates, exact
         const cap=await production(operator,id,'capability',capabilityInput);let invokes=0;
         const runos={prepare:async()=>modelTicket,resolve:async()=>({capability_id:'example.reader',version:'1.2.3',primitive_type:'connector',state:'stable',contract:{operations:[{operation:'fetch',riskLevel:'read',interactionMode:'sync'}]}}),invoke:async()=>{invokes++;return{data:{text:'Runos imported evidence paragraph.'}};}};
         const capResult=await runTask(operator,id,String(cap.taskId),{runos},pool);assert.equal(capResult.done,true);assert.equal(invokes,1);
+        assert.equal((await productionView(operator,id,pool,String(cap.taskId))).tasks[0].id,cap.taskId,'explicit task link prioritizes the scoped record');
+        assert.equal((await productionView(tenant,tenantId,pool,String(cap.taskId))).tasks.some(t=>t.id===cap.taskId),false,'focus task cannot cross workspace scope');
         const capSource=(await detail(operator,id,pool)).contents.find(x=>x.title==='Runos source')!;assert.equal(capSource.validity,'unknown');assert.equal(capSource.body,'Runos imported evidence paragraph.');
         await assert.rejects(production(operator,id,'process',{sourceId:capSource.content_id}),/source_unavailable/);
         await runTask(operator,id,String(cap.taskId),{runos},pool);assert.equal(invokes,1);

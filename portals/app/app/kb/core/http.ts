@@ -1,3 +1,4 @@
+import {InventoryError} from '../../operations/lib/inventory-client';
 import {employeeRunos,employeeModel} from './execution';
 import { proposalFile, proposalOriginal } from './proposal-input';
 import { releaseCatalog } from './catalog';
@@ -30,7 +31,7 @@ export function customerActor(): Actor {
             return customerSnapshot(auth.user);
         } };
 }
-function failure(e: unknown) { const code = e instanceof Error ? e.message : 'core_unavailable'; const status = code === 'core_unauthenticated' || code === 'operations_unauthenticated' ? 401 : code === 'core_not_found' ? 404 : code.includes('forbidden') || code.includes('not_associated') || code === 'capacity_exceeded' ? 403 : code.includes('conflict') || code.includes('changed') || code.includes('stale') ? 409 : code.startsWith('config_') ? (/paused|restricted/.test(code)?403:/changed|conflict/.test(code)?409:400) : code.startsWith('core_') && !['core_unavailable', 'core_authority_unavailable'].includes(code) ? 400 : 503; return NextResponse.json({ error: status === 503 ? 'core_unavailable' : code }, { status, headers: { 'Cache-Control': 'no-store' } }); }
+function failure(e: unknown) { const code = e instanceof Error ? e.message : 'core_unavailable'; const inventory=/^(inventory_[a-z0-9_]+|METERING_PROFILE_DISABLED|REPORTER_REVOKED|REPORTER_SCOPE_MISMATCH|GAUGE_SNAPSHOT_CONFLICT)$/.test(code); const status = e instanceof InventoryError?e.status>=500?503:e.status:code === 'core_unauthenticated' || code === 'operations_unauthenticated' ? 401 : code === 'core_not_found' ? 404 : code.includes('forbidden') || code.includes('not_associated') || code === 'capacity_exceeded' ? 403 : code.includes('conflict') || code.includes('changed') || code.includes('stale') ? 409 : code.startsWith('config_') ? (/paused|restricted/.test(code)?403:/changed|conflict/.test(code)?409:400) : code.startsWith('core_') && !['core_unavailable', 'core_authority_unavailable'].includes(code) ? 400 : 503; return NextResponse.json({ error: status === 503&&!inventory ? 'core_unavailable' : code }, { status, headers: { 'Cache-Control': 'no-store' } }); }
 async function boundedBody(req: Request, max: number) {
     const chunks: Uint8Array[] = [];
     let size = 0;
@@ -100,7 +101,7 @@ async function handle(req: Request, actor: Actor, realm: 'workforce' | 'customer
             const original = await originalSource(actor, id, u.searchParams.get('asset') ?? '');
             return new Response(new Uint8Array(original.bytes), { headers: { 'Content-Type': original.mime, 'Content-Disposition': "attachment; filename*=UTF-8''" + encodeURIComponent(original.filename), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
         }
-        return NextResponse.json(id ? view === 'production' ? await productionView(actor, id) : view === 'published' ? await publishedView(actor, id, u.searchParams.get('q') ?? '') : revision ? await readRevision(actor, id, revision) : release ? await readRelease(actor, id, release) : await detail(actor, id) : await overview(actor), { headers: { 'Cache-Control': 'no-store' } });
+        return NextResponse.json(id ? view === 'production' ? await productionView(actor, id,undefined,u.searchParams.get('task')??undefined) : view === 'published' ? await publishedView(actor, id, u.searchParams.get('q') ?? '') : revision ? await readRevision(actor, id, revision) : release ? await readRelease(actor, id, release) : await detail(actor, id) : await overview(actor), { headers: { 'Cache-Control': 'no-store' } });
     }
     if (req.headers.get('content-type')?.includes('multipart/form-data')) {
         const bytes = await boundedBody(req, 9 * 1024 * 1024), form = await new Response(bytes, { headers: { 'Content-Type': req.headers.get('content-type')! } }).formData(), file = form.get('file');
