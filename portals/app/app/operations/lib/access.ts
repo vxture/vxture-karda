@@ -10,7 +10,7 @@ import {cookies} from 'next/headers';
 import {Pool,type PoolClient} from 'pg';
 import {operationsConfig} from './config';
 import {getAuthUser} from './session';
-import {type OpsPermission} from './identity';
+import {OPS_PERMISSIONS,type OpsPermission} from './identity';
 import {currentAuthority,validateAssociation,runtimeAuthority,withPlatformAuthority,type ProductAssociation} from './authority';
 let pool:Pool|undefined;
 export function operationsPool(){return pool??=new Pool({connectionString:process.env.DATABASE_URL,max:5,connectionTimeoutMillis:5000,statement_timeout:15000});}
@@ -19,7 +19,7 @@ export async function operator(){return(await operatorContext()).sub;}
 export function withOperatorAuthority<T>(actor:{sub:string;rpsid:string},work:()=>Promise<T>){return withPlatformAuthority(runtimeAuthority(actor),work);}
 export interface Grant {id:string;role_id:string;code:string;permissions:OpsPermission[];scope:{type:'product'}|{type:'libraries';ids:string[]};revision:number}
 export interface Access {association:ProductAssociation;grants:Grant[];permissions:OpsPermission[]}
-export function permits(access:Access,permission:OpsPermission,libraryId?:string){if(permission==='operations.enter')return true;if(permission==='members.manage'||permission==='roles.manage')return access.association.role==='owner';return access.grants.some(g=>g.permissions.includes(permission)&&(g.scope.type==='product'||!!libraryId&&g.scope.ids.includes(libraryId)));}
+export function permits(access:Access,permission:OpsPermission,libraryId?:string){if(access.association.role==='owner')return true;if(permission==='operations.enter')return true;if(permission==='members.manage'||permission==='roles.manage')return access.association.role==='owner';return access.grants.some(g=>g.permissions.includes(permission)&&(g.scope.type==='product'||!!libraryId&&g.scope.ids.includes(libraryId)));}
 export function requirePermission(access:Access,permission:OpsPermission,libraryId?:string){if(!permits(access,permission,libraryId))throw Error('operations_forbidden');}
 /** Mirrors observed facts for management display, never treats that mirror as authority. */
 export async function readAccess(db:PoolClient,sub:string,association:ProductAssociation):Promise<Access>{
@@ -28,7 +28,7 @@ export async function readAccess(db:PoolClient,sub:string,association:ProductAss
  if(previous&&(!previous.active||previous.environment!==association.environment))await db.query("UPDATE karda_kb.ops_role_assignment SET state='suspended',revision=revision+1,updated_at=now() WHERE sub=$1 AND state='active'",[sub]);
  await db.query("INSERT INTO karda_kb.ops_platform_member(sub,platform_role,active,authority_version,environment) VALUES($1,$2,true,$3,$4) ON CONFLICT(sub) DO UPDATE SET platform_role=EXCLUDED.platform_role,active=true,authority_version=EXCLUDED.authority_version,environment=EXCLUDED.environment,observed_at=now()",[sub,association.role,association.authorizationVersion,association.environment]);
  const grants=(await db.query<Grant>("SELECT a.id,a.role_id,r.code,r.permissions,a.scope,a.revision FROM karda_kb.ops_role_assignment a JOIN karda_kb.ops_role r ON r.id=a.role_id WHERE a.sub=$1 AND a.state='active' AND r.state='active' ORDER BY a.id FOR SHARE OF a,r",[sub])).rows;
- const permissions=new Set<OpsPermission>(['operations.enter']);if(association.role==='owner'){permissions.add('members.manage');permissions.add('roles.manage');}for(const g of grants)for(const p of g.permissions)if(p!=='members.manage'&&p!=='roles.manage')permissions.add(p);
+ const permissions=new Set<OpsPermission>(['operations.enter']);if(association.role==='owner'){for(const p of OPS_PERMISSIONS)permissions.add(p);}for(const g of grants)for(const p of g.permissions)if(p!=='members.manage'&&p!=='roles.manage')permissions.add(p);
  return{association,grants,permissions:[...permissions]};
 }
 export async function authorize(db:PoolClient,sub:string,permission:OpsPermission,libraryId?:string){const authority=currentAuthority(),association=validateAssociation(await authority.access(),sub,authority.environment),access=await readAccess(db,sub,association);requirePermission(access,permission,libraryId);return access;}

@@ -1,3 +1,4 @@
+import {InventoryAcknowledgementFence} from './inventory-recovery';
 /** Operations scope reuses storage_watermark as the durable snapshot outbox. */
 import type {Pool,PoolClient} from 'pg';
 import {corePool} from '../core/repository';
@@ -47,9 +48,16 @@ export async function admitOperations(db:PoolClient,a:OperationsStorage,bytes:bi
  const current=BigInt((await db.query('SELECT karda_kb.core_operations_storage_inventory() AS value')).rows[0].value),unreported=current>BigInt(c.value)?current-BigInt(c.value):0n;
  if(bytes+unreported>BigInt(c.remaining))throw Error('capacity_exceeded');
 }
+const acknowledgementFence=new InventoryAcknowledgementFence();
 let busy=false;
 export async function operationsInventoryPass(pool:Pool=corePool(),client?:OperationsInventoryClient){
- if(busy)return;busy=true;try{const a=await prepareOperations(pool,client);return{scope:a.scope,pending:false};}finally{busy=false;}
+ if(busy)return;busy=true;try{
+ const transport=client??operationsInventory();
+ const id=stableId('inventory:operations:'+operationsProductId()+':'+deploymentEnvironment());
+ const row=(await pool.query('SELECT confirmed_at FROM karda_kb.storage_watermark WHERE scope_id=$1',[id])).rows[0];
+ acknowledgementFence.observe(id,row?.confirmed_at??null,()=>transport.reset());
+ const a=await prepareOperations(pool,transport);return{scope:a.scope,pending:false};
+ }finally{busy=false;}
 }
 export async function inventoryDiagnostics(pool:Pool=corePool()){
  const id=stableId('inventory:operations:'+operationsProductId()+':'+deploymentEnvironment());
