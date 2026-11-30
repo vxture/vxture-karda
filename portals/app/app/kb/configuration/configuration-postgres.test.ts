@@ -115,6 +115,12 @@ test('T5 real PG: inherited/overridden/forced configuration, isolated scopes, cu
         const interrupted = await runTask(actor, library, inFlight.taskId, { objects: tightening as any }, pool);
         assert.equal(interrupted.done, false);
         assert.ok('error' in interrupted);assert.equal(interrupted.error, 'config_production_paused');
+        await apply(manager,'tenant',ownScope,{'sync.minIntervalMinutes':60,'production.automaticEnabled':false});
+        const connectionId=randomUUID(),connectionConfig={kind:'api',name:'T5 frequency fixture',url:'https://example.gov/api',discovery:'links',includePaths:[],excludePaths:[],maxPages:20,intervalMinutes:1,reconcile:false,auth:'none',headerName:'',api:{itemsPath:'items',idPath:'id',titlePath:'title',contentPath:'text',deletedPath:'',nextPath:'next',pagination:'next',parameter:'page',start:1,pageSize:100,cursorPath:'cursor',cursorParameter:'cursor'}};
+        await assert.rejects(productionCommand(actor,{action:'connectionSave',id:library,connectionId,expectedRevision:0,note:'Reject interval',rights:'Fixture',config:connectionConfig},undefined,pool),/config_sync_interval/);
+        await productionCommand(actor,{action:'connectionSave',id:library,connectionId,expectedRevision:0,note:'Valid interval',rights:'Fixture',config:{...connectionConfig,intervalMinutes:60}},undefined,pool);
+        const scheduled=await productionCommand(actor,{action:'sync',id:library,connectionId,requestId:randomUUID(),note:'Valid sync'},undefined,pool);
+        await assert.rejects(runTask(actor,library,String(scheduled.taskId),{automatic:true},pool),/config_automatic_paused/);
         // Version audit is readable only in the authorized scope and records reasons without knowledge bodies.
         assert.ok((await configurationView(manager, 'library', library, pool)).versions.every(v => v.note === 'T5 isolated acceptance fixture'));
         state.stamp = 'changed';

@@ -56,7 +56,7 @@ export function validate(values: unknown, level: Level): Record<string, any> { i
         if (u.protocol !== 'https:' || u.username || u.password || u.hash)
             throw Error('config_invalid_value');
     }
-    if (key === 'supply.defaultService' && v && !/^[a-f0-9-]{36}$/i.test(String(v)) || key === 'supply.kbIds' && (v as any[]).some(x => !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(x)))
+    if (key === 'supply.defaultService' && v && !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(String(v)) || key === 'supply.kbIds' && (v as any[]).some(x => !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(x)))
         throw Error('config_invalid_value');
     result[key] = v;
 } return result; }
@@ -92,7 +92,7 @@ export function effective(layers: Layer[]) { const values: Record<string, any> =
                 v = candidate;
             chain.push({ level, revision: l.revision, requested: candidate, effective: v, constrained: fingerprint(candidate) !== fingerprint(v), previous: before });
         }
-    values[key] = v;
+    for(const step of chain)step.constrained=fingerprint(step.requested)!==fingerprint(v);values[key] = v;
     explain[key] = { value: v, source: chain.at(-1)?.level ?? 'factory', chain, consumer: d.consumer, timing: d.timing };
 } const scopes=layers.map(l=>l.values['supply.kbIds']).filter((v:any)=>Array.isArray(v)&&v.length);const scopeDenied=scopes.length>0&&scopes.reduce((a:string[],b:string[])=>a.filter(x=>b.includes(x))).length===0;return { scopeDenied,schema: REGISTRY_VERSION, values, explain, revisions: layers.map(l => ({ level: l.level, scope: l.scope_key, revision: l.revision })), hash: fingerprint(layers) }; }
 export type Effective = ReturnType<typeof effective>;
