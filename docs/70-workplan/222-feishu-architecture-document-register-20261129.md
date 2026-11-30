@@ -1,6 +1,6 @@
 # 飞书 VX-KARDA 关键文档登记
 
-更新：2026-11-29。状态：归档完成；仅文档工作，无软件实现或部署。
+更新：2026-11-30。状态：原有云端架构文档已归档；T1–T5软件现已上线。飞书最终交付状态尚未同步，不能将旧云端“待实施”当当前状态。
 
 ## 总入口
 
@@ -14,8 +14,8 @@
 | [01 产品定位、知识体系与运营团队职责](https://vxturestudio.feishu.cn/wiki/Fv0uwIwZXi9bd1kEXpKcTXWrnyb) | 30-design/370，按 ADR-004/390 修正的产品原则 | 协作阅读版已保存 |
 | [02 架构决策 ADR-004 与方案取舍](https://vxturestudio.feishu.cn/wiki/XlAlwEcuNiqP66k7aMFcEF9Wnae) | 30-design/380；30-design/decisions/ADR-004 | Accepted 决策已归档 |
 | [03 统一知识核心详细设计基线](https://vxturestudio.feishu.cn/wiki/IiytwpDEAi5WK2kr4h7cWo12nNS) | 30-design/390 | v1 设计基线已归档 |
-| [04 统一知识平台实施批次与交付清单](https://vxturestudio.feishu.cn/wiki/GAqcwaYPYiGQdGkT9jhctK9nnnf) | 70-workplan/220 | T1–T5 均待实施 |
-| [05 统一知识核心验收准则 A01–A26](https://vxturestudio.feishu.cn/wiki/KL7QwCN9fii4Q4kTgzxcAJpVnHf) | 70-workplan/221 | 标准已定义，运行验收未执行 |
+| [04 统一知识平台实施批次与交付清单](https://vxturestudio.feishu.cn/wiki/GAqcwaYPYiGQdGkT9jhctK9nnnf) | 70-workplan/220 | 云端旧状态待更新；仓库T1–T5软件已上线 |
+| [05 统一知识核心验收准则 A01–A26](https://vxturestudio.feishu.cn/wiki/KL7QwCN9fii4Q4kTgzxcAJpVnHf) | 70-workplan/221 | 云端验收状态待更新；软件自动通过，真实/外部待验 |
 | [Karda 产品运营接口与配置要求](https://vxturestudio.feishu.cn/wiki/DQJ7wEy5WiZ6HSk1pmFcc9eKnQc) | 既有平台接入配置文档 | 保留原页，在索引引用 |
 
 以上新增总索引与五份正文均位于 VX-KARDA 子页面目录。已通过浏览器刷新后检查开头、后半部分和末尾，确认云端保存；属于精炼协作阅读版，不宣称逐字复制 Markdown。
@@ -29,3 +29,13 @@
 ## T1 实施记录补充
 
 - [06 T1统一知识核心实施与验收记录](https://vxturestudio.feishu.cn/wiki/QyXqw00jWipJ0zkoa6acozpznWd)：223计划、400实现映射及650操作说明的协作版。已记录PR414与阶段验收，迁移部署与真实浏览器验收分别回填。
+
+
+## 2026-11-30 收尾同步状态
+
+- [x] 总批次、工程证据和未确认清单已汇总至[228](228-unified-knowledge-construction-closure-20261130.md)。
+- [x] [229待同步包](229-feishu-closure-publication-pack-20261130.md)包含总索引、04/05/06更新要求及“07建设交付与待确认事项”正文，无密钥。
+- [ ] 云端写入及刷新核验：尚未执行。内置浏览器两次service_info超时；Windows Computer Use无法可靠确认浏览器URL，安全检查要求停止。未使用不明目标或声称保存成功。
+- [ ] 新07飞书URL：尚未创建，待浏览器恢复后登记。
+
+原有总索引/01–06链接保留。未确认的真实用户、外部协议与业务验收均按229正文标记，不等于通过。用户本轮授权收尾与同步，无需再次请求发布同一批文档的批准；工具恢复且身份可用后继续执行既定同步。

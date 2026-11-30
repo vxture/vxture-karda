@@ -1,3 +1,7 @@
+[T1-T5 construction closure and pending acceptance](228-unified-knowledge-construction-closure-20261130.md): all five software batches released, current v0.12.76; real UI/external acceptance remains explicitly pending.
+
+[Feishu closure synchronization pack](229-feishu-closure-publication-pack-20261130.md): exact update targets and publication text prepared; cloud write NOT completed because browser control failed URL safety validation.
+
 [T5 layered product/tenant configuration approval plan](227-t5-layered-product-tenant-configuration-plan-20261130.md): T5.1-T5.6 + R1/R2 proposed, not approved or implemented; 16 acceptance scenarios and real consumer integration. T4 software released v0.12.75, real UI/external acceptance pending.
 
 [T4 default-open Agent knowledge services approval plan](226-t4-default-open-agent-knowledge-services-plan-20261130.md): T4.1-T4.6 + R1/R2 approved; PR418 whole-module implementation/stage acceptance in progress.
@@ -1184,3 +1188,8 @@ No new application release yet. Full evidence and ordered continuation:
 - [223 T1统一资源、知识核心与隔离底座审批计划](223-t1-unified-knowledge-core-plan-20261129.md)：T1.1–T1.6＋R1/R2，V01–V12验收，待用户批准，未实施。
 
 - [224 T2同一生产全流程与双端工作台审批计划](224-t2-unified-production-workspaces-plan-20261129.md)：T2.1–T2.6＋R1/R2、V01–V15，待批准，未实施。
+
+
+## T5软件正式交付状态
+
+2026-11-30：T5.1–T5.6软件整体交付并上线v0.12.76/d6415affcc07e77994b78c364803cd2ad6f1af84。PR421/422合并；最终分支CI46340403866/scan46340403878及mainCI46340858273/scan46340858343全部通过，1259应用+7Java零失败/跳过。0058固定SHA迁移46341326194成功155/155表；正式部署46341516381成功。线上health/ready200确认版本与SHA，db/redis/storageConfig/Jena均ok；双域配置API匿名/伪造401，租户configuration307直接Accounts回跳，运营settings307独立门禁，RSC含重定向。首轮ready/运营页面连接超时已定点复核通过，完整证据temp/t5-live-first.json和t5-live-v76.json保留。真实员工/客户界面、实际390px/#409、正式Agent/上游协议/计量/连接器及飞书最终同步仍待验。
