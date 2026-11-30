@@ -1,6 +1,13 @@
 import {coreConfig,enabled,sourceAllowed,fence} from '../configuration/runtime';
 import {qualityReport} from './quality';
 import {checkReleaseQualification} from './publication';
+import {ExecutionError} from '../../operations/lib/execution-client';
+import type {OperationsModel} from './operations-model';
+import {extractContent} from '../retrieval/generation';
+import {EXTRACTION_SYSTEM_PROMPT,parseExtractionResponse,rebase} from '../atlas/extract';
+import {extractVectors,extractModelCode} from '../atlas/embed';
+import {extractSelection,embedSelection} from '../atlas/selection';
+import {renderOcrPages,ocrPayload} from '../processing/pdf-ocr';
 import { QuotaError, UnavailableError } from '../processing/orchestrator';
 import { getExtractionClient } from '../atlas/extract';
 import { windowDocument } from '../assertions/extract-run';
@@ -25,6 +32,8 @@ import { AtlasEmbedClient } from '../atlas/embed';
 import { buildProjection, validateProjection, type ProjectedRevision } from './projection';
 export interface WorkerDeps {
     objects?: ObjectStore;
+    operations?:OperationsModel;
+    render?:typeof renderOcrPages;
     normalize?: typeof normalizeSource;
     transport?: Transport;
     jena?: typeof validateProjection;
@@ -60,17 +69,20 @@ export async function runTask(actor: Actor, kb: string, taskId: string, deps: Wo
         if (!claimed)
             return { done: true, duplicate: true };
         task = claimed;
+        if(claimed.checkpoint.operationsRevoked)throw Error('core_execution_revoked');
+        if(claimed.checkpoint.operationsGrantIntent)throw Error('core_execution_authorization_required');
         const t = claimed;
         const inputs = await scoped(actor, action, kb, async (db, s) => { await guard(db, t);const policy=await coreConfig(db,s,kb);enabled(policy);if(deps.automatic&&!policy.values['production.automaticEnabled'])throw Error('config_automatic_paused');fence((t.input.effectiveConfig as any)??policy,policy);return { s, source: t.source_id ? await currentSource(db, kb, t.source_id) : null, asset: t.asset_id ? (await db.query('SELECT * FROM karda_kb.knowledge_source_asset WHERE id=$1', [t.asset_id])).rows[0] : null, connection: t.connection_id ? (await db.query('SELECT * FROM karda_kb.knowledge_source_connection WHERE id=$1', [t.connection_id])).rows[0] : null, snapshot: t.source_revision_id ? (await db.query('SELECT * FROM karda_kb.knowledge_source_snapshot WHERE revision_id=$1', [t.source_revision_id])).rows[0] : null, projection: t.release_id ? (await db.query('SELECT p.*,r.manifest,r.audience,r.disclosure_id,r.manifest_hash FROM karda_kb.knowledge_release_projection p JOIN karda_kb.knowledge_release r ON r.id=p.release_id WHERE p.release_id=$1', [t.release_id])).rows[0] : null, rows: t.release_id ? (await db.query<ProjectedRevision>('SELECT r.* FROM karda_kb.knowledge_release_member m JOIN karda_kb.knowledge_revision r ON r.id=m.revision_id AND r.kb_id=m.kb_id WHERE m.release_id=$1 ORDER BY r.content_id', [t.release_id])).rows : [] }; }, pool);
         let parsed: SourceSnapshot | undefined, visual: unknown, scan: Scan | undefined, project: ReturnType<typeof buildProjection> | undefined, vector: unknown, extracted: PreparedAssertion[] | undefined, extractRejected: unknown;
         const checkpoint = { ...t.checkpoint };
-        const external = async <T>(key: string, call: () => Promise<T>): Promise<T> => { const saved = checkpoint[key] as {
+        const external = async <T>(key: string, call: () => Promise<T>, metadata:Record<string,unknown>={}): Promise<T> => { const saved = checkpoint[key] as {
             state: string;
             value?: T;
         } | undefined; if (saved?.state === 'done')
             return saved.value as T; if (saved?.state === 'calling')
             throw Error('core_external_outcome_unknown'); const store = async (value: unknown) => scoped(actor, action, kb, async (db, current) => { if (fingerprint(current) !== fingerprint(inputs.s))
-            throw Error('core_authority_changed'); await guard(db, t);const policy=await coreConfig(db,current,kb);enabled(policy);fence((t.input.effectiveConfig as any)??policy,policy);checkpoint[key] = value; await db.query('UPDATE karda_kb.knowledge_production_task SET checkpoint=$2 WHERE id=$1', [t.id, JSON.stringify(checkpoint)]); }, pool); await store({ state: 'calling' }); const value = await call(); await store({ state: 'done', value }); return value; };
+            throw Error('core_authority_changed'); await guard(db, t);const policy=await coreConfig(db,current,kb);enabled(policy);fence((t.input.effectiveConfig as any)??policy,policy);checkpoint[key] = value; await db.query('UPDATE karda_kb.knowledge_production_task SET checkpoint=$2 WHERE id=$1', [t.id, JSON.stringify(checkpoint)]); }, pool); await store({ state: 'calling',...metadata }); let value:T;try{value=await call();}catch(error){if(metadata.callId)throw Error('core_external_outcome_unknown');throw error;} await store({ state: 'done',...metadata, value }); return value; };
+        const modelPost=async(key:string,path:string,body:Record<string,unknown>)=>{const prior=checkpoint[key] as any;if(prior?.state==='done')return prior.value;if(prior?.state==='calling')throw Error('core_external_outcome_unknown');if(!deps.operations)throw Error('core_operations_model_accounting_required');const callId=stableId(t.id+':'+key+':'+String((checkpoint.operationsRecovery as any)?.[key]??0));await scoped(actor,action,kb,async db=>{await guard(db,t);},pool);const ticket=await deps.operations.prepare(t.id,callId);return external(key,()=>deps.operations!.post(ticket,path,{...body,taskId:t.id,requestId:callId}),{callId,executionId:ticket.executionId,costSubjectId:ticket.costSubjectId,environment:ticket.environment,path,startedAt:new Date().toISOString()});};
         await scoped(actor,action,kb,async(db,s)=>{const policy=await coreConfig(db,s,kb);enabled(policy);if(inputs.asset)sourceAllowed((t.input.effectiveConfig as any)??policy,inputs.asset.mime,Number(inputs.asset.byte_size));},pool);const objects = deps.objects ?? getRawObjectStore();
         let bytes: Buffer | null = null;
         if (inputs.asset) {
@@ -100,15 +112,13 @@ export async function runTask(actor: Actor, kb: string, taskId: string, deps: Wo
         else if (t.kind === 'ocr') {
             if (!bytes || inputs.asset?.mime !== 'application/pdf')
                 throw Error('core_ocr_pdf_required');
-            if (inputs.s.kind === 'platform')
-                throw Error('core_operations_model_accounting_required');
             const core = getAtlasCore();
-            if (!core || !inputs.s.tenant || !inputs.s.workspace)
+            if (inputs.s.kind!=='platform'&&(!core || !inputs.s.tenant || !inputs.s.workspace))
                 throw Error('core_model_unavailable');
             const model = String(t.input.model ?? '');
             if (!model)
                 throw Error('core_model_required');
-            parsed = await external('ocr', async () => (await recognizePdf(core, { org: inputs.s.tenant!, ws: inputs.s.workspace! }, t.id, model, bytes!)).snapshot);
+            if(inputs.s.kind==='platform'){if(!deps.operations)throw Error('core_operations_model_accounting_required');const images=await (deps.render??renderOcrPages)(bytes!);const body={task:'ocr',modelCode:model,maxTokens:8192,pages:images.map((imageBase64,pageIndex)=>({pageIndex,imageBase64}))};if(Buffer.byteLength(JSON.stringify(body))>16*1024*1024)throw Error('ocr_image_budget');parsed=ocrPayload(await modelPost('ocr','/v1/parse',body),bytes!,images.length,model).snapshot;}else parsed = await external('ocr', async () => (await recognizePdf(core!, { org: inputs.s.tenant!, ws: inputs.s.workspace! }, t.id, model, bytes!)).snapshot);
         }
         else if (t.kind === 'scan') {
             const c = inputs.connection;
@@ -118,9 +128,7 @@ export async function runTask(actor: Actor, kb: string, taskId: string, deps: Wo
             scan = await scanPage((t.checkpoint.scan ?? t.input.initial) as Scan, cfg, secret, c.heads as Head[], deps.transport ?? publicGet);
         }
         else if (t.kind === 'process' && t.input.mode === 'model') {
-            if (inputs.s.kind === 'platform')
-                throw Error('core_operations_model_accounting_required');
-            if (!inputs.s.tenant || !inputs.s.workspace)
+            if (inputs.s.kind!=='platform'&&(!inputs.s.tenant || !inputs.s.workspace))
                 throw Error('core_scope_required');
             const windows = windowDocument(inputs.source.body);
             if (windows.length > 20)
@@ -130,7 +138,7 @@ export async function runTask(actor: Actor, kb: string, taskId: string, deps: Wo
                 const live = await actor.resolve();
                 if (fingerprint(live) !== (inputs.s.homeAuthority??fingerprint(inputs.s)))
                     throw Error('core_authority_changed');
-                raw.push(...await external('extract_' + windowIndex, () => client.extract({ window, tenantId: inputs.s.tenant!, workspaceId: inputs.s.workspace!, taskId: t.id })));
+                if(inputs.s.kind==='platform'){const value=await modelPost('extract_'+windowIndex,'/v1/chat',{...extractSelection(),messages:[{role:'system',content:EXTRACTION_SYSTEM_PROMPT},{role:'user',content:window.text}],temperature:0,maxTokens:8192});const content=extractContent(value);if(content===null)throw Error('core_model_response_invalid');raw.push(...rebase(parseExtractionResponse(content),window.baseOffset));}else raw.push(...await external('extract_' + windowIndex, () => client.extract({ window, tenantId: inputs.s.tenant!, workspaceId: inputs.s.workspace!, taskId: t.id })));
             }
             const prepared = prepare(raw, { documentId: inputs.source.content_id, documentVersion: inputs.source.version, textLength: inputs.source.body.length }, inputs.source.body);
             extracted = prepared.accepted;
@@ -145,12 +153,10 @@ export async function runTask(actor: Actor, kb: string, taskId: string, deps: Wo
             if (inputs.projection.required.vector) {
                 if (project.search.length > 100)
                     throw Error('core_vector_budget');
-                if (inputs.s.kind === 'platform')
-                    throw Error('core_operations_model_accounting_required');
                 const core = getAtlasCore();
-                if (!core || !inputs.s.tenant || !inputs.s.workspace)
+                if (inputs.s.kind!=='platform'&&(!core || !inputs.s.tenant || !inputs.s.workspace))
                     throw Error('core_model_unavailable');
-                vector = await external('vector', () => new AtlasEmbedClient(core, { context: async () => ({ org: inputs.s.tenant!, ws: inputs.s.workspace! }), taskId: t.id }).embed(project!.search.map(x => x.title + '\n' + x.body).slice(0, 100), inputs.projection.required.model ?? null));
+                if(inputs.s.kind==='platform'){const texts=project!.search.map(x=>x.title+'\n'+x.body).slice(0,100);if(texts.length){const value=await modelPost('vector','/v1/embed',{...embedSelection(inputs.projection.required.model??null),texts});const vectors=extractVectors(value),modelCode=extractModelCode(value);if(!vectors||vectors.length!==texts.length||!modelCode||vectors.some(v=>!v.length||v.some(n=>!Number.isFinite(n))))throw Error('core_model_response_invalid');vector={vectors,modelCode};}else vector={vectors:[],modelCode:'none'};}else vector = await external('vector', () => new AtlasEmbedClient(core!, { context: async () => ({ org: inputs.s.tenant!, ws: inputs.s.workspace! }), taskId: t.id }).embed(project!.search.map(x => x.title + '\n' + x.body).slice(0, 100), inputs.projection.required.model ?? null));
             }
         }
         return await scoped(actor, action, kb, async (db, s) => {
@@ -247,7 +253,7 @@ export async function runTask(actor: Actor, kb: string, taskId: string, deps: Wo
         }, pool);
     }
     catch (e) {
-        const code = e instanceof QuotaError ? 'core_model_quota_required' : e instanceof UnavailableError ? 'core_model_access_required' : e instanceof Error && /^[a-z][a-z_0-9]+$/.test(e.message) ? e.message : 'core_production_unavailable';
+        const code = e instanceof ExecutionError ? (/QUOTA/.test(e.code)?'core_model_quota_required':/REVOKED|POLICY|TOKEN/.test(e.code)?'core_execution_revoked':e.code.startsWith('core_')?e.code:'core_operations_execution_required') : e instanceof QuotaError ? 'core_model_quota_required' : e instanceof UnavailableError ? 'core_model_access_required' : e instanceof Error && /^[a-z][a-z_0-9]+$/.test(e.message) ? e.message : 'core_production_unavailable';
         if (!task)
             throw e;
         if (task) {

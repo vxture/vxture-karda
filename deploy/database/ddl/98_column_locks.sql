@@ -530,3 +530,6 @@ REVOKE UPDATE,DELETE ON karda_kb.config_profile,karda_kb.config_version FROM kar
 GRANT UPDATE(revision,"values",updated_by,updated_at) ON karda_kb.config_profile TO karda_svc;
 REVOKE INSERT,UPDATE,DELETE ON karda_kb.ops_product_settings,karda_kb.ops_product_settings_version,karda_kb.supply_preference FROM karda_svc;
 -- END LAYERED CONFIGURATION LOCKS
+
+REVOKE ALL ON FUNCTION karda_kb.core_storage_inventory(UUID),karda_kb.core_pending_execution_tasks() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION karda_kb.core_storage_inventory(UUID),karda_kb.core_pending_execution_tasks() TO karda_svc;

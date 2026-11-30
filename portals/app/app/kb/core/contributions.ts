@@ -1,5 +1,4 @@
 import { sourceHash } from '../processing/source-snapshot';
-import { platformLimit, validateCapacityLimit } from '../lib/capacity';
 import { previousCommand, saveCommand } from './command-receipt';
 /** Proposals carry typed changes; only an atomic merge changes the knowledge head. */
 import type { Pool } from 'pg';
@@ -100,12 +99,7 @@ export async function contributionCommand(actor: Actor, c: Record<string, unknow
                             if (attachment) {
                                 if (attachment.state !== 'ready' || v.kind !== 'source' || sourceHash(v.body) !== attachment.textHash)
                                     throw Error('core_proposal_input_pending');
-                                if (s.workspace) {
-                                    const limit = validateCapacityLimit(await platformLimit(s.workspace, 'storage.bytes'));
-                                    const used = Number((await db.query('SELECT karda_kb.core_storage_used() AS used')).rows[0].used);
-                                    if (limit !== -1 && used + attachment.bytes > limit && attachment.billingWorkspace !== s.workspace)
-                                        throw Error('capacity_exceeded');
-                                }
+                                // Original already reserved against the target asset owner; merge adds a reference, not bytes.
                                 await db.query('INSERT INTO karda_kb.knowledge_source_asset(id,space_id,kb_id,source_id,mime,filename,object_key,byte_size,binary_hash) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)', [attachment.assetId, s.space, kb, change.contentId, attachment.mime, attachment.filename, attachment.objectKey, attachment.bytes, attachment.hash]);
                                 await db.query('INSERT INTO karda_kb.knowledge_source_snapshot(revision_id,space_id,kb_id,asset_id,parser_version,text_hash,locators) VALUES($1,$2,$3,$4,$5,$6,$7)', [saved.revisionId, s.space, kb, attachment.assetId, attachment.parser, sourceHash(v.body), JSON.stringify(attachment.locators)]);
                             }

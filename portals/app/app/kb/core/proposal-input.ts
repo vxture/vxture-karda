@@ -8,7 +8,8 @@ import { getRawObjectStore, type ObjectStore } from '../storage/objectstore';
 import { sourceHash } from '../processing/source-snapshot';
 import { normalizeSource } from '../processing/source-normalizer';
 import { canonicalText, parseFastPath } from '../processing/ir';
-import { platformLimit, validateCapacityLimit } from '../lib/capacity';
+import {prepareStorage,admitStorage,queueStorage,flushStorage} from './storage';
+import type {GaugeTransport} from '../storage/gauge';
 export async function proposalFile(actor: Actor, kb: string, input: {
     proposalId: string;
     teamId: string;
@@ -16,9 +17,9 @@ export async function proposalFile(actor: Actor, kb: string, input: {
     mime: string;
     bytes: Buffer;
     note: string;
-}, pool?: Pool, objects?: ObjectStore) { uuid(kb); uuid(input.proposalId); uuid(input.teamId); text(input.note, 2000); if (!input.bytes.length || input.bytes.length > 8388608)
+}, pool?: Pool, objects?: ObjectStore,gauge?:GaugeTransport) { uuid(kb); uuid(input.proposalId); uuid(input.teamId); text(input.note, 2000); if (!input.bytes.length || input.bytes.length > 8388608)
     throw Error('core_source_budget'); const home = await actor.resolve(); if (!permitted(home, 'edit', kb))
-    throw Error('core_forbidden'); const hash = sourceHash(input.bytes), assetId = stableId('proposal:' + input.proposalId + ':' + hash), sourceId = stableId('proposal-source:' + assetId), store = objects ?? getRawObjectStore(); const reserved = await scoped(actor, 'read', kb, async (db, s) => { sourceAllowed(await coreConfig(db,s,kb),input.mime,input.bytes.length);if (s.collaboration?.contentIds.length)
+    throw Error('core_forbidden'); const workspace=await scoped(actor,'read',kb,async db=>(await db.query('SELECT workspace_id FROM karda_kb.knowledge_base WHERE id=$1',[kb])).rows[0].workspace_id,pool),admission=await prepareStorage(workspace,pool,gauge); const hash = sourceHash(input.bytes), assetId = stableId('proposal:' + input.proposalId + ':' + hash), sourceId = stableId('proposal-source:' + assetId), store = objects ?? getRawObjectStore(); const reserved = await scoped(actor, 'read', kb, async (db, s) => { sourceAllowed(await coreConfig(db,s,kb),input.mime,input.bytes.length);if (s.collaboration?.contentIds.length)
     throw Error('core_full_scope_required'); const teams = (await db.query('SELECT karda_kb.core_team_directory() AS value')).rows[0].value.teams; if (!teams.some((t: any) => t.id === input.teamId && t.state === 'active') || s.collaboration && s.collaboration.teamId !== input.teamId)
     throw Error('core_team_membership_required'); let p = (await db.query('SELECT * FROM karda_kb.knowledge_change_proposal WHERE id=$1 AND kb_id=$2 FOR UPDATE', [input.proposalId, kb])).rows[0]; if (p && (p.author !== actorKey(s) || !['draft', 'returned'].includes(p.state)))
     throw Error('core_invalid_state'); if (!p) {
@@ -26,14 +27,8 @@ export async function proposalFile(actor: Actor, kb: string, input: {
     p = { attachments: [], revision: 1 };
 } const previous = p.attachments.find((x: any) => x.assetId === assetId); if (previous)
     return { space: s.space, revision: p.revision, meta: previous, done: previous.state === 'ready' }; if (p.attachments.length >= 20)
-    throw Error('core_source_budget'); if (home.workspace) {
-    const limit = validateCapacityLimit(await platformLimit(home.workspace, 'storage.bytes'));
-    await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', ['karda:storage:' + home.workspace]);
-    const used = Number((await db.query('SELECT karda_kb.core_storage_used() AS used')).rows[0].used);
-    if (limit !== -1 && used + input.bytes.length > limit)
-        throw Error('capacity_exceeded');
-} const objectId = kb + '_proposal_' + input.proposalId + '_' + assetId, meta = { assetId, sourceId, objectId, objectKey: s.space + '/' + objectId + '/' + hash.slice(0, 2) + '/' + hash, filename: text(input.filename, 255), mime: text(input.mime, 128), hash, bytes: input.bytes.length, billingWorkspace: home.workspace, state: 'reserved' }; await db.query('UPDATE karda_kb.knowledge_change_proposal SET attachments=$2,revision=revision+1,updated_at=now() WHERE id=$1', [input.proposalId, JSON.stringify([...p.attachments, meta])]); await audit(db, s, kb, 'proposalFile', input.note, { proposalId: input.proposalId, assetId, hash, state: 'reserved' }); return { space: s.space, revision: p.revision + 1, meta, done: false }; }, pool); if (reserved.done)
-    return { id: kb, proposalId: input.proposalId, reused: true }; const object = await store.put(reserved.space, reserved.meta.objectId, input.bytes); if (object.contentHash !== hash || object.sizeBytes !== input.bytes.length)
+    throw Error('core_source_budget'); await admitStorage(db,admission,input.bytes.length); const objectId = kb + '_proposal_' + input.proposalId + '_' + assetId, meta = { assetId, sourceId, objectId, objectKey: s.space + '/' + objectId + '/' + hash.slice(0, 2) + '/' + hash, filename: text(input.filename, 255), mime: text(input.mime, 128), hash, bytes: input.bytes.length, billingWorkspace: workspace, state: 'reserved' }; await db.query('UPDATE karda_kb.knowledge_change_proposal SET attachments=$2,revision=revision+1,updated_at=now() WHERE id=$1', [input.proposalId, JSON.stringify([...p.attachments, meta])]); if(admission)await queueStorage(db,admission.workspace); await audit(db, s, kb, 'proposalFile', input.note, { proposalId: input.proposalId, assetId, hash, state: 'reserved' }); return { space: s.space, revision: p.revision + 1, meta, done: false }; }, pool); if (reserved.done)
+    return { id: kb, proposalId: input.proposalId, reused: true }; await flushStorage(admission,pool); const object = await store.put(reserved.space, reserved.meta.objectId, input.bytes); if (object.key!==reserved.meta.objectKey || object.contentHash !== hash || object.sizeBytes !== input.bytes.length)
     throw Error('core_object_mismatch'); const value = input.mime.startsWith('text/') ? canonicalText(input.bytes.toString('utf8')) : null; const parsed = value !== null ? { text: value, parserVersion: 'fast-1', locators: parseFastPath(value).elements.map((e, i) => ({ ...e.range, ordinal: i })) } : await normalizeSource(input.mime, input.bytes); if (!parsed.text.trim() || parsed.text.includes(String.fromCharCode(0)) || parsed.text.length > 500000)
     throw Error('core_text_budget'); return scoped(actor, 'read', kb, async (db, s) => { sourceAllowed(await coreConfig(db,s,kb),input.mime,input.bytes.length);const p = (await db.query('SELECT * FROM karda_kb.knowledge_change_proposal WHERE id=$1 AND kb_id=$2 FOR UPDATE', [input.proposalId, kb])).rows[0]; if (!p || p.author !== actorKey(s) || p.revision !== reserved.revision || !['draft', 'returned'].includes(p.state))
     throw Error('core_conflict'); const attachments = p.attachments.map((a: any) => a.assetId === assetId ? { ...a, state: 'ready', textHash: sourceHash(parsed.text), parser: parsed.parserVersion, locators: parsed.locators } : a); const changes = [...p.changes.filter((x: any) => x.contentId !== sourceId), { contentId: sourceId, expectedVersion: 0, operation: 'save', value: { kind: 'source', title: input.filename, body: parsed.text, uri: 'https://karda.ruyin.work/proposal/' + input.proposalId, rights: '投稿来源权利待人工确认', validity: 'unknown' } }]; await db.query("UPDATE karda_kb.knowledge_change_proposal SET changes=$2,attachments=$3,state='draft',revision=revision+1,updated_at=now() WHERE id=$1", [input.proposalId, JSON.stringify(changes), JSON.stringify(attachments)]); await audit(db, s, kb, 'proposalFile', input.note, { proposalId: p.id, assetId, state: 'ready', parser: parsed.parserVersion }); return { id: kb, proposalId: p.id, sourceId, parsed: true }; }, pool); }
