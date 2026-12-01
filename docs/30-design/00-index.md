@@ -1,5 +1,7 @@
 # 30-design - Architecture, ADRs, domain design, DB schema
 
+[Two management surfaces, unified configuration](480-unified-configuration-two-surfaces.md): product/tenant/library model without personal settings; all16 existing capabilities retained, selective override proposals, shared kernel and migration/acceptance design. Design only; implementation approval pending.
+
 [Public distribution and Agent services](350-public-distribution-agent-services.md): approved B architecture, tenant opt-in and immutable release authorization.
 
 [Product workforce membership, multiple owners and product RBAC](340-product-operations-members-owner-rbac.md): platform owns product owner/member association; Karda owns business roles and scopes. Design pending implementation approval.

@@ -37,7 +37,16 @@ export const REGISTRY: Record<string, Definition> = {
     'graph.maxNodes': { label: "\u56FE\u8C31\u5C55\u793A\u8282\u70B9\u4E0A\u9650", type: 'number', default: 100, min: 1, max: 100, levels: [...standard, 'personal'], merge: 'min', consumer: 'supply graph projection', timing: 'current_fence' },
     'graph.layout': { label: "\u56FE\u8C31\u5E03\u5C40", type: 'enum', default: 'force', options: ['force', 'circular', 'grid'], levels: ['product_default', 'tenant', 'personal'], merge: 'replace', consumer: 'G6 renderer', timing: 'display' }
 };
-export const REGISTRY_VERSION = 'karda-config/v1';
+// Historical personal rows remain auditable but never participate in execution.
+export const REGISTRY_VERSION = 'karda-config/v2';
+export const OPEN_KEYS:Partial<Record<Level,string[]>>={tenant:['production.automaticEnabled','publication.blockWarnings','supply.defaultService','supply.kbIds'],library:['production.automaticEnabled','publication.blockWarnings']};
+export function writableKey(key:string,level:Level){return !!REGISTRY[key]?.levels.includes(level)&&level!=='personal'&&(!OPEN_KEYS[level]||OPEN_KEYS[level]!.includes(key));}
+export function editableValues(values:Record<string,any>,old:Record<string,any>,level:Level){
+ if(level==='personal')throw Error('config_personal_retired');const valid=validate(values,level);
+ for(const [key,value]of Object.entries(valid))if(!writableKey(key,level)&&(!Object.hasOwn(old,key)||fingerprint(old[key])!==fingerprint(value)))throw Error('config_override_closed');
+ return valid;
+}
+export function groupFor(key:string){return key.startsWith('operations.')?'产品信息':/^(production|sync|source)\./.test(key)?'知识建设与运行':key.startsWith('publication.')?'发布质量':key.startsWith('graph.')?'图谱展示':'知识服务';}
 export function validate(values: unknown, level: Level): Record<string, any> { if (!LEVELS.includes(level) || !values || typeof values !== 'object' || Array.isArray(values))
     throw Error('config_invalid_input'); const result: Record<string, any> = {}; for (const [key, v] of Object.entries(values)) {
     const d = REGISTRY[key];
@@ -66,7 +75,7 @@ export interface Layer {
     revision: number;
     values: Record<string, any>;
 }
-export function effective(layers: Layer[]) { const values: Record<string, any> = {}, explain: Record<string, any> = {}; const order: Level[] = ['operations', 'product_default', 'tenant', 'library', 'personal', 'product_force']; for (const [key, d] of Object.entries(REGISTRY)) {
+export function effective(layers: Layer[]) { const values: Record<string, any> = {}, explain: Record<string, any> = {}; const order: Level[] = ['operations', 'product_default', 'tenant', 'library', 'product_force']; for (const [key, d] of Object.entries(REGISTRY)) {
     let v = d.default;
     const chain: any[] = [];
     for (const level of order)
@@ -75,7 +84,7 @@ export function effective(layers: Layer[]) { const values: Record<string, any> =
                 continue;
             const candidate = validate({ [key]: l.values[key] }, level)[key];
             const before = v;
-            const restrict = level === 'product_force' || ['library', 'personal'].includes(level) && d.merge !== 'replace';
+            const restrict = level === 'product_force' || level==='library' && d.merge !== 'replace' && !OPEN_KEYS.library!.includes(key);
             if (restrict) {
                 if (d.merge === 'min')
                     v = Math.min(v, candidate);
@@ -94,6 +103,6 @@ export function effective(layers: Layer[]) { const values: Record<string, any> =
         }
     for(const step of chain)step.constrained=fingerprint(step.requested)!==fingerprint(v);values[key] = v;
     explain[key] = { value: v, source: chain.at(-1)?.level ?? 'factory', chain, consumer: d.consumer, timing: d.timing };
-} const scopes=layers.map(l=>l.values['supply.kbIds']).filter((v:any)=>Array.isArray(v)&&v.length);const scopeDenied=scopes.length>0&&scopes.reduce((a:string[],b:string[])=>a.filter(x=>b.includes(x))).length===0;return { scopeDenied,schema: REGISTRY_VERSION, values, explain, revisions: layers.map(l => ({ level: l.level, scope: l.scope_key, revision: l.revision })), hash: fingerprint(layers) }; }
+} const scopes=layers.filter(l=>l.level!=='personal').map(l=>l.values['supply.kbIds']).filter((v:any)=>Array.isArray(v)&&v.length);const scopeDenied=scopes.length>0&&scopes.reduce((a:string[],b:string[])=>a.filter(x=>b.includes(x))).length===0;return { scopeDenied,schema: REGISTRY_VERSION, values, explain, revisions: layers.map(l => ({ level: l.level, scope: l.scope_key, revision: l.revision })), hash: fingerprint({schema:REGISTRY_VERSION,layers:layers.filter(l=>l.level!=='personal')}) }; }
 export type Effective = ReturnType<typeof effective>;
-export function failure(e: unknown) { const m = e instanceof Error ? e.message : ''; const code = /^config_[a-z_]+$/.test(m) ? m : /unauthenticated|session_revoked/.test(m) ? 'config_unauthenticated' : /forbidden|not_associated/.test(m) ? 'config_forbidden' : /changed|stale/.test(m) ? 'config_conflict' : 'config_unavailable'; return { code, status: /unauthenticated/.test(code) ? 401 : /forbidden/.test(code) ? 403 : /not_found/.test(code) ? 404 : /conflict|changed/.test(code) ? 409 : /invalid|unchanged/.test(code) ? 400 : 503 }; }
+export function failure(e: unknown) { const m = e instanceof Error ? e.message : ''; const code = /^config_[a-z_]+$/.test(m) ? m : /unauthenticated|session_revoked/.test(m) ? 'config_unauthenticated' : /forbidden|not_associated/.test(m) ? 'config_forbidden' : /changed|stale/.test(m) ? 'config_conflict' : 'config_unavailable'; return { code, status: /personal_retired/.test(code)?410:/override_closed/.test(code)?400:/unauthenticated/.test(code) ? 401 : /forbidden/.test(code) ? 403 : /not_found/.test(code) ? 404 : /conflict|changed/.test(code) ? 409 : /invalid|unchanged/.test(code) ? 400 : 503 }; }
