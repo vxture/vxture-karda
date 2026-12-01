@@ -1,6 +1,6 @@
 # 30-design - Architecture, ADRs, domain design, DB schema
 
-[Two management surfaces, unified configuration](480-unified-configuration-two-surfaces.md): product/tenant/library model without personal settings; all16 existing capabilities retained, selective override proposals, shared kernel and migration/acceptance design. Design only; implementation approval pending.
+[Two management surfaces, unified configuration](480-unified-configuration-two-surfaces.md): product/tenant/library model without personal settings; all16 existing capabilities retained, selective override proposals, shared kernel and migration/acceptance design. Approved C1-C6 implementation delivered; actual release and retained acceptance items are recorded in workplan255.
 
 [Public distribution and Agent services](350-public-distribution-agent-services.md): approved B architecture, tenant opt-in and immutable release authorization.
 
