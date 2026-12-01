@@ -1535,6 +1535,7 @@ model KnowledgePushConsumer {
  configRevision Int @default(1) @map("config_revision")
  keyId String @map("key_id") @db.Uuid
  keyCipher String @map("key_cipher")
+ coreBinding Json? @map("core_binding")
  scopeSince DateTime @default(now()) @map("scope_since") @db.Timestamptz()
  verifiedAt DateTime? @map("verified_at") @db.Timestamptz()
  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()

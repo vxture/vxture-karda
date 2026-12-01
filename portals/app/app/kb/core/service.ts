@@ -1,3 +1,4 @@
+import {coreChange} from './change-event';
 import {reviewDecision} from './review-policy';
 import {readEffective} from '../configuration/runtime';
 import { recordProvenance, independent } from './provenance';
@@ -191,6 +192,8 @@ export async function execute(actor: Actor, c: Record<string, unknown>, pool?: P
             }
             await db.query('UPDATE karda_kb.knowledge_base SET core_revision=core_revision+1,updated_at=now() WHERE id=$1', [id]);
         }
+        if(['withdraw','archive'].includes(action))await coreChange(db,s,id,'library.visibility_changed',requestId,{state:action==='archive'?'archived':'withdrawn'});
+        if(['save','archiveContent'].includes(action)&&c.kind==='source')await coreChange(db,s,id,'source.invalidated',requestId,{contentId:c.contentId});
         await audit(db, s, id, action, note, { requestId, ...result });
         await db.query('INSERT INTO karda_kb.knowledge_command_receipt(space_id,realm,subject,request_id,fingerprint,result) VALUES($1,$2,$3,$4,$5,$6)', [s.space, s.realm, s.subject, requestId, fp, JSON.stringify(result)]);
         return result;

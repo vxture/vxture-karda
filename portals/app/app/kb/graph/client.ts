@@ -20,8 +20,8 @@ export async function graphManifest(db:PoolClient,graph:GraphProjection,schema:O
  const rdf=projectRdf(graph,schema,true),fingerprint=createHash('sha256').update(rdf.fingerprint+JSON.stringify(releases)).digest('hex');
  return{rdf,fingerprint,releases};
 }
-export async function queryIndex(who:SemanticReadIdentity,kbIds:string[],graph:GraphProjection,schema:OntologySchema,query:NeighborhoodQuery,directory:boolean,db:PoolClient,selection?:{nodeIds:string[];edgeIds:string[]}){
- const manifest=await graphManifest(db,graph,schema,kbIds);
+export async function queryIndex(who:SemanticReadIdentity,kbIds:string[],graph:GraphProjection,schema:OntologySchema,query:NeighborhoodQuery,directory:boolean,db:PoolClient,selection?:{nodeIds:string[];edgeIds:string[]},loadManifest=graphManifest){
+ const manifest=await loadManifest(db,graph,schema,kbIds);
  const row=(await db.query('SELECT * FROM karda_kb.graph_index WHERE workspace_id=$1 AND created_by=$2 AND scope_key=$3',[who.workspaceId,who.sub,scopeKey(kbIds,who.productCode)])).rows[0];
  if(!row||row.state!=='ready')throw Error('graph_index_not_ready');
  if(row.active_hash!==manifest.fingerprint)throw Error('graph_index_changed');
