@@ -38,7 +38,7 @@ export async function semanticCommand(actor:Actor,c:Record<string,unknown>,pool:
  result=await new CoreTopics(pool,graph).handle(who,kb,command as TopicRequest);
  }else if(domain==='subscription')result=await new CoreSubscriptions(pool,graph).handle(who,command as SubscriptionCommand);
  else throw Error('core_invalid_action');
- await audit(db,s,kb,'semantic.'+domain,note,{action:command.action??domain,requestId:command.requestId??null});return result;
+ if(domain!=='subscription')await audit(db,s,kb,'semantic.'+domain,note,{action:command.action??domain,requestId:command.requestId??null});return result;
  },pool);
 }
 export async function semanticTopicExport(actor:Actor,kb:string,dossier:string,summary:string|undefined,markdown:boolean,pool:Pool=corePool()){
