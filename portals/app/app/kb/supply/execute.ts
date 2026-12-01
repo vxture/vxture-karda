@@ -1,3 +1,4 @@
+import {graphSelection} from './graph-selection';
 import {consumerConfig,readEffective,tenantScope} from '../configuration/runtime';
 import { originalSource } from '../core/production';
 import { scoped } from '../core/repository';
@@ -12,7 +13,7 @@ import { resolveExecution, policyGuard, catalog } from './resolve';
 import { consumerKey, invocation, failure, type ConsumerActor, type Invocation } from './contract';
 export function resultFor(resolved: Awaited<ReturnType<typeof resolveExecution>>, q: Invocation) {
     const terms = q.query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
-    let items: any[] = [];
+    let items: any[] = [];const available:any[]=[];
     for (const leaf of resolved.leaves) {
         const fields = new Set(leaf.policies.flatMap((p: any) => p.fields));
         for (const row of leaf.payload.items) {
@@ -25,8 +26,7 @@ export function resultFor(resolved: Awaited<ReturnType<typeof resolveExecution>>
             const safeBody = fields.has('body') || fields.has('excerpt') && ['evidence', 'document'].includes(row.kind) || fields.has('fullText') && row.kind === 'source' ? '' : row.body;
             const safeTitle = fields.has('title') ? '' : row.title;
             const normalized = (safeTitle + ' ' + safeBody).toLocaleLowerCase();
-            if (terms.some(t => !normalized.includes(t)))
-                continue;
+
             const source = leaf.rights.find((r: any) => r.sourceId === (row.sourceId ?? row.id));
             if (q.action === 'export' && fields.has('export'))
                 throw Error('supply_scope_denied');
@@ -40,11 +40,13 @@ export function resultFor(resolved: Awaited<ReturnType<typeof resolveExecution>>
                 item.title = '';
             if (fields.has('sourceLink'))
                 delete item.uri;
-            items.push(item);
+            available.push(item);
+            if(!terms.some(t=>!normalized.includes(t)))items.push(item);
         }
     }
     const candidates = items.length;
-    items = items.slice(0, resolved.budget.topK);
+    const selection=q.action==='graph'?graphSelection(items,available,resolved.budget.topK,resolved.manifest.configuration.graph.maxNodes):null;
+    items = selection?selection.items:items.slice(0, resolved.budget.topK);
     const groups = new Map<string, any[]>();
     for (const x of items.filter(x => ['fact', 'entity'].includes(x.kind))) {
         const key = x.kind + ':' + x.title.trim().toLocaleLowerCase();
@@ -53,7 +55,7 @@ export function resultFor(resolved: Awaited<ReturnType<typeof resolveExecution>>
     const conflicts = [...groups.values()].filter(g => g.length > 1).map(g => ({ kind: g[0].kind, reason: g[0].kind === 'entity' ? 'same_name_distinct_identity' : 'multiple_source_statements', members: g.map(x => ({ kbId: x.kbId, releaseId: x.releaseId, id: x.id, body: x.body })) }));
     const graphIds=new Set(items.filter(x=>x.kind!=='relation').slice(0,resolved.manifest.configuration.graph.maxNodes).map(x=>x.kbId+':'+x.id));const graph = q.action === 'graph' ? { layout:resolved.manifest.configuration.graph.layout,nodes: items.filter(x => x.kind !== 'relation'&&graphIds.has(x.kbId+':'+x.id)).map(x => ({ id: x.kbId + ':' + x.id, label: x.title, kind: x.kind, kbId: x.kbId, releaseId: x.releaseId })), edges: items.filter(x => x.kind === 'relation').map(x => ({ id: x.kbId + ':' + x.id, source: x.kbId + ':' + x.subjectId, target: x.kbId + ':' + x.objectId, label: x.predicate })).filter(e => graphIds.has(e.source)&&graphIds.has(e.target)) } : null;
     const mappings = resolved.mappings.filter((m: any) => [m.left_ref, m.right_ref].every(r => resolved.leaves.some(v => v.kbId === r.kbId && v.releaseId === r.releaseId && v.payload.items.some((x: any) => x.id === r.contentId && x.kind === 'entity'))));
-    const body = { format: 'karda-knowledge-supply/v1', manifestHash: resolved.hash, manifest: resolved.manifest, items, conflicts, mappings, graph, context: q.action === 'context' ? items.map(x => '[' + x.kbId + '/' + x.releaseId + '/' + x.id + '] ' + x.title + '\n' + x.body).join('\n\n') : null, truncated: candidates > items.length, untrustedContent: true };
+    const body = { graphCoverage:selection?.coverage??null, format: 'karda-knowledge-supply/v1', manifestHash: resolved.hash, manifest: resolved.manifest, items, conflicts, mappings, graph, context: q.action === 'context' ? items.map(x => '[' + x.kbId + '/' + x.releaseId + '/' + x.id + '] ' + x.title + '\n' + x.body).join('\n\n') : null, truncated: selection?selection.coverage.truncated:candidates > items.length, untrustedContent: true };
     if (Buffer.byteLength(JSON.stringify(body)) > resolved.budget.contextBytes)
         throw Error('supply_budget');
     return body;
