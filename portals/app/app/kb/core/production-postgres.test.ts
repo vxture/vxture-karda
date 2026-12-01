@@ -93,7 +93,7 @@ test('T2 real PG: source/native parser/model boundary, pending candidates, exact
         await assert.rejects(command(operator, id, 'submit'), /pending_candidates/);
         const pendingBatch=d.contents.filter(x=>x.kind!=='source').map(x=>({contentId:x.content_id,expectedContentVersion:x.version}));
         await assert.rejects(production(operator,id,'candidateBatch',{state:'accepted',items:[pendingBatch[0],{...pendingBatch[1],expectedContentVersion:pendingBatch[1].expectedContentVersion+1}]}),/core_conflict/);
-        assert.equal((await detail(operator,id,pool)).contents.filter(x=>x.candidate_state==='pending').length,4,'a stale member rolls the entire batch back');
+        assert.equal((await admin.query("SELECT count(*)::int AS n FROM karda_kb.knowledge_content WHERE kb_id=$1 AND candidate_state='pending'",[id])).rows[0].n,4,'a stale member rolls the entire batch back');
         await assert.rejects(production(operator,id,'candidateBatch',{state:'accepted',items:[pendingBatch[0],pendingBatch[0]]}),/core_invalid_input/);
         await assert.rejects(production(operator,id,'candidateBatch',{state:'accepted',items:[pendingBatch[0],{contentId:tenantUpload.sourceId,expectedContentVersion:1}]}),/core_not_found/);
         await assert.rejects(production(tenant,id,'candidateBatch',{state:'accepted',items:pendingBatch}),/not_found|forbidden/);
@@ -103,7 +103,7 @@ test('T2 real PG: source/native parser/model boundary, pending candidates, exact
         assert.equal((rejected.candidates as unknown[]).length,2);
         const accepted=await production(operator,id,'candidateBatch',{state:'accepted',items:pendingBatch.slice(2)});
         assert.equal((accepted.candidates as unknown[]).length,2);
-        assert.equal((await detail(operator,id,pool)).contents.filter(x=>x.candidate_state==='pending').length,0);
+        assert.equal((await admin.query("SELECT count(*)::int AS n FROM karda_kb.knowledge_content WHERE kb_id=$1 AND candidate_state='pending'",[id])).rows[0].n,0);
         // Restore this fixture through the existing explicit single-item operation.
         for(const candidate of (await detail(operator,id,pool)).contents.filter(x=>x.kind!=='source')) await production(operator,id,'candidate',{contentId:candidate.content_id,expectedContentVersion:candidate.version,state:'accepted'});
         const batchAgain=await detail(operator,id,pool);
