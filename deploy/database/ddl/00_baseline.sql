@@ -2430,4 +2430,3 @@ BEGIN
  RETURN n;
 END $$;
 REVOKE ALL ON FUNCTION karda_kb.supply_deliver_feedback(UUID) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION karda_kb.supply_deliver_feedback(UUID) TO karda_svc;
