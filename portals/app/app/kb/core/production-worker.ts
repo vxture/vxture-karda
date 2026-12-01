@@ -1,3 +1,4 @@
+import {nativeCandidates} from './native-candidates';
 import {CoreTopics,effectivePackage} from './semantic-services';
 import {CoreGraphStore,semanticIdentity} from './semantic-adapters';
 import {corePool} from './repository';
@@ -210,7 +211,8 @@ export async function runTask(actor: Actor, kb: string, taskId: string, deps: Wo
             else if (t.kind === 'process') {
                 const source = inputs.source;
                 const ir = inputs.snapshot && inputs.snapshot.parser_version !== 'fast-1' ? snapshotIR({ contentHash: '0'.repeat(64), mime: inputs.asset?.mime ?? 'application/pdf', parserVersion: inputs.snapshot.parser_version, textHash: sourceHash(source.body), text: source.body, locators: inputs.snapshot.locators }) : parseFastPath(source.body);
-                const elements = extracted ? extracted.map(x => ({ type: 'paragraph', text: x.statement, range: { start: x.span.startOffset, end: x.span.endOffset } })) : ir.elements.filter(x => x.type !== 'heading');
+                const native = nativeCandidates(source.body, ir);
+                const elements = extracted ? extracted.map(x => ({ type: 'paragraph', text: x.statement, range: { start: x.span.startOffset, end: x.span.endOffset } })) : native.elements;
                 if (elements.length > 500)
                     throw Error('core_candidate_budget');
                 let count = 0;
@@ -232,7 +234,7 @@ export async function runTask(actor: Actor, kb: string, taskId: string, deps: Wo
                         }
                     }
                 }
-                result = { candidates: count, parser: extracted ? 'atlas-chat-extract/v1' : ir.parserVersion, sourceRevision: source.id, assertionProvenance: extracted?.map(x => ({ kind: x.kind, assertedBy: x.assertedBy, asOf: x.asOf, validUntil: x.validUntil, confidence: x.confidence, subject: x.subject })), rejected: extractRejected ?? [] };
+                result = { candidates: count, parser: extracted ? 'atlas-chat-extract/v1' : native.grouped ? 'native-articles/v1' : ir.parserVersion, sourceRevision: source.id, assertionProvenance: extracted?.map(x => ({ kind: x.kind, assertedBy: x.assertedBy, asOf: x.asOf, validUntil: x.validUntil, confidence: x.confidence, subject: x.subject })), rejected: extractRejected ?? [] };
             }
             else if (scan) {
                 await db.query('UPDATE karda_kb.knowledge_production_task SET checkpoint=$2 WHERE id=$1', [t.id, JSON.stringify({ scan })]);

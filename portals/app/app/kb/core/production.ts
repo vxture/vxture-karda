@@ -67,7 +67,7 @@ export async function uploadSource(actor: Actor, kb: string, input: {
     return scoped(actor, 'source', kb, async (db, current) => { sourceAllowed(await coreConfig(db,current,kb),input.mime,input.bytes.length);const row = await currentSource(db, kb, source); const task = await enqueue(db, current, kb, 'parse', 'parse:' + asset, { sourceId: source, revisionId: row.id, assetId: asset }, { title: input.title, rights: input.rights, validity: input.validity, uri: input.uri }, delegate ? id => delegate(id, kb) : undefined); await audit(db, current, kb, 'source_upload', 'Retain source and enqueue parser', { asset, task, hash }); return { id: kb, sourceId: source, assetId: asset, taskId: task, reused: reserved.already }; }, pool);
 }
 export async function productionCommand(actor: Actor, c: Record<string, unknown>, delegate?: Delegator, pool?: Pool, sealSecret?: (id: string, secret: string) => string) {
-    const kb = uuid(c.id), action = text(c.action, 32), taskKind = action === 'taskControl' ? await scoped(actor, 'read', kb, async (db) => (await db.query('SELECT kind FROM karda_kb.knowledge_production_task WHERE id=$1 AND kb_id=$2', [uuid(c.taskId), kb])).rows[0]?.kind, pool) : null, required = taskKind === 'project' ? 'publish' : ['connectionSave', 'connectionState', 'sync'].includes(action) ? 'source' : ['candidate', 'resolveConflict'].includes(action) ? 'edit' : 'production';
+    const kb = uuid(c.id), action = text(c.action, 32), taskKind = action === 'taskControl' ? await scoped(actor, 'read', kb, async (db) => (await db.query('SELECT kind FROM karda_kb.knowledge_production_task WHERE id=$1 AND kb_id=$2', [uuid(c.taskId), kb])).rows[0]?.kind, pool) : null, required = taskKind === 'project' ? 'publish' : ['connectionSave', 'connectionState', 'sync'].includes(action) ? 'source' : ['candidate', 'candidateBatch', 'resolveConflict'].includes(action) ? 'edit' : 'production';
     return scoped(actor, required, kb, async (db, s) => {
         const note = text(c.note, 2000);
         let result: Record<string, unknown> = { id: kb };
@@ -119,6 +119,25 @@ export async function productionCommand(actor: Actor, c: Record<string, unknown>
                 throw Error('core_not_found');
             await audit(db, s, kb, 'conflict_resolution', note, { decision: 'keep_distinct', members: rows });
         }
+        else if (action === 'candidateBatch') {
+            if (!['accepted', 'rejected'].includes(String(c.state)) || !Array.isArray(c.items) || c.items.length < 1 || c.items.length > 500) throw Error('core_invalid_input');
+            const items = c.items.map(item => {
+                if (!item || typeof item !== 'object') throw Error('core_invalid_input');
+                const v = item as Record<string, unknown>;
+                return { id: uuid(v.contentId), version: integer(v.expectedContentVersion) };
+            }).sort((a,b) => a.id.localeCompare(b.id));
+            if (new Set(items.map(i => i.id)).size !== items.length) throw Error('core_invalid_input');
+            const rows = (await db.query('SELECT id,kind,version,candidate_state FROM karda_kb.knowledge_content WHERE kb_id=$1 AND id=ANY($2::uuid[]) ORDER BY id FOR UPDATE', [kb, items.map(i => i.id)])).rows;
+            if (rows.length !== items.length) throw Error('core_not_found');
+            for (const item of items) {
+                const row = rows.find(r => r.id === item.id)!;
+                if (row.kind === 'source') throw Error('core_invalid_candidate');
+                if (row.version !== item.version || row.candidate_state !== 'pending') throw Error('core_conflict');
+            }
+            for (const item of items) await db.query('UPDATE karda_kb.knowledge_content SET candidate_state=$3,version=version+1 WHERE kb_id=$1 AND id=$2', [kb, item.id, c.state]);
+            await db.query('UPDATE karda_kb.knowledge_base SET core_revision=core_revision+1 WHERE id=$1', [kb]);
+            result = { id: kb, state: c.state, candidates: items };
+        }
         else if (action === 'candidate') {
             const kind = (await db.query('SELECT kind FROM karda_kb.knowledge_content WHERE id=$1 AND kb_id=$2', [uuid(c.contentId), kb])).rows[0]?.kind;
             if (!kind || kind === 'source')
@@ -144,7 +163,7 @@ export async function productionCommand(actor: Actor, c: Record<string, unknown>
             if (!['current', 'historical'].includes(validity))throw Error('core_source_unavailable');
             const assetId=snapshot?.asset_id??retained?.asset_id;
             if(action==='ocr'&&!assetId)throw Error('core_ocr_pdf_required');
-            result.taskId = await enqueue(db, s, kb, action as ProductionTask['kind'], action + ':' + source.id + ':' + (c.modelExtraction === true ? 'model' : 'native'), { sourceId: source.content_id, revisionId: source.id, ...(assetId ? { assetId } : {}) }, { validity, model: typeof c.model === 'string' ? c.model : '', mode: c.modelExtraction === true ? 'model' : 'native' }, delegate ? id => delegate(id, kb) : undefined);
+            result.taskId = await enqueue(db, s, kb, action as ProductionTask['kind'], action + ':' + source.id + ':' + (c.modelExtraction === true ? 'model' : 'native-articles-v2'), { sourceId: source.content_id, revisionId: source.id, ...(assetId ? { assetId } : {}) }, { validity, model: typeof c.model === 'string' ? c.model : '', mode: c.modelExtraction === true ? 'model' : 'native' }, delegate ? id => delegate(id, kb) : undefined);
         }
         else if (action === 'projectionPolicy') {
             if (!permitted(s, 'archive', kb))
