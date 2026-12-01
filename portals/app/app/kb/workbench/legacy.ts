@@ -1,0 +1,11 @@
+import {knowledgeHref,type KnowledgeRealm} from './context';
+/** Old URLs express navigation only. Existing IDs are still checked by the core; no silent legacy-data adoption. */
+export function legacyKnowledgeTarget(path:string,realm:KnowledgeRealm,q:Record<string,string|string[]|undefined>,params:Record<string,string>={}){
+ const extra:Record<string,string>={};for(const [k,v]of Object.entries(q))if(typeof v==='string'&&['id','task','q','revision','release','documentId','entity'].includes(k))extra[k]=v;
+ let target='';
+ if(path.includes('/channels/')||path.includes('knowledge-service-center'))target='services';
+ else if(path.includes('/assets/[kbId]')){const suffix=path.split('/assets/[kbId]/')[1]?.replace('/page.tsx','');target='libraries/'+params.kbId+(suffix&&suffix!=='page.tsx'?'/'+suffix:'');}
+ else if(path.includes('/pipeline')){target='production';if(params.id)extra.task=params.id;}
+ if(target.endsWith('/undefined'))target=target.slice(0,-10);
+ return knowledgeHref(realm,target,extra);
+}

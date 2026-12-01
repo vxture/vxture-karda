@@ -1,5 +1,4 @@
-import {pageTitle} from '../../../_i18n/server-locale';
-import {publicKnowledge} from '../../../_i18n/messages/public-knowledge';
-import SupplyPanel from '../../../kb/supply/panel';
-export async function generateMetadata(){return pageTitle(publicKnowledge.title);}
-export default function Page(){return <SupplyPanel/>;}
+import {redirect} from 'next/navigation';
+import {legacyKnowledgeTarget} from '../../../kb/workbench/legacy';
+export const dynamic='force-dynamic';
+export default async function Page({params,searchParams}:{params:Promise<Record<string,string>>;searchParams:Promise<Record<string,string|string[]|undefined>>}){redirect(legacyKnowledgeTarget("(portal)/channels/public/page.tsx",'customer',await searchParams,await params));}

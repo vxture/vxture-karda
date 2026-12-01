@@ -1,5 +1,4 @@
-import {pageTitle} from "../../../_i18n/server-locale";
-import {deliveries} from "../../../_i18n/messages/deliveries";
-import {DeliveriesClient} from "./deliveries-client";
-export async function generateMetadata(){return pageTitle(deliveries.title);}
-export default function Page(){return <DeliveriesClient/>;}
+import {redirect} from 'next/navigation';
+import {legacyKnowledgeTarget} from '../../../kb/workbench/legacy';
+export const dynamic='force-dynamic';
+export default async function Page({params,searchParams}:{params:Promise<Record<string,string>>;searchParams:Promise<Record<string,string|string[]|undefined>>}){redirect(legacyKnowledgeTarget("(portal)/channels/deliveries/page.tsx",'customer',await searchParams,await params));}

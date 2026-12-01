@@ -1,5 +1,4 @@
-import {pageTitle} from "../../../../_i18n/server-locale";
-import {semantic} from "../../../../_i18n/messages/semantic";
-import {FactSearchClient} from "./fact-search-client";
-export async function generateMetadata(){return pageTitle(semantic.factSearchTitle);}
-export default async function Page({params}:{params:Promise<{kbId:string}>}){const {kbId}=await params;return <FactSearchClient key={kbId} kbId={kbId}/>;}
+import {redirect} from 'next/navigation';
+import {legacyKnowledgeTarget} from '../../../../kb/workbench/legacy';
+export const dynamic='force-dynamic';
+export default async function Page({params,searchParams}:{params:Promise<Record<string,string>>;searchParams:Promise<Record<string,string|string[]|undefined>>}){redirect(legacyKnowledgeTarget("(portal)/assets/[kbId]/facts/page.tsx",'customer',await searchParams,await params));}

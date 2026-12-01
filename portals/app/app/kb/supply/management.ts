@@ -15,8 +15,10 @@ export async function consumerCommand(actor: ConsumerActor, c: any, pool?: Pool)
             const call = (await db.query('SELECT id FROM karda_kb.supply_execution WHERE id=$1', [uuid(c.executionId)])).rows[0];
             if (!call || !['useful', 'incorrect', 'missing'].includes(c.rating))
                 throw Error('supply_not_found');
-            await db.query('INSERT INTO karda_kb.supply_feedback(id,consumer_key,execution_id,rating,note) VALUES($1,$2,$3,$4,$5)', [randomUUID(), consumerKey(s), call.id, c.rating, text(c.note, 2000)]);
-            return { saved: true };
+            const feedbackId=randomUUID();
+            await db.query('INSERT INTO karda_kb.supply_feedback(id,consumer_key,execution_id,rating,note) VALUES($1,$2,$3,$4,$5)', [feedbackId, consumerKey(s), call.id, c.rating, text(c.note, 2000)]);
+            await db.query('SELECT karda_kb.supply_deliver_feedback($1)',[feedbackId]);
+            return { saved: true, feedbackId }; 
         }
         throw Error('supply_invalid_action');
     }, pool);

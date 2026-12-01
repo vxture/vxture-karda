@@ -10,3 +10,7 @@ meta-rule section 4). New decisions append; IDs may skip.
 | ADR-002 | The vector index store is Postgres (JSONB + in-process similarity) | accepted | 2026-08-18 |
 
 - [ADR-003: Explicit product roles and default assignment](ADR-003-explicit-product-roles.md) - runtime implementation pending; supersedes implicit member access.
+
+- [ADR-004 统一知识核心（Accepted）](ADR-004-unified-knowledge-core.md)
+
+- [ADR-005 统一知识工作台与路由边界（Accepted）](ADR-005-single-knowledge-workbench.md)：知识页面与业务代码必须唯一；配置管理待定，整改未实施。

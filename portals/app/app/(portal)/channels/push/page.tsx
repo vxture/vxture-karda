@@ -1,5 +1,4 @@
-import {pageTitle} from '../../../_i18n/server-locale';
-import {pushMessages} from '../../../_i18n/messages/push';
-import {PushClient} from './push-client';
-export async function generateMetadata(){return pageTitle(pushMessages.title);}
-export default function Page(){return <PushClient/>;}
+import {redirect} from 'next/navigation';
+import {legacyKnowledgeTarget} from '../../../kb/workbench/legacy';
+export const dynamic='force-dynamic';
+export default async function Page({params,searchParams}:{params:Promise<Record<string,string>>;searchParams:Promise<Record<string,string|string[]|undefined>>}){redirect(legacyKnowledgeTarget("(portal)/channels/push/page.tsx",'customer',await searchParams,await params));}

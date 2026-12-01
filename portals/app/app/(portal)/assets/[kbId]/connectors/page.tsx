@@ -1,5 +1,4 @@
-import {pageTitle} from '../../../../_i18n/server-locale';
-import {automaticConnectors} from '../../../../_i18n/messages/automatic-connectors';
-import {AutomaticConnectors} from './connectors-client';
-export async function generateMetadata(){return pageTitle(automaticConnectors.title);}
-export default async function Page({params}:{params:Promise<{kbId:string}>}){return <AutomaticConnectors kbId={(await params).kbId}/>;}
+import {redirect} from 'next/navigation';
+import {legacyKnowledgeTarget} from '../../../../kb/workbench/legacy';
+export const dynamic='force-dynamic';
+export default async function Page({params,searchParams}:{params:Promise<Record<string,string>>;searchParams:Promise<Record<string,string|string[]|undefined>>}){redirect(legacyKnowledgeTarget("(portal)/assets/[kbId]/connectors/page.tsx",'customer',await searchParams,await params));}

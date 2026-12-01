@@ -1,5 +1,4 @@
 import {redirect} from 'next/navigation';
-import {publicCustomer} from '../kb/supply/identity';
-import SupplyFrame from '../kb/supply/frame';
+import {legacyKnowledgeTarget} from '../kb/workbench/legacy';
 export const dynamic='force-dynamic';
-export default async function Page(){try{await publicCustomer().resolve();}catch{redirect('/auth/login?returnTo=%2Fknowledge-service-center');}return <SupplyFrame/>;}
+export default async function Page({params,searchParams}:{params:Promise<Record<string,string>>;searchParams:Promise<Record<string,string|string[]|undefined>>}){redirect(legacyKnowledgeTarget("knowledge-service-center/page.tsx",'customer',await searchParams,await params));}

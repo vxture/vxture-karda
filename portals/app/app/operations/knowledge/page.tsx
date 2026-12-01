@@ -1,4 +1,4 @@
-import ManagementFrame from '../management-frame';
-import KnowledgeWorkspace from '../../kb/core/workspace';
+import {redirect} from 'next/navigation';
+import {legacyKnowledgeTarget} from '../../kb/workbench/legacy';
 export const dynamic='force-dynamic';
-export default function Page(){return <ManagementFrame active='/operations/knowledge'><KnowledgeWorkspace endpoint='/api/operations/knowledge-core' platform/></ManagementFrame>;}
+export default async function Page({params,searchParams}:{params:Promise<Record<string,string>>;searchParams:Promise<Record<string,string|string[]|undefined>>}){redirect(legacyKnowledgeTarget("operations/knowledge/page.tsx",'workforce',await searchParams,await params));}

@@ -1,5 +1,4 @@
-import {pageTitle} from '../../../_i18n/server-locale';
-import {visualMessages} from '../../../_i18n/messages/visual';
-import {VisualReader} from './visual-reader';
-export async function generateMetadata(){return pageTitle(visualMessages.search);}
-export default async function Page({searchParams}:{searchParams:Promise<{kbId?:string;assetId?:string;versionId?:string}>}){return <VisualReader initial={await searchParams}/>;}
+import {redirect} from 'next/navigation';
+import {legacyKnowledgeTarget} from '../../../kb/workbench/legacy';
+export const dynamic='force-dynamic';
+export default async function Page({params,searchParams}:{params:Promise<Record<string,string>>;searchParams:Promise<Record<string,string|string[]|undefined>>}){redirect(legacyKnowledgeTarget("(portal)/channels/visual/page.tsx",'customer',await searchParams,await params));}
