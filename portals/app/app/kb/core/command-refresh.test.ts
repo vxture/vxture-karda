@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {refreshConfirmed} from './command-refresh';
+test('confirmed command survives partial refresh failure and all reads are attempted',async()=>{let reads=0;assert.equal(await refreshConfirmed([async()=>{reads++;throw Error('503');},async()=>{reads++;}]),false);assert.equal(reads,2);assert.equal(await refreshConfirmed([async()=>{},async()=>{}]),true);assert.equal(await refreshConfirmed([()=>{throw Error('sync');}]),false);});
