@@ -1,6 +1,8 @@
-> 后续开发顺序正本：[254 软件后续批次计划](254-software-next-batches-plan-20261202.md)：C双面配置→S1工作台贯通→S2检索与任务上下文→S3变更运营；四批均未开工，下一批建议整体批准C1–C6＋R1/R2。W04统一归S2，避免跨批重复。
+> 最新C交付：[255 双面统一配置管理中心](255-c-unified-configuration-delivery-20261202.md)。软件已上线，客户/两库/正式vxtpl消费通过；员工真实页面和390px保留，v0.12.91最终发布证据及R2收尾见正文。
 
-> 当前配置设计：[480 双管理面统一配置体系](../30-design/480-unified-configuration-two-surfaces.md)，两面/三层/无个人基线，16项能力有限开放、共享内核及迁移已设计；字段开放建议及软件实施待审批。[253](253-operations-tenant-configuration-functional-design-20261202.md)跟踪规划状态。
+> 后续开发顺序正本：[254 软件后续批次计划](254-software-next-batches-plan-20261202.md)：C双面配置→S1工作台贯通→S2检索与任务上下文→S3变更运营；C1–C6＋R1/R2已批准并上线，S1/S2/S3三批未开工。W04统一归S2，避免跨批重复。
+
+> 当前配置设计：[480 双管理面统一配置体系](../30-design/480-unified-configuration-two-surfaces.md)，两面/三层/无个人基线，16项能力有限开放、共享内核及迁移已设计；字段开放已批准并实现，最终验收见255。[253](253-operations-tenant-configuration-functional-design-20261202.md)跟踪规划状态。
 
 > 当前软件开发待办正本：[252 软件开发待办清单](252-software-development-backlog-20261202.md)，W01–W10、补查/决策、7组外部验收及S1–S3建议已登记；登记不代表批准实施。
 
