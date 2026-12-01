@@ -193,18 +193,6 @@ export const NAV_SECTIONS = [
 ] as const satisfies readonly NavSectionDef[];
 
 /** 侧栏项的激活判定:`/` 只精确匹配,其余按前缀——`/assets/xxx` 亮「知识资产」。 */
-export function navHrefActive(href: string, pathname: string): boolean {
-  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
-}
-
-/** Resolve the active nav entry from a pathname ("/" matches only exactly). */
-export function activeNavKey(pathname: string): string | null {
-  for (const item of NAV_ITEMS) {
-    if (item.href === "/" ? pathname === "/" : pathname.startsWith(item.href)) return item.key;
-    // A sub-view may live outside its domain's href prefix (/tools and /bench
-    // sit under 供给通道 but do not start with /channels). Without this the nav
-    // would show NO active domain on those pages.
-    if (item.sub?.some((sv) => pathname === sv.href || pathname.startsWith(`${sv.href}/`))) return item.key;
-  }
-  return null;
-}
+export function navHrefActive(href:string,pathname:string):boolean{const path=href.split('?')[0],current=pathname.split('?')[0];return path==='/'?current==='/':current===path||current.startsWith(path+'/');}
+/** Legacy bookmarks remain recognizable while all visible links point at the canonical workbench. */
+export function activeNavKey(pathname:string):string|null{const path=pathname.split('?')[0];if(path==='/')return 'home';if(path==='/knowledge/services'||path.startsWith('/knowledge/services/')||path==='/tools'||path==='/bench'||path==='/channels'||path.startsWith('/channels/'))return 'channels';if(path==='/knowledge/production'||path.startsWith('/knowledge/production/')||path==='/pipeline'||path.startsWith('/pipeline/'))return 'pipeline';if(path==='/knowledge'||path.startsWith('/knowledge/libraries/')||path==='/assets'||path.startsWith('/assets/'))return 'overview';if(path==='/evaluation'||path.startsWith('/evaluation/'))return 'evaluation';return null;}
