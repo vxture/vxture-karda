@@ -1,3 +1,19 @@
+## N3 高级能力补齐阶段（2026-12-01）
+
+[247 统一工作台高级能力补齐](247-n3-advanced-capability-delivery-20261201.md)：PR440 整体实现；阶段 CI 46645707358 已通过1287项应用＋7Java、零失败跳过。末次恢复/索引围栏补充及生产0063、发布、线上验证和飞书待完成。
+
+## N3 最新交付状态（2026-12-01）
+
+[246 实施验收](246-n3-single-workbench-delivery-20261201.md)：v0.12.85/7479d4e2上线，PR439；正式vxtpl直供、统一双身份工作台与反馈撤回通过。旧高级能力逐项适配/等价验收及真实MCP通道仍保留，不把路由跳转计为能力完成。配置模式待定，N2例外保留。
+
+## N3 当前规划约束（2026-12-01）
+
+[245 N3统一工作台规划修订](245-n3-single-workbench-plan-20261201.md)：ADR-005已批准，/operations仅保留运营准入与管理，知识功能统一/knowledge/...，禁止两套页面或业务代码；配置管理待定。N3静态走查及完整修订计划已完成，含N3.1—N3.6＋R1/R2、规范路由/身份上下文与V01—V16验收；用户已批准并已上线v85基础；完整高级能力补齐见247。
+
+## N2 最新收口状态（2026-12-01）
+
+当前权威清单：[244 N2-A～N2-E整体收口](244-n2-final-closure-approved-20261201.md)。软件v0.12.84已上线；双向退出隔离、公共消费、最小Jena和库存归集通过。OCR/向量原调用终态及成功结果待上游；完整成员快照只有Owner，普通成员实测缺身份；货币费用待确认。N2本次批准范围已收口，含用户批准的模型/结算/普通成员外部例外，最终费用继续待确认；不宣称例外验收通过。下方旧计划中的“待批准/待上线”等为历史记录，以各文档最新收口节为准。
+
 [T1-T5 construction closure and pending acceptance](228-unified-knowledge-construction-closure-20261130.md): all five software batches released, current v0.12.76; real UI/external acceptance remains explicitly pending.
 
 [Feishu closure synchronization pack](229-feishu-closure-publication-pack-20261130.md): exact update targets and publication text prepared; cloud write NOT completed because browser control failed URL safety validation.
