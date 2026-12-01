@@ -1,5 +1,5 @@
 import {graphSelection} from './graph-selection';
-import {consumerConfig,readEffective,tenantScope} from '../configuration/runtime';
+import {consumerConfig,readEffective} from '../configuration/runtime';
 import { originalSource } from '../core/production';
 import { scoped } from '../core/repository';
 import { randomUUID } from 'node:crypto';
@@ -84,7 +84,7 @@ export async function executeSupply(actor: ConsumerActor, value: unknown, pool?:
         if (after.hash !== resolved.hash)
             throw Error('supply_manifest_changed');
         await consumerTx(actor, async (db, current) => {
-            if((await consumerConfig(db,current)).hash!==resolved!.manifest.configuration.hash)throw Error('supply_manifest_changed');for(const lib of resolved!.manifest.configuration.libraries){const cfg=await readEffective(db,{tenant:current.tenant?tenantScope(current.home,current.workspace):undefined,personal:consumerKey(current),library:lib.kbId});if(cfg.hash!==lib.hash)throw Error('supply_manifest_changed');}if (current.stamp !== resolved!.manifest.authority || consumerKey(current) !== key)
+            if((await consumerConfig(db,current)).hash!==resolved!.manifest.configuration.hash)throw Error('supply_manifest_changed');for(const lib of resolved!.manifest.configuration.libraries){const cfg=await readEffective(db,{library:lib.kbId});if(cfg.hash!==lib.hash)throw Error('supply_manifest_changed');}if (current.stamp !== resolved!.manifest.authority || consumerKey(current) !== key)
                 throw Error('supply_authorization_changed');
             await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,57))', [key + q.requestId]);
             const previous = (await db.query('SELECT input_hash,manifest_hash FROM karda_kb.supply_execution WHERE request_id=$1', [q.requestId])).rows[0];

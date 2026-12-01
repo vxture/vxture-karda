@@ -540,3 +540,6 @@ GRANT EXECUTE ON FUNCTION karda_kb.core_object_referenced(TEXT),karda_kb.core_bl
 GRANT UPDATE(confirmed_value,confirmed_at,error_code) ON karda_kb.storage_watermark TO karda_svc;
 
 GRANT UPDATE(core_binding) ON karda_kb.knowledge_push_consumer TO karda_svc;
+
+REVOKE ALL ON FUNCTION karda_kb.config_library_parent(UUID) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION karda_kb.config_library_parent(UUID) TO karda_svc;
