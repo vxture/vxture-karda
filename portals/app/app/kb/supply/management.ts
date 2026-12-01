@@ -126,7 +126,7 @@ export async function manageCommand(actor: Actor, consumer: ConsumerActor, c: an
                 const v = (await db.query('SELECT * FROM karda_kb.supply_bundle_version WHERE id=$1 AND bundle_id=$2', [uuid(c.versionId), id])).rows[0];
                 if (!v)
                     throw Error('supply_not_found');
-                independent(actorKey(s), [v.created_by]);
+                if(!(s.productOwner===true&&c.ownerConfirm===true))independent(actorKey(s), [v.created_by]);result.reviewMode=s.productOwner===true&&c.ownerConfirm===true?'owner_confirmation':'independent_review';
                 await db.query('UPDATE karda_kb.supply_bundle_version SET approved_by=COALESCE(approved_by,$2),approved_at=COALESCE(approved_at,now()) WHERE id=$1', [v.id, actorKey(s)]);
                 result.versionId = v.id;
                 await db.query("UPDATE karda_kb.supply_bundle SET active_version=$2,state='active',revision=revision+1 WHERE id=$1", [id, v.id]);
@@ -152,7 +152,7 @@ export async function manageCommand(actor: Actor, consumer: ConsumerActor, c: an
             if (!m || action !== 'mappingRevoke' && m.state !== 'submitted')
                 throw Error('supply_conflict');
             if (action === 'mappingApprove')
-                independent(actorKey(s), [m.submitted_by]);
+                if(!(s.productOwner===true&&c.ownerConfirm===true))independent(actorKey(s), [m.submitted_by]);
             await db.query('UPDATE karda_kb.supply_entity_mapping SET state=$2,reviewed_by=$3 WHERE id=$1', [id, action === 'mappingApprove' ? 'approved' : action === 'mappingReject' ? 'rejected' : 'revoked', actorKey(s)]);
         }
         else

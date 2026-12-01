@@ -4,8 +4,17 @@ import {randomUUID} from 'node:crypto';
 const base=process.env.KARDA_KNOWLEDGE_URL??'https://karda.ruyin.work';
 const url=new URL('/api/tools/knowledge_supply',base);
 if(url.protocol!=='https:'&&!['localhost','127.0.0.1'].includes(url.hostname))throw Error('HTTPS required');
-const token=process.env.KARDA_KNOWLEDGE_BEARER;
-if(!token)throw Error('KARDA_KNOWLEDGE_BEARER is required; obtain a formal platform ticket');
+let token=process.env.KARDA_KNOWLEDGE_BEARER;
+if(!token){
+ const e=process.env,workspace=e.KARDA_KNOWLEDGE_WORKSPACE_ID??e.PLATFORM_DEMO_WORKSPACE_ID;
+ if(!e.OIDC_ISSUER||!e.OIDC_CLIENT_ID||!e.OIDC_CLIENT_SECRET||!workspace)throw Error('Use the existing caller OIDC configuration and a real authorized workspace; no manual ticket is required');
+ const issuer=new URL('/oidc/token',e.OIDC_ISSUER);
+ if(issuer.protocol!=='https:')throw Error('HTTPS issuer required');
+ const exchange=await fetch(issuer,{method:'POST',redirect:'error',headers:{Authorization:'Basic '+Buffer.from(encodeURIComponent(e.OIDC_CLIENT_ID)+':'+encodeURIComponent(e.OIDC_CLIENT_SECRET)).toString('base64'),'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:token-exchange',audience:'karda',workspace_id:workspace}),signal:AbortSignal.timeout(12000)});
+ const grant=await exchange.json();
+ if(!exchange.ok||typeof grant.access_token!=='string')throw Error('Formal credential exchange failed (HTTP '+exchange.status+')');
+ token=grant.access_token;
+}
 const action=process.argv[2]??'catalog';
 const allowed=['catalog','search','fact','evidence','context','graph','trace','feedback'];
 if(!allowed.includes(action))throw Error('Unsupported action');

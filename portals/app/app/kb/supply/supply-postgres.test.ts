@@ -123,6 +123,13 @@ test('T4 real PG: default-open public releases, policy denial, manifest consiste
         const saved = await management(owner, ops, 'bundleSave', { id: bundle, kind: 'service', expectedRevision: 0, config: cfg });
         await assert.rejects(management(owner, ops, 'bundleActivate', { id: bundle, expectedRevision: 1, versionId: saved.versionId }), /independent/);
         await management(reviewer, opsReview, 'bundleActivate', { id: bundle, expectedRevision: 1, versionId: saved.versionId });
+        const ownerBundle=randomUUID();bundles.push(ownerBundle);
+        const ownerActor:Actor={resolve:async()=>({...await owner.resolve(),productOwner:true})};
+        const ownerVersion=await management(ownerActor,ops,'bundleSave',{id:ownerBundle,kind:'service',expectedRevision:0,config:cfg});
+        await assert.rejects(management(ownerActor,ops,'bundleActivate',{id:ownerBundle,expectedRevision:1,versionId:ownerVersion.versionId}),/independent/);
+        const ownerActivation=await management(ownerActor,ops,'bundleActivate',{id:ownerBundle,expectedRevision:1,versionId:ownerVersion.versionId,ownerConfirm:true});
+        assert.equal(ownerActivation.reviewMode,'owner_confirmation');
+
         const combined = await executeSupply(cb, { requestId: randomUUID(), action: 'context', bundleId: bundle, topK: 20 }, pool);
         assert.equal(combined.status, 200, JSON.stringify(combined));
         assert.equal((combined.body as any).manifest.bundles[0].version, saved.versionId);
