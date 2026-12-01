@@ -1,4 +1,4 @@
-import {Pool} from "pg";
+import {Pool,type PoolClient} from "pg";
 import {permits} from "../../authz/policy";
 import {readProductAccess,type RoleSql} from "../../authz/store";
 import type {ObjectStore} from "../storage/objectstore";
@@ -13,9 +13,23 @@ interface DossierRow {id:string;relation_type:string;input_hash:string;payload_h
 interface SummaryRow {id:string;dossier_id:string;input_hash:string;payload_hash:string;payload:TopicSummary;selection:ModelSelection;created_at:Date}
 export type TopicRequest={action:"list";before?:string;dossierId?:string;summaryBefore?:string;summaryId?:string}|{action:"compose";id:string;relationType:string}|
   {action:"summary_prepare";id:string;dossierId:string}|{action:"summary_save";id:string;dossierId:string;payload:TopicSummary;selection:ModelSelection}|
-  {action:"summary_review";id:string;dossierId:string;expectedRevision:number;decision:"accept"|"reject"|"revise";note:string};
+  {action:"summary_review";id:string;dossierId:string;expectedRevision:number;decision:"accept"|"reject"|"revise";note:string;ownerConfirm?:boolean};
 export class PostgresTopicDossiers {
   constructor(private pool:Pool,private objects:Pick<ObjectStore,"get">,private admit:(identity:SemanticReadIdentity)=>Promise<boolean>){}
+  protected async session<T>(identity:SemanticReadIdentity,kbId:string,request:TopicRequest,exporting:boolean,work:(db:PoolClient,pack:import('./read-postgres').KnowledgePackage)=>Promise<T>){if(await this.admit(identity)!==true)throw Error('semantic_topic_denied');const db=await this.pool.connect();try{await db.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
+      await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",[`karda:semantic:${kbId}`]);
+      const sql:RoleSql={$queryRawUnsafe:async<T>(s:string,...v:unknown[])=>(await db.query(s,v)).rows as T,$executeRawUnsafe:async()=>{throw new Error("semantic_topic_denied");}};
+      const access=await readProductAccess(identity,sql);
+      if(!permits(access,"product.enter")||!permits(access,"service.publish")||!permits(access,"data.read"))throw new Error("semantic_topic_denied");
+      if(exporting&&!permits(access,"data.export"))throw new Error("semantic_topic_denied");
+      if((request.action==="summary_prepare"||request.action==="summary_save")&&!permits(access,"ai.use"))throw new Error("semantic_topic_denied");
+      const owner=await db.query(`SELECT id FROM karda_kb.knowledge_base WHERE id=$1 AND workspace_id=$2 AND owner_type='user' AND owner_sub=$3 AND deleted_at IS NULL`,[kbId,identity.workspaceId,identity.sub]);
+      if(owner.rowCount!==1)throw new Error("semantic_topic_denied");
+      const loader=new PostgresFormalSemanticLoader();
+      // The nested reader uses this very transaction: no second authority/source snapshot.
+      const reader=new PostgresSemanticReader(this.pool,this.objects,async()=>true,(client,ids)=>loader.load(client,ids));
+      const pack=await reader.readPackage(identity,[kbId],{seedIds:["directory"],maxHops:1,maxNodes:500,maxEdges:1000},true,false,db);
+const result=await work(db,pack);await db.query('COMMIT');return result;}catch(error){await db.query('ROLLBACK');throw error;}finally{db.release();}}
   async handle(identity:SemanticReadIdentity,kbId:string,request:TopicRequest,exporting=false){
     identity={...identity,roles:[...identity.roles]};request=structuredClone(request);
     const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
@@ -30,22 +44,7 @@ export class PostgresTopicDossiers {
       (request.before&&request.dossierId)||(request.summaryBefore&&!request.dossierId)))throw new Error("semantic_topic_invalid");
     if(exporting&&(request.action!=="list"||!request.dossierId||request.before||request.summaryBefore))throw new Error("semantic_topic_invalid");
     if(request.action==="list"&&request.summaryId!==undefined&&(!uuid.test(request.summaryId)||!request.dossierId||request.before||request.summaryBefore))throw new Error("semantic_topic_invalid");
-    if(await this.admit(identity)!==true)throw new Error("semantic_topic_denied");
-    const db=await this.pool.connect();
-    try{
-      await db.query("BEGIN ISOLATION LEVEL REPEATABLE READ");
-      await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",[`karda:semantic:${kbId}`]);
-      const sql:RoleSql={$queryRawUnsafe:async<T>(s:string,...v:unknown[])=>(await db.query(s,v)).rows as T,$executeRawUnsafe:async()=>{throw new Error("semantic_topic_denied");}};
-      const access=await readProductAccess(identity,sql);
-      if(!permits(access,"product.enter")||!permits(access,"service.publish")||!permits(access,"data.read"))throw new Error("semantic_topic_denied");
-      if(exporting&&!permits(access,"data.export"))throw new Error("semantic_topic_denied");
-      if((request.action==="summary_prepare"||request.action==="summary_save")&&!permits(access,"ai.use"))throw new Error("semantic_topic_denied");
-      const owner=await db.query(`SELECT id FROM karda_kb.knowledge_base WHERE id=$1 AND workspace_id=$2 AND owner_type='user' AND owner_sub=$3 AND deleted_at IS NULL`,[kbId,identity.workspaceId,identity.sub]);
-      if(owner.rowCount!==1)throw new Error("semantic_topic_denied");
-      const loader=new PostgresFormalSemanticLoader();
-      // The nested reader uses this very transaction: no second authority/source snapshot.
-      const reader=new PostgresSemanticReader(this.pool,this.objects,async()=>true,(client,ids)=>loader.load(client,ids));
-      const pack=await reader.readPackage(identity,[kbId],{seedIds:["directory"],maxHops:1,maxNodes:500,maxEdges:1000},true,false,db);
+    return this.session(identity,kbId,request,exporting,async(db,pack)=>{
       let savedId:string|null=null,duplicate=false;
       let modelInput:TopicDossier|null=null;
       if(request.action!=="list"&&request.action!=="compose"){
@@ -135,8 +134,8 @@ export class PostgresTopicDossiers {
           })};
       });
       const checkedAt=(await db.query<{now:Date}>("SELECT statement_timestamp() AS now")).rows[0].now.toISOString();
-      await db.query("COMMIT");return {items,checkedAt,more,nextCursor:more?rows.at(-1)!.id:null,focusedId:focusedId??null,savedId,duplicate,modelInput,availableTypes:[...new Set(pack.edges.map(e=>e.type))].sort(),truncated:pack.truncated};
-    }catch(error){await db.query("ROLLBACK");throw error;}finally{db.release();}
+      return {items,checkedAt,more,nextCursor:more?rows.at(-1)!.id:null,focusedId:focusedId??null,savedId,duplicate,modelInput,availableTypes:[...new Set(pack.edges.map(e=>e.type))].sort(),truncated:pack.truncated};
+    });
   }
 }
 export async function topicDossiers(identity:SemanticReadIdentity,kbId:string,request:Parameters<PostgresTopicDossiers["handle"]>[2],admit:()=>Promise<boolean>,exporting=false){

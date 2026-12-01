@@ -1,3 +1,10 @@
+import {CoreTopics,effectivePackage} from './semantic-services';
+import {CoreGraphStore,semanticIdentity} from './semantic-adapters';
+import {corePool} from './repository';
+import {generateTopicSummary,validateTopicSummary,TOPIC_SUMMARY_PROMPT,type TopicSummary} from '../semantic/topic-summary';
+import {getGenerationClient} from '../retrieval/generation';
+import {composeTopicDossier,type TopicDossier} from '../semantic/topic-dossier';
+import {coreChange} from './change-event';
 import {capabilityInput,capabilityText,readContract,type OperationsRunos} from './operations-runos';
 import {coreConfig,enabled,sourceAllowed,fence} from '../configuration/runtime';
 import {qualityReport} from './quality';
@@ -74,8 +81,8 @@ export async function runTask(actor: Actor, kb: string, taskId: string, deps: Wo
         if(claimed.checkpoint.operationsRevoked)throw Error('core_execution_revoked');
         if(claimed.checkpoint.operationsGrantIntent)throw Error('core_execution_authorization_required');
         const t = claimed;
-        const inputs = await scoped(actor, action, kb, async (db, s) => { await guard(db, t);const policy=await coreConfig(db,s,kb);enabled(policy);if(deps.automatic&&!policy.values['production.automaticEnabled'])throw Error('config_automatic_paused');fence((t.input.effectiveConfig as any)??policy,policy);return { s, source: t.source_id ? await currentSource(db, kb, t.source_id) : null, asset: t.asset_id ? (await db.query('SELECT * FROM karda_kb.knowledge_source_asset WHERE id=$1', [t.asset_id])).rows[0] : null, connection: t.connection_id ? (await db.query('SELECT * FROM karda_kb.knowledge_source_connection WHERE id=$1', [t.connection_id])).rows[0] : null, snapshot: t.source_revision_id ? (await db.query('SELECT * FROM karda_kb.knowledge_source_snapshot WHERE revision_id=$1', [t.source_revision_id])).rows[0] : null, projection: t.release_id ? (await db.query('SELECT p.*,r.manifest,r.audience,r.disclosure_id,r.manifest_hash FROM karda_kb.knowledge_release_projection p JOIN karda_kb.knowledge_release r ON r.id=p.release_id WHERE p.release_id=$1', [t.release_id])).rows[0] : null, rows: t.release_id ? (await db.query<ProjectedRevision>('SELECT r.* FROM karda_kb.knowledge_release_member m JOIN karda_kb.knowledge_revision r ON r.id=m.revision_id AND r.kb_id=m.kb_id WHERE m.release_id=$1 ORDER BY r.content_id', [t.release_id])).rows : [] }; }, pool);
-        let parsed: SourceSnapshot | undefined, visual: unknown, scan: Scan | undefined, project: ReturnType<typeof buildProjection> | undefined, vector: unknown, extracted: PreparedAssertion[] | undefined, extractRejected: unknown;
+        const inputs = await scoped(actor, action, kb, async (db, s) => { await guard(db, t);const policy=await coreConfig(db,s,kb);enabled(policy);if(deps.automatic&&!policy.values['production.automaticEnabled'])throw Error('config_automatic_paused');fence((t.input.effectiveConfig as any)??policy,policy);return { topic:t.input.mode==='topic'?(await new CoreTopics(pool??corePool(),new CoreGraphStore(pool??corePool(),db,s,kb)).handle(semanticIdentity(s),kb,{action:'summary_prepare',id:String(t.input.summaryId),dossierId:String(t.input.dossierId)})).modelInput:null,s, source: t.source_id ? await currentSource(db, kb, t.source_id) : null, asset: t.asset_id ? (await db.query('SELECT * FROM karda_kb.knowledge_source_asset WHERE id=$1', [t.asset_id])).rows[0] : null, connection: t.connection_id ? (await db.query('SELECT * FROM karda_kb.knowledge_source_connection WHERE id=$1', [t.connection_id])).rows[0] : null, snapshot: t.source_revision_id ? (await db.query('SELECT * FROM karda_kb.knowledge_source_snapshot WHERE revision_id=$1', [t.source_revision_id])).rows[0] : null, projection: t.release_id ? (await db.query('SELECT p.*,r.manifest,r.audience,r.disclosure_id,r.manifest_hash FROM karda_kb.knowledge_release_projection p JOIN karda_kb.knowledge_release r ON r.id=p.release_id WHERE p.release_id=$1', [t.release_id])).rows[0] : null, rows: t.release_id ? (await db.query<ProjectedRevision>('SELECT r.* FROM karda_kb.knowledge_release_member m JOIN karda_kb.knowledge_revision r ON r.id=m.revision_id AND r.kb_id=m.kb_id WHERE m.release_id=$1 ORDER BY r.content_id', [t.release_id])).rows : [] }; }, pool);
+        let parsed: SourceSnapshot | undefined, visual: unknown, scan: Scan | undefined, project: ReturnType<typeof buildProjection> | undefined, vector: unknown, extracted: PreparedAssertion[] | undefined, extractRejected: unknown, topicSummary:TopicSummary|undefined;
         const checkpoint = { ...t.checkpoint };
         const external = async <T>(key: string, call: () => Promise<T>, metadata:Record<string,unknown>={}): Promise<T> => { const saved = checkpoint[key] as {
             state: string;
@@ -144,6 +151,11 @@ export async function runTask(actor: Actor, kb: string, taskId: string, deps: Wo
             const cfg = parseConfig(c.config), secret = c.credential_cipher ? (deps.secret?.(c.id, c.credential_cipher) ?? null) : null;
             scan = await scanPage((t.checkpoint.scan ?? t.input.initial) as Scan, cfg, secret, c.heads as Head[], deps.transport ?? publicGet);
         }
+        else if(t.kind==='process'&&t.input.mode==='topic'){
+ if(!inputs.topic||inputs.topic.inputHash!==t.input.inputHash)throw Error('semantic_topic_conflict');const topic=inputs.topic;if(JSON.stringify(topic).length>120000)throw Error('semantic_topic_budget');
+ if(inputs.s.kind==='platform'){const raw=extractContent(await modelPost('topic','/v1/chat',{...extractSelection(),temperature:0,maxTokens:4096,messages:[{role:'system',content:TOPIC_SUMMARY_PROMPT},{role:'user',content:JSON.stringify(topic)}]}));if(raw===null||Buffer.byteLength(raw)>65536)throw Error('semantic_summary_invalid_output');let value:unknown;try{value=JSON.parse(raw);}catch{throw Error('semantic_summary_invalid_output');}topicSummary=validateTopicSummary(value,topic);}
+ else{const client=getGenerationClient();if(!client||!inputs.s.tenant||!inputs.s.workspace)throw Error('core_model_unavailable');const generated=await external('topic',()=>generateTopicSummary(topic,{tenantId:inputs.s.tenant!,workspaceId:inputs.s.workspace!,taskId:t.id},client));topicSummary=generated.payload;}
+ }
         else if (t.kind === 'process' && t.input.mode === 'model') {
             if (inputs.s.kind!=='platform'&&(!inputs.s.tenant || !inputs.s.workspace))
                 throw Error('core_scope_required');
@@ -181,7 +193,8 @@ export async function runTask(actor: Actor, kb: string, taskId: string, deps: Wo
             if (t.kind === 'project' && !permitted(s, 'publish', kb) || t.kind !== 'project' && !permitted(s, 'source', kb) || ['process', 'ocr', 'visual', 'capability'].includes(t.kind) && !permitted(s, 'edit', kb))
                 throw Error('core_forbidden');
             let result: Record<string, unknown> = {}, again = false;
-            if (parsed) {
+            if(topicSummary){const topics=new CoreTopics(pool??corePool(),new CoreGraphStore(pool??corePool(),db,s,kb));const saved=await topics.handle(semanticIdentity(s),kb,{action:'summary_save',id:String(t.input.summaryId),dossierId:String(t.input.dossierId),payload:topicSummary,selection:extractSelection()});result={summaryId:t.input.summaryId,dossierId:t.input.dossierId,saved:true};}
+            else if (parsed) {
                 if(t.kind==='capability')sourceAllowed(policy,'text/plain',Buffer.byteLength(parsed.text));
                 const source = inputs.source??{content_id:stableId(t.id+':source'),title:t.input.title,uri:t.input.uri,rights:t.input.rights,version:0};
                 const saved = await putRevision(db, s, kb, source.content_id, { kind: 'source', title: source.title, body: parsed.text, uri: String(t.input.uri ?? source.uri), rights: String(t.input.rights ?? source.rights), validity: t.kind === 'ocr' ? String(t.input.validity ?? source.validity) : String(t.input.validity ?? 'unknown') }, source.version);
@@ -263,6 +276,7 @@ export async function runTask(actor: Actor, kb: string, taskId: string, deps: Wo
                 }
                 await db.query("UPDATE karda_kb.knowledge_release_projection SET state='ready',search_data=$2,graph_data=$3,rdf=$4,fingerprint=$5,error_code=NULL WHERE release_id=$1", [t.release_id, JSON.stringify({ items: project.search, vector: vector ?? null }), JSON.stringify(project.graph), JSON.stringify(project.rdf), fingerprint(project)]);
                 await db.query("INSERT INTO karda_kb.knowledge_release_head(space_id,kb_id,release_id,state) VALUES($1,$2,$3,'active') ON CONFLICT(kb_id) DO UPDATE SET release_id=EXCLUDED.release_id,state='active',version=knowledge_release_head.version+1", [s.space, kb, t.release_id]);
+                await coreChange(db,s,kb,'knowledge.published','release:'+t.release_id,{releaseId:t.release_id});
                 result = { releaseId: t.release_id, searchItems: project.search.length, nodes: project.graph.nodes.length, edges: project.graph.edges.length };
             }
             await db.query("UPDATE karda_kb.knowledge_production_task SET state=$2::varchar,result=$3,attempt=CASE WHEN $2::varchar='queued' THEN 0 ELSE attempt END,lease_id=NULL,lease_until=NULL,error_code=NULL,revision=revision+1,next_attempt=now(),updated_at=now() WHERE id=$1", [t.id, again ? 'queued' : 'done', JSON.stringify(result)]);

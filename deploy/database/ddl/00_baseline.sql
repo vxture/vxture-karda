@@ -1736,7 +1736,7 @@ CREATE TABLE IF NOT EXISTS karda_kb.knowledge_push_consumer (
  endpoint TEXT NOT NULL,service_id UUID NOT NULL,event_types JSONB NOT NULL,kb_ids JSONB NOT NULL,
  state VARCHAR(16) NOT NULL DEFAULT 'draft' CHECK(state IN ('draft','active','paused','disabled')),
  revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0),config_revision INTEGER NOT NULL DEFAULT 1,
- key_id UUID NOT NULL,key_cipher TEXT NOT NULL,verified_at TIMESTAMPTZ,scope_since TIMESTAMPTZ NOT NULL DEFAULT now(),
+ key_id UUID NOT NULL,key_cipher TEXT NOT NULL,core_binding JSONB,verified_at TIMESTAMPTZ,scope_since TIMESTAMPTZ NOT NULL DEFAULT now(),
  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE TABLE IF NOT EXISTS karda_kb.knowledge_push_delivery (
