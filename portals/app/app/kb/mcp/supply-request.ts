@@ -1,0 +1,2 @@
+/** Channel authentication stays in Authorization; the separately signed caller is not a channel secret. */
+export function supplyRequest(req:Request){const caller=req.headers.get('x-karda-caller-authorization');if(!caller||!/^Bearer [^\s]+$/.test(caller))throw Error('supply_unauthenticated');const headers=new Headers(req.headers);headers.set('authorization',caller);headers.delete('x-karda-caller-authorization');return new Request(req.url,{method:req.method,headers});}

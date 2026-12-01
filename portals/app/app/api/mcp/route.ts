@@ -1,3 +1,4 @@
+import {supplyRequest} from '../../kb/mcp/supply-request';
 import {supplyTool} from '../../kb/supply/tool';
 import { NextResponse } from "next/server";
 import {
@@ -67,7 +68,7 @@ export async function POST(req: Request): Promise<Response> {
     case "tools/list":
       return NextResponse.json(
         rpcResult(id, {
-          tools: [{name:'karda.knowledge_supply',description:'Default-open reviewed multi-library knowledge service. Requires formal tool:karda Bearer in addition to channel authentication; self-reported tenant/Agent identity is not accepted.',inputSchema:{type:'object',properties:{action:{type:'string'},invocation:{type:'object'}},required:['action']}},...MCP_TOOLS.map((t) => ({
+          tools: [{name:'karda.knowledge_supply',description:'Default-open reviewed multi-library knowledge service. Requires formal tool:karda Bearer in X-Karda-Caller-Authorization, plus the existing channel Bearer in Authorization; self-reported identity is not accepted.',inputSchema:{type:'object',properties:{action:{type:'string'},invocation:{type:'object'}},required:['action']}},...MCP_TOOLS.map((t) => ({
             name: t.name,
             description: 'Retired runtime; use karda.knowledge_supply with formal signed identity. '+t.description,
             inputSchema: t.inputSchema,
@@ -78,7 +79,7 @@ export async function POST(req: Request): Promise<Response> {
     case "tools/call": {
       const params = rpc.params ?? {};
       const name = typeof params.name === "string" ? params.name : "";
-      if(name==='karda.knowledge_supply'){const args=params.arguments&&typeof params.arguments==='object'?params.arguments:{};const result=await supplyTool(req,args);return NextResponse.json(rpcResult(id,{content:[{type:'text',text:JSON.stringify(result.body)}],isError:result.status>=400}),{headers:{'Cache-Control':'no-store'}});}
+      if(name==='karda.knowledge_supply'){const args=params.arguments&&typeof params.arguments==='object'?params.arguments:{};let caller:Request;try{caller=supplyRequest(req);}catch{return NextResponse.json(rpcResult(id,{content:[{type:'text',text:JSON.stringify({error:'supply_unauthenticated'})}],isError:true}),{headers:{'Cache-Control':'no-store'}});}const result=await supplyTool(caller,args);return NextResponse.json(rpcResult(id,{content:[{type:'text',text:JSON.stringify(result.body)}],isError:result.status>=400}),{headers:{'Cache-Control':'no-store'}});}
       if (!isMcpTool(name)) {
         // An unknown tool name is a protocol error, not an isError result -
         // the same line Runos itself draws for its four fixed tools.
