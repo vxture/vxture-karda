@@ -47,6 +47,7 @@
  */
 export const KARDA_ENDPOINTS = {
   ask: "chat/default",
+  ocr: "chat/vision",
   embed: "embedding/default",
   rerank: "rerank/default",
   /** Extraction gets its OWN endpoint, never `chat/default`. Batch, long
@@ -106,4 +107,9 @@ export function rerankSelection(): ModelSelection {
  */
 export function extractSelection(): ModelSelection {
   return select(process.env.ATLAS_EXTRACT_ENDPOINT, process.env.ATLAS_EXTRACT_MODEL, KARDA_ENDPOINTS.extract);
+}
+
+/** OCR follows the authorized vision endpoint; model pins are explicit overrides. */
+export function ocrSelection(modelCode?: string): ModelSelection {
+  return modelCode?.trim() ? {modelCode:modelCode.trim()} : select(process.env.ATLAS_OCR_ENDPOINT,process.env.ATLAS_OCR_MODEL,KARDA_ENDPOINTS.ocr);
 }

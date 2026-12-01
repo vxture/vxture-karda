@@ -50,3 +50,13 @@ test("OCR commands cannot submit a client transcript or change scope fields",()=
   assert.throws(()=>parseOcrCommand(JSON.stringify({...command,payload:{text:"fabricated"}})),/ocr_invalid/);
   assert.throws(()=>parseOcrCommand(JSON.stringify({...command,modelCode:""})),/ocr_invalid/);
 });
+
+test("OCR endpoint routing retains the actual resolved model and rejects absent provenance",async()=>{
+ const bytes=Buffer.from("%PDF-synthetic");let calls=0;
+ const core={baseUrl:"http://127.0.0.1:9999",tokenSource:{tokenFor:async()=>"synthetic-token"},fetchImpl:async(_url:unknown,init:any)=>{
+  const body=JSON.parse(init.body);assert.equal(body.endpointCode,"chat/vision");assert.equal(body.modelCode,undefined);calls++;return new Response(JSON.stringify(ocrResponse()),{status:200});
+ }};
+ const result=await recognizePdf(core,{ws:randomUUID(),org:randomUUID()},"endpoint-ocr",{endpointCode:"chat/vision"},bytes,async()=>["a","b"]);
+ assert.equal(result.modelCode,"synthetic-vision");assert.equal(calls,1);
+ const raw=ocrResponse();(raw as any).modelCode="";assert.throws(()=>ocrPayload(raw,bytes,2),/ocr_response_invalid/);
+});

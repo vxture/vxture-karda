@@ -7,7 +7,7 @@ import type {OperationsModel} from './operations-model';
 import {extractContent} from '../retrieval/generation';
 import {EXTRACTION_SYSTEM_PROMPT,parseExtractionResponse,rebase} from '../atlas/extract';
 import {extractVectors,extractModelCode} from '../atlas/embed';
-import {extractSelection,embedSelection} from '../atlas/selection';
+import {extractSelection,embedSelection,ocrSelection} from '../atlas/selection';
 import {renderOcrPages,ocrPayload} from '../processing/pdf-ocr';
 import { QuotaError, UnavailableError } from '../processing/orchestrator';
 import { getExtractionClient } from '../atlas/extract';
@@ -135,9 +135,7 @@ export async function runTask(actor: Actor, kb: string, taskId: string, deps: Wo
             if (inputs.s.kind!=='platform'&&(!core || !inputs.s.tenant || !inputs.s.workspace))
                 throw Error('core_model_unavailable');
             const model = String(t.input.model ?? '');
-            if (!model)
-                throw Error('core_model_required');
-            if(inputs.s.kind==='platform'){if(!deps.operations)throw Error('core_operations_model_accounting_required');const images=await (deps.render??renderOcrPages)(bytes!);const body={task:'ocr',modelCode:model,maxTokens:8192,pages:images.map((imageBase64,pageIndex)=>({pageIndex,imageBase64}))};if(Buffer.byteLength(JSON.stringify(body))>16*1024*1024)throw Error('ocr_image_budget');parsed=ocrPayload(await modelPost('ocr','/v1/parse',body),bytes!,images.length,model).snapshot;}else parsed = await external('ocr', async () => (await recognizePdf(core!, { org: inputs.s.tenant!, ws: inputs.s.workspace! }, t.id, model, bytes!)).snapshot);
+            if(inputs.s.kind==='platform'){if(!deps.operations)throw Error('core_operations_model_accounting_required');const images=await (deps.render??renderOcrPages)(bytes!);const selection=ocrSelection(model);const body={task:'ocr',...selection,pages:images.map((imageBase64,pageIndex)=>({pageIndex,imageBase64}))};if(Buffer.byteLength(JSON.stringify(body))>16*1024*1024)throw Error('ocr_image_budget');parsed=ocrPayload(await modelPost('ocr','/v1/parse',body),bytes!,images.length,selection.modelCode).snapshot;}else parsed = await external('ocr', async () => (await recognizePdf(core!, { org: inputs.s.tenant!, ws: inputs.s.workspace! }, t.id, model, bytes!)).snapshot);
         }
         else if (t.kind === 'scan') {
             const c = inputs.connection;
@@ -186,11 +184,11 @@ export async function runTask(actor: Actor, kb: string, taskId: string, deps: Wo
             if (parsed) {
                 if(t.kind==='capability')sourceAllowed(policy,'text/plain',Buffer.byteLength(parsed.text));
                 const source = inputs.source??{content_id:stableId(t.id+':source'),title:t.input.title,uri:t.input.uri,rights:t.input.rights,version:0};
-                const saved = await putRevision(db, s, kb, source.content_id, { kind: 'source', title: source.title, body: parsed.text, uri: String(t.input.uri ?? source.uri), rights: String(t.input.rights ?? source.rights), validity: t.kind === 'ocr' ? source.validity : String(t.input.validity ?? 'unknown') }, source.version);
+                const saved = await putRevision(db, s, kb, source.content_id, { kind: 'source', title: source.title, body: parsed.text, uri: String(t.input.uri ?? source.uri), rights: String(t.input.rights ?? source.rights), validity: t.kind === 'ocr' ? String(t.input.validity ?? source.validity) : String(t.input.validity ?? 'unknown') }, source.version);
                 await db.query('INSERT INTO karda_kb.knowledge_source_snapshot(revision_id,space_id,kb_id,asset_id,parser_version,text_hash,locators) VALUES($1,$2,$3,$4,$5,$6,$7)', [saved.revisionId, s.space, kb, t.asset_id, parsed.parserVersion, parsed.textHash, JSON.stringify(parsed.locators)]);
                 if (s.workspace)
                     await db.query("INSERT INTO local_usage.raw(workspace_id,metric,amount,idempotency_key) VALUES($1,'karda.ingest',1,$2) ON CONFLICT(idempotency_key) DO NOTHING", [s.workspace, 'karda.ingest:core:' + source.content_id]);
-                result = { ...saved, parser: parsed.parserVersion, characters: parsed.text.length };
+                result = { ...saved, parser: parsed.parserVersion, characters: parsed.text.length, ...(t.kind==='ocr'?{modelCode:(checkpoint.ocr as any)?.value?.modelCode}: {}) };
             }
             else if (t.kind === 'visual') {
                 await event(db, s, kb, t.id, 'visual', 'done', 'Visual inventory retained', { locators: visual });

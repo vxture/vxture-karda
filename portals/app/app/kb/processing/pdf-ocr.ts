@@ -2,6 +2,7 @@ import {access,mkdtemp,writeFile,readFile,rm} from "node:fs/promises";
 import {execFile} from "node:child_process";
 import {join,resolve} from "node:path";
 import {tmpdir} from "node:os";
+import {ocrSelection,type ModelSelection} from "../atlas/selection";
 import {atlasPost,type AtlasClientCore,type AtlasContext} from "../atlas/client";
 import {PDF_MIME,SOURCE_BYTE_LIMIT,sourceHash,snapshotValid,type SourceSnapshot} from "./source-snapshot";
 
@@ -35,9 +36,9 @@ export async function renderOcrPages(bytes:Buffer):Promise<string[]>{
 }
 
 /** Preserve provider reading order and exact text. Never infer missing pages. */
-export function ocrPayload(raw:unknown,bytes:Buffer,pageCount:number,modelCode:string):OcrPayload{
+export function ocrPayload(raw:unknown,bytes:Buffer,pageCount:number,modelCode?:string):OcrPayload{
   const data=raw as {task?:unknown;modelCode?:unknown;pages?:OcrPage[]};
-  if(!data||data.task!=="ocr"||data.modelCode!==modelCode||!Array.isArray(data.pages)||data.pages.length!==pageCount||pageCount<1||pageCount>20)
+  if(!data||data.task!=="ocr"||typeof data.modelCode!=="string"||!data.modelCode.trim()||(modelCode!==undefined&&data.modelCode!==modelCode)||!Array.isArray(data.pages)||data.pages.length!==pageCount||pageCount<1||pageCount>20)
     throw Error("ocr_response_invalid");
   let text="",spanCount=0;
   const locators:SourceSnapshot["locators"]=[];
@@ -57,13 +58,14 @@ export function ocrPayload(raw:unknown,bytes:Buffer,pageCount:number,modelCode:s
   });
   const snapshot={contentHash:sourceHash(bytes),mime:PDF_MIME,parserVersion:OCR_PARSER,textHash:sourceHash(text),text,locators};
   if(!snapshotValid(snapshot))throw Error("ocr_empty_result");
-  return {modelCode,pages,snapshot};
+  return {modelCode:data.modelCode as string,pages,snapshot};
 }
-export async function recognizePdf(core:AtlasClientCore,context:AtlasContext,taskId:string,modelCode:string,bytes:Buffer,
+export async function recognizePdf(core:AtlasClientCore,context:AtlasContext,taskId:string,modelCode:string|ModelSelection,bytes:Buffer,
   render:(bytes:Buffer)=>Promise<string[]>=renderOcrPages):Promise<OcrPayload>{
   const images=await render(bytes);
-  const body={task:"ocr",modelCode,taskId,workspaceId:context.ws,tenantId:context.org,applicationId:"karda",applicationType:"internal_service",
+  const selection=typeof modelCode==="string"?ocrSelection(modelCode):modelCode;
+  const body={task:"ocr",...selection,taskId,workspaceId:context.ws,tenantId:context.org,applicationId:"karda",applicationType:"internal_service",
     pages:images.map((imageBase64,pageIndex)=>({pageIndex,imageBase64}))};
   if(Buffer.byteLength(JSON.stringify(body))>16*1024*1024)throw Error("ocr_image_budget");
-  return ocrPayload(await atlasPost(core,"/v1/parse",context,body),bytes,images.length,modelCode);
+  return ocrPayload(await atlasPost(core,"/v1/parse",context,body),bytes,images.length,selection.modelCode);
 }

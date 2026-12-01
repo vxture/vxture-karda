@@ -163,6 +163,18 @@ test('T2 real PG: source/native parser/model boundary, pending candidates, exact
         assert.equal((await runTask(operator,id,pdf.taskId,{objects},pool)).done,true);
         const ocr=await production(operator,id,'ocr',{sourceId:pdf.sourceId,model:'fixture-vision'});
         assert.equal((await runTask(operator,id,String(ocr.taskId),{objects,render:async()=>['fixture-image'],operations:{prepare:async()=>modelTicket,post:async(_ticket,path,body)=>{assert.equal(path,'/v1/parse');assert.equal(body.workspaceId,undefined);return{task:'ocr',modelCode:'fixture-vision',pages:[{pageIndex:0,spans:[{bbox:[0,0,1,1],text:'Recognized evidence fixture'}]}]};}}},pool)).done,true);
+        // A real scan has no native snapshot; only the exact retained upload may bridge to OCR.
+        const scan=await uploadSource(operator,id,{title:'Image-only upload',filename:'scan.pdf',mime:PDF_MIME,rights:'Synthetic',validity:'current',uri:'https://example.gov/scan',bytes:syntheticPdf(['Scan fixture']),requestId:randomUUID()},undefined,pool,objects);
+        assert.equal((await runTask(operator,id,scan.taskId,{objects,normalize:async()=>{throw Error('source_extraction_refused');}},pool)).done,false);
+        const beforeScan=await detail(operator,id,pool);assert.equal(beforeScan.contents.find(x=>x.content_id===scan.sourceId)?.validity,'unknown');
+        const scanOcr=await production(operator,id,'ocr',{sourceId:scan.sourceId});let scanCalls=0;
+        assert.equal((await runTask(operator,id,String(scanOcr.taskId),{objects,render:async()=>['scan-image'],operations:{prepare:async()=>modelTicket,post:async(_ticket,path,body)=>{scanCalls++;assert.equal(path,'/v1/parse');assert.equal(body.endpointCode,'chat/vision');assert.equal(body.modelCode,undefined);assert.equal(body.taskId,scanOcr.taskId);return{task:'ocr',modelCode:'resolved-vision',pages:[{pageIndex:0,spans:[{bbox:[0,0,1,1],text:'Scan 123.45'}]}]};}}},pool)).done,true);
+        assert.equal(scanCalls,1);const afterScan=await detail(operator,id,pool),scanSource=afterScan.contents.find(x=>x.content_id===scan.sourceId)!;
+        assert.equal(scanSource.body,'Scan 123.45');assert.equal(scanSource.validity,'current');
+        const scanSnapshot=(await productionView(operator,id,pool)).snapshots.find(x=>x.revision_id===scanSource.id)!;assert.equal(scanSnapshot.asset_id,scan.assetId);assert.equal(scanSnapshot.locators[0].page,1);
+        await assert.rejects(production(tenant,id,'ocr',{sourceId:scan.sourceId}),/not_found|forbidden/);
+        const unconfirmed=await uploadSource(operator,id,{title:'Unconfirmed scan',filename:'unknown.pdf',mime:PDF_MIME,rights:'Synthetic',validity:'unknown',uri:'https://example.gov/unknown',bytes:syntheticPdf(['Unknown']),requestId:randomUUID()},undefined,pool,objects);
+        await assert.rejects(production(operator,id,'ocr',{sourceId:unconfirmed.sourceId,validity:'current'}),/source_unavailable/);
         // N1: core assets and proposal originals use the same physical-object inventory and shared headroom.
         const workspace=tenantScope.workspace!,used=BigInt((await admin.query('SELECT karda_kb.core_storage_inventory($1) AS used',[workspace])).rows[0].used);let remoteValue=0n;
         const gauge={report:async(_ws:string,value:bigint)=>{remoteValue=value;},remaining:async()=>used+4n-remoteValue};
