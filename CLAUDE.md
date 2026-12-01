@@ -1,3 +1,12 @@
+## Design system version policy - owner instruction 2026-12-01
+
+- Package: `@vxture/design-system`; approved exact version: `9.0.7`.
+- Keep the application manifest and pnpm lockfile importer pinned to this exact version.
+- Do not use caret, tilde, wildcard, latest, workspace substitution, or a floating Git reference for this package.
+- Upgrade DS only after an explicit user instruction authorizing a DS upgrade; routine feature work, dependency maintenance, security sweeps and automated update proposals do not authorize an upgrade.
+- Do not align this product with another product's DS version without that explicit instruction.
+- Dependabot must continue to ignore DS updates. On an explicitly authorized upgrade, update the exact manifest and lockfile together and run the relevant compatibility checks.
+
 2026-11-30 UserCONTINUEN2. PlatformmainSTILL5c3d343e noM2deploymentproof;DO NOT0061prod/tag/deploy. Workspaceclosure W1-W6coded:exactscopedtaskfocusincloldrecords,guide,roleawareforms,clearstaleresults,inventorydiagnostic+recoveryUIwithcurrentpermissions,readrecheck,resourcegaugepresentation/actionableinventoryerrors. TypecheckPASS;PGfocusisolationassertionsadded;stageCIpending. temp/n2-workspace-stage.json/232resume. Productionv0.12.78;M3PR429mergednotdeployed;N2realemployee/390px/billingstillopen. KardaONLYnoCMD/no subagents;preserveuseredits/stalegituseAPI.
 
 2026-11-30 N2StorageM3 PR429MERGED6c65a25f0570a998b36bf3d9184d9b981cfbb8a0;finalCI46402603201/scan46402603134PASS1271app+7Java zero fail/skip. mainCI46403307804/scan46403307797PASS. DO NOT0061migrate/tag/deployuntilplatformM2fixedSHA/migration/deploymentverified:platformmainSTILL5c3d343e,FeishuAPIv0.7-M2-local sayslocalonly. Production remainsv0.12.78/7870b90dRunosstage. M3token/scope/watermark/admission/worker/diagnostics/recovery coded;A01-A16realacceptancePARTIAL,NOphysicalplatformoriginalpurgeimplemented. FeishuKardasourcepageN2sectionSAVEDreloadverified,latestmergeevidence+topM3statusSAVEDreloadverified. temp/n2-storage-stage.jsonauthoritative. FinaldocsLOCALridenextfunctionalPRno docs-onlyCI. Allfinalsarchitecture/Feishu/T1-T5/N1/N2/N3/N4status.

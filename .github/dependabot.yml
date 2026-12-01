@@ -32,6 +32,8 @@ updates:
     ignore:
       # @vxture/* moves on its own release cadence from a different repo -
       # bump it deliberately, not via an automated PR.
+      # Owner instruction: DS upgrades require an explicit user request.
+      - dependency-name: '@vxture/design-system'
       - dependency-name: '@vxture/*'
 
   # Keep pinned Action versions current - these live outside npm and would
