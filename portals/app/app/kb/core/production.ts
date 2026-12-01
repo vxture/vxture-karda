@@ -135,10 +135,16 @@ export async function productionCommand(actor: Actor, c: Record<string, unknown>
             if (!permitted(s, 'edit', kb))
                 throw Error('core_forbidden');
             const source = await currentSource(db, kb, uuid(c.sourceId));
-            if (!['current', 'historical'].includes(source.validity))
-                throw Error('core_source_unavailable');
+            let validity=source.validity;
             const snapshot = (await db.query('SELECT asset_id FROM karda_kb.knowledge_source_snapshot WHERE revision_id=$1', [source.id])).rows[0];
-            result.taskId = await enqueue(db, s, kb, action as ProductionTask['kind'], action + ':' + source.id + ':' + (c.modelExtraction === true ? 'model' : 'native'), { sourceId: source.content_id, revisionId: source.id, ...(snapshot?.asset_id ? { assetId: snapshot.asset_id } : {}) }, { model: typeof c.model === 'string' ? c.model : '', mode: c.modelExtraction === true ? 'model' : 'native' }, delegate ? id => delegate(id, kb) : undefined);
+            // A scan has no native snapshot. Recover only its exact retained upload,
+            // including the validity explicitly confirmed at upload, never client text.
+            const retained=action==='ocr'&&!snapshot?.asset_id?(await db.query("SELECT t.asset_id,t.input FROM karda_kb.knowledge_production_task t JOIN karda_kb.knowledge_source_asset a ON a.id=t.asset_id AND a.kb_id=t.kb_id AND a.source_id=t.source_id WHERE t.kb_id=$1 AND t.source_id=$2 AND t.source_revision_id=$3 AND t.kind='parse' ORDER BY t.created_at DESC LIMIT 1",[kb,source.content_id,source.id])).rows[0]:null;
+            if(retained&&validity==='unknown')validity=String(retained.input.validity??'unknown');
+            if (!['current', 'historical'].includes(validity))throw Error('core_source_unavailable');
+            const assetId=snapshot?.asset_id??retained?.asset_id;
+            if(action==='ocr'&&!assetId)throw Error('core_ocr_pdf_required');
+            result.taskId = await enqueue(db, s, kb, action as ProductionTask['kind'], action + ':' + source.id + ':' + (c.modelExtraction === true ? 'model' : 'native'), { sourceId: source.content_id, revisionId: source.id, ...(assetId ? { assetId } : {}) }, { validity, model: typeof c.model === 'string' ? c.model : '', mode: c.modelExtraction === true ? 'model' : 'native' }, delegate ? id => delegate(id, kb) : undefined);
         }
         else if (action === 'projectionPolicy') {
             if (!permitted(s, 'archive', kb))
