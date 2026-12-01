@@ -1,5 +1,4 @@
-import {pageTitle} from "../../_i18n/server-locale";
-import {workCenter} from "../../_i18n/messages/work-center";
-import {PipelineClient} from "./pipeline-client";
-export async function generateMetadata(){return pageTitle(workCenter.title);}
-export default function PipelinePage(){return <PipelineClient/>;}
+import {redirect} from 'next/navigation';
+import {legacyKnowledgeTarget} from '../../kb/workbench/legacy';
+export const dynamic='force-dynamic';
+export default async function Page({params,searchParams}:{params:Promise<Record<string,string>>;searchParams:Promise<Record<string,string|string[]|undefined>>}){redirect(legacyKnowledgeTarget("(portal)/pipeline/page.tsx",'customer',await searchParams,await params));}

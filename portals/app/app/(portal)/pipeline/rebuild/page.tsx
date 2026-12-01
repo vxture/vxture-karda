@@ -1,14 +1,4 @@
-import { pageTitle } from "../../../_i18n/server-locale";
-import { shell } from "../../../_i18n/messages/shell";
-import { RebuildClient } from "./rebuild-client";
-
-// Title from the catalog, resolved at the DEFAULT locale - see the note in
-// `(portal)/assets/[kbId]/page.tsx` and TD-014.
-export async function generateMetadata() {
-  return pageTitle(shell.subRebuild);
-}
-
-// Controlled index rebuild uses durable plans and explicit activation.
-export default function PipelineRebuildPage() {
-  return <RebuildClient />;
-}
+import {redirect} from 'next/navigation';
+import {legacyKnowledgeTarget} from '../../../kb/workbench/legacy';
+export const dynamic='force-dynamic';
+export default async function Page({params,searchParams}:{params:Promise<Record<string,string>>;searchParams:Promise<Record<string,string|string[]|undefined>>}){redirect(legacyKnowledgeTarget("(portal)/pipeline/rebuild/page.tsx",'customer',await searchParams,await params));}

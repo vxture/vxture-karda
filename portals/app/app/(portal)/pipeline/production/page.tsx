@@ -1,5 +1,4 @@
-import {pageTitle} from '../../../_i18n/server-locale';
-import {productionMessages} from '../../../_i18n/messages/production';
-import {ProductionClient} from './production-client';
-export async function generateMetadata(){return pageTitle(productionMessages.title);}
-export default async function Page({searchParams}:{searchParams:Promise<{id?:string}>}){const id=(await searchParams).id;return <ProductionClient initialId={typeof id==='string'&&/^[a-f0-9-]{36}$/.test(id)?id:''}/>;}
+import {redirect} from 'next/navigation';
+import {legacyKnowledgeTarget} from '../../../kb/workbench/legacy';
+export const dynamic='force-dynamic';
+export default async function Page({params,searchParams}:{params:Promise<Record<string,string>>;searchParams:Promise<Record<string,string|string[]|undefined>>}){redirect(legacyKnowledgeTarget("(portal)/pipeline/production/page.tsx",'customer',await searchParams,await params));}

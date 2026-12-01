@@ -19,7 +19,8 @@ export interface S2sClaims {
   aud: string; // must equal our product code
   act?: { sub?: string }; // caller product_code
   sub?: string; // user id, present in OBO mode
-  org_id?: string;
+  org_id?: string | null;
+  tenant_id?: string | null;
   workspace_id?: string;
   exp: number;
   iat?: number;
@@ -55,9 +56,13 @@ export function callerFromClaims(claims: S2sClaims, now = Date.now() / 1000): Re
     return { ok: false, status: 401, error: "invalid_token: S2S token missing act.sub" };
   }
 
+  // Current platform personal-tenant tickets can have org_id=null. Both fields are signed.
+  // Prefer tenant_id; reject contradictory signed aliases instead of guessing ownership.
+  const tenant=claims.tenant_id??claims.org_id;
   if (claims.aud !== "karda" || claims.scope !== "tool:karda"
     || claims.delegated !== undefined
-    || typeof claims.org_id !== "string" || !claims.org_id
+    || typeof tenant !== "string" || !tenant
+    || (claims.tenant_id != null && claims.org_id != null && claims.tenant_id !== claims.org_id)
     || typeof claims.workspace_id !== "string" || !claims.workspace_id
     || !Number.isSafeInteger(claims.iat) || !Number.isSafeInteger(claims.exp)
     || claims.iat! > now + 30 || claims.exp <= now || claims.exp <= claims.iat!
@@ -72,7 +77,7 @@ export function callerFromClaims(claims: S2sClaims, now = Date.now() / 1000): Re
     ok: true,
     caller: {
       callerProduct,
-      org: claims.org_id ?? null,
+      org: tenant,
       workspace: claims.workspace_id ?? null,
       user: claims.sub ?? null,
       mode,

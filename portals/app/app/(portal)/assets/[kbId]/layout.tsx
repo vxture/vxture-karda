@@ -1,5 +1,3 @@
-import type {ReactNode} from "react";
-import {LibraryWorkspace} from "./library-workspace";
-export default async function Layout({children,params}:{children:ReactNode;params:Promise<{kbId:string}>}){
- const {kbId}=await params;return <><LibraryWorkspace kbId={kbId}/>{children}</>;
-}
+import type {ReactNode} from 'react';
+// Legacy knowledge pages redirect immediately; configuration pages keep their existing controls.
+export default function Layout({children}:{children:ReactNode}){return children;}

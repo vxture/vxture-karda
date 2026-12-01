@@ -66,10 +66,10 @@ export const NAV_ITEMS = [
   // 「这套基础设施此刻能不能用」没有地方说——语料为零时,资产总览显示的是一批
   // 「有库、没内容」的库,读起来像没人上传东西。见 150-page-architecture §2。
   { key: "home", href: "/", icon: "home", labelKey: "navHome", descKey: "navHomeDesc", sub: [] },
-  { key: "overview", href: "/assets", icon: "squares-four", labelKey: "navAssets", descKey: "navAssetsDesc", sub: [] },
+  { key: "overview", href: "/knowledge?as=customer", icon: "squares-four", labelKey: "navAssets", descKey: "navAssetsDesc", sub: [] },
   {
     key: "channels",
-    href: "/channels",
+    href: "/knowledge/services?as=customer",
     icon: "plugs-connected",
     labelKey: "navChannels",
     descKey: "navChannelsDesc",
@@ -78,30 +78,30 @@ export const NAV_ITEMS = [
     // existed only as links from other pages until batch 13, which meant the
     // one audience they are for had no way to find them.
     sub: [
-      { key: "channels", href: "/channels", labelKey: "subChannelsOverview" },
+      { key: "channels", href: "/knowledge/services?as=customer", labelKey: "subChannelsOverview" },
       { key: "tools", href: "/tools", labelKey: "subTools" },
-      { key: "public", href: "/channels/public", labelKey: "subPublicKnowledge" },
-      { key: "services", href: "/channels/services", labelKey: "subKnowledgeServices" },
-      { key: "context", href: "/channels/context", labelKey: "subTaskContext" },
-      { key: "visual", href: "/channels/visual", labelKey: "subVisualKnowledge" },
-      { key: "push", href: "/channels/push", labelKey: "subPush" },
-      { key: "subscriptions", href: "/channels/subscriptions", labelKey: "subSubscriptions" },
-      { key: "bench", href: "/bench", labelKey: "subBench" },
+      { key: "public", href: "/knowledge/services?as=customer", labelKey: "subPublicKnowledge" },
+      { key: "services", href: "/knowledge/services?as=customer", labelKey: "subKnowledgeServices" },
+      { key: "context", href: "/knowledge/services?as=customer", labelKey: "subTaskContext" },
+      { key: "visual", href: "/knowledge/services?as=customer", labelKey: "subVisualKnowledge" },
+      { key: "push", href: "/knowledge/services?as=customer", labelKey: "subPush" },
+      { key: "subscriptions", href: "/knowledge/services?as=customer", labelKey: "subSubscriptions" },
+      { key: "bench", href: "/knowledge/services?as=customer", labelKey: "subBench" },
     ],
   },
   {
     key: "pipeline",
-    href: "/pipeline",
+    href: "/knowledge/production?as=customer",
     icon: "workflow",
     labelKey: "navPipeline",
     descKey: "navPipelineDesc",
     sub: [
-      { key: "flow", href: "/pipeline", labelKey: "subFlow" },
-      { key: "tasks", href: "/pipeline/tasks", labelKey: "subTasks" },
-      { key: "rebuild", href: "/pipeline/rebuild", labelKey: "subRebuild" },
-      { key: "production", href: "/pipeline/production", labelKey: "subProduction" },
-      { key: "multimodal", href: "/pipeline/multimodal", labelKey: "subMultimodal" },
-      { key: "operations", href: "/pipeline/operations", labelKey: "subOperations" },
+      { key: "flow", href: "/knowledge/production?as=customer", labelKey: "subFlow" },
+      { key: "tasks", href: "/knowledge/production?as=customer", labelKey: "subTasks" },
+      { key: "rebuild", href: "/knowledge/production?as=customer", labelKey: "subRebuild" },
+      { key: "production", href: "/knowledge/production?as=customer", labelKey: "subProduction" },
+      { key: "multimodal", href: "/knowledge/production?as=customer", labelKey: "subMultimodal" },
+      { key: "operations", href: "/knowledge/production?as=customer", labelKey: "subOperations" },
     ],
   },
   {
@@ -151,34 +151,34 @@ export const NAV_SECTIONS = [
     dividerBefore: false,
     items: [
       { key: "home", href: "/", icon: "home", labelKey: "navHome", subLabel: "Home" },
-      { key: "assets", href: "/assets", icon: "squares-four", labelKey: "navAssets", subLabel: "Assets" },
+      { key: "assets", href: "/knowledge?as=customer", icon: "squares-four", labelKey: "navAssets", subLabel: "Assets" },
     ],
   },
   {
     titleKey: "navChannels",
     dividerBefore: true,
     items: [
-      { key: "channels", href: "/channels", icon: "plugs-connected", labelKey: "subChannelsOverview", subLabel: "Channels" },
+      { key: "channels", href: "/knowledge/services?as=customer", icon: "plugs-connected", labelKey: "subChannelsOverview", subLabel: "Channels" },
       { key: "tools", href: "/tools", icon: "api", labelKey: "subTools", subLabel: "Tools" },
-      { key: "public", href: "/channels/public", icon: "plugs-connected", labelKey: "subPublicKnowledge", subLabel: "Public knowledge" },
-      { key: "services", href: "/channels/services", icon: "plugs-connected", labelKey: "subKnowledgeServices", subLabel: "Knowledge services" },
-      { key: "context", href: "/channels/context", icon: "plugs-connected", labelKey: "subTaskContext", subLabel: "Task context" },
-      { key: "visual", href: "/channels/visual", icon: "plugs-connected", labelKey: "subVisualKnowledge", subLabel: "Visual knowledge" },
-      { key: "push", href: "/channels/push", icon: "plugs-connected", labelKey: "subPush", subLabel: "Events and push" },
-      { key: "subscriptions", href: "/channels/subscriptions", icon: "refresh", labelKey: "subSubscriptions", subLabel: "Subscriptions" },
-      { key: "bench", href: "/bench", icon: "terminal", labelKey: "subBench", subLabel: "Bench" },
+      { key: "public", href: "/knowledge/services?as=customer", icon: "plugs-connected", labelKey: "subPublicKnowledge", subLabel: "Public knowledge" },
+      { key: "services", href: "/knowledge/services?as=customer", icon: "plugs-connected", labelKey: "subKnowledgeServices", subLabel: "Knowledge services" },
+      { key: "context", href: "/knowledge/services?as=customer", icon: "plugs-connected", labelKey: "subTaskContext", subLabel: "Task context" },
+      { key: "visual", href: "/knowledge/services?as=customer", icon: "plugs-connected", labelKey: "subVisualKnowledge", subLabel: "Visual knowledge" },
+      { key: "push", href: "/knowledge/services?as=customer", icon: "plugs-connected", labelKey: "subPush", subLabel: "Events and push" },
+      { key: "subscriptions", href: "/knowledge/services?as=customer", icon: "refresh", labelKey: "subSubscriptions", subLabel: "Subscriptions" },
+      { key: "bench", href: "/knowledge/services?as=customer", icon: "terminal", labelKey: "subBench", subLabel: "Bench" },
     ],
   },
   {
     titleKey: "navPipeline",
     dividerBefore: false,
     items: [
-      { key: "pipeline", href: "/pipeline", icon: "workflow", labelKey: "subFlow", subLabel: "Pipeline" },
-      { key: "tasks", href: "/pipeline/tasks", icon: "rows", labelKey: "subTasks", subLabel: "Tasks" },
-      { key: "rebuild", href: "/pipeline/rebuild", icon: "refresh", labelKey: "subRebuild", subLabel: "Rebuild" },
-      { key: "production", href: "/pipeline/production", icon: "workflow", labelKey: "subProduction", subLabel: "Production" },
-      { key: "multimodal", href: "/pipeline/multimodal", icon: "workflow", labelKey: "subMultimodal", subLabel: "Multimodal" },
-      { key: "operations", href: "/pipeline/operations", icon: "list-checks", labelKey: "subOperations", subLabel: "Maintenance" },
+      { key: "pipeline", href: "/knowledge/production?as=customer", icon: "workflow", labelKey: "subFlow", subLabel: "Pipeline" },
+      { key: "tasks", href: "/knowledge/production?as=customer", icon: "rows", labelKey: "subTasks", subLabel: "Tasks" },
+      { key: "rebuild", href: "/knowledge/production?as=customer", icon: "refresh", labelKey: "subRebuild", subLabel: "Rebuild" },
+      { key: "production", href: "/knowledge/production?as=customer", icon: "workflow", labelKey: "subProduction", subLabel: "Production" },
+      { key: "multimodal", href: "/knowledge/production?as=customer", icon: "workflow", labelKey: "subMultimodal", subLabel: "Multimodal" },
+      { key: "operations", href: "/knowledge/production?as=customer", icon: "list-checks", labelKey: "subOperations", subLabel: "Maintenance" },
     ],
   },
   {
@@ -193,18 +193,6 @@ export const NAV_SECTIONS = [
 ] as const satisfies readonly NavSectionDef[];
 
 /** 侧栏项的激活判定:`/` 只精确匹配,其余按前缀——`/assets/xxx` 亮「知识资产」。 */
-export function navHrefActive(href: string, pathname: string): boolean {
-  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
-}
-
-/** Resolve the active nav entry from a pathname ("/" matches only exactly). */
-export function activeNavKey(pathname: string): string | null {
-  for (const item of NAV_ITEMS) {
-    if (item.href === "/" ? pathname === "/" : pathname.startsWith(item.href)) return item.key;
-    // A sub-view may live outside its domain's href prefix (/tools and /bench
-    // sit under 供给通道 but do not start with /channels). Without this the nav
-    // would show NO active domain on those pages.
-    if (item.sub?.some((sv) => pathname === sv.href || pathname.startsWith(`${sv.href}/`))) return item.key;
-  }
-  return null;
-}
+export function navHrefActive(href:string,pathname:string):boolean{const path=href.split('?')[0],current=pathname.split('?')[0];return path==='/'?current==='/':current===path||current.startsWith(path+'/');}
+/** Legacy bookmarks remain recognizable while all visible links point at the canonical workbench. */
+export function activeNavKey(pathname:string):string|null{const path=pathname.split('?')[0];if(path==='/')return 'home';if(path==='/knowledge/services'||path.startsWith('/knowledge/services/')||path==='/tools'||path==='/bench'||path==='/channels'||path.startsWith('/channels/'))return 'channels';if(path==='/knowledge/production'||path.startsWith('/knowledge/production/')||path==='/pipeline'||path.startsWith('/pipeline/'))return 'pipeline';if(path==='/knowledge'||path.startsWith('/knowledge/libraries/')||path==='/assets'||path.startsWith('/assets/'))return 'overview';if(path==='/evaluation'||path.startsWith('/evaluation/'))return 'evaluation';return null;}

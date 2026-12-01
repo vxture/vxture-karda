@@ -1,7 +1,4 @@
-import {pageTitle} from "../../../../_i18n/server-locale";
-import {semantic} from "../../../../_i18n/messages/semantic";
-import {MaintenanceClient} from "./maintenance-client";
-export async function generateMetadata(){return pageTitle(semantic.maintenanceTitle);}
-export default async function Page({params,searchParams}:{params:Promise<{kbId:string}>;searchParams:Promise<{documentId?:string}>}){
-  const {kbId}=await params,{documentId}=await searchParams;return <MaintenanceClient key={kbId} kbId={kbId} initialDocumentId={typeof documentId==="string"?documentId:""}/>;
-}
+import {redirect} from 'next/navigation';
+import {legacyKnowledgeTarget} from '../../../../kb/workbench/legacy';
+export const dynamic='force-dynamic';
+export default async function Page({params,searchParams}:{params:Promise<Record<string,string>>;searchParams:Promise<Record<string,string|string[]|undefined>>}){redirect(legacyKnowledgeTarget("(portal)/assets/[kbId]/maintenance/page.tsx",'customer',await searchParams,await params));}

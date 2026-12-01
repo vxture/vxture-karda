@@ -15,8 +15,10 @@ export async function consumerCommand(actor: ConsumerActor, c: any, pool?: Pool)
             const call = (await db.query('SELECT id FROM karda_kb.supply_execution WHERE id=$1', [uuid(c.executionId)])).rows[0];
             if (!call || !['useful', 'incorrect', 'missing'].includes(c.rating))
                 throw Error('supply_not_found');
-            await db.query('INSERT INTO karda_kb.supply_feedback(id,consumer_key,execution_id,rating,note) VALUES($1,$2,$3,$4,$5)', [randomUUID(), consumerKey(s), call.id, c.rating, text(c.note, 2000)]);
-            return { saved: true };
+            const feedbackId=randomUUID();
+            await db.query('INSERT INTO karda_kb.supply_feedback(id,consumer_key,execution_id,rating,note) VALUES($1,$2,$3,$4,$5)', [feedbackId, consumerKey(s), call.id, c.rating, text(c.note, 2000)]);
+            await db.query('SELECT karda_kb.supply_deliver_feedback($1)',[feedbackId]);
+            return { saved: true, feedbackId }; 
         }
         throw Error('supply_invalid_action');
     }, pool);
@@ -124,7 +126,7 @@ export async function manageCommand(actor: Actor, consumer: ConsumerActor, c: an
                 const v = (await db.query('SELECT * FROM karda_kb.supply_bundle_version WHERE id=$1 AND bundle_id=$2', [uuid(c.versionId), id])).rows[0];
                 if (!v)
                     throw Error('supply_not_found');
-                independent(actorKey(s), [v.created_by]);
+                if(!(s.productOwner===true&&c.ownerConfirm===true))independent(actorKey(s), [v.created_by]);result.reviewMode=s.productOwner===true&&c.ownerConfirm===true?'owner_confirmation':'independent_review';
                 await db.query('UPDATE karda_kb.supply_bundle_version SET approved_by=COALESCE(approved_by,$2),approved_at=COALESCE(approved_at,now()) WHERE id=$1', [v.id, actorKey(s)]);
                 result.versionId = v.id;
                 await db.query("UPDATE karda_kb.supply_bundle SET active_version=$2,state='active',revision=revision+1 WHERE id=$1", [id, v.id]);
@@ -150,7 +152,7 @@ export async function manageCommand(actor: Actor, consumer: ConsumerActor, c: an
             if (!m || action !== 'mappingRevoke' && m.state !== 'submitted')
                 throw Error('supply_conflict');
             if (action === 'mappingApprove')
-                independent(actorKey(s), [m.submitted_by]);
+                if(!(s.productOwner===true&&c.ownerConfirm===true))independent(actorKey(s), [m.submitted_by]);
             await db.query('UPDATE karda_kb.supply_entity_mapping SET state=$2,reviewed_by=$3 WHERE id=$1', [id, action === 'mappingApprove' ? 'approved' : action === 'mappingReject' ? 'rejected' : 'revoked', actorKey(s)]);
         }
         else

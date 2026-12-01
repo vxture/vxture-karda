@@ -1,3 +1,4 @@
+import {feedbackView,resolveFeedback} from '../core/feedback';
 import {configurationCommand,type ConfigActor} from '../configuration/service';
 import { uploadSource } from '../core/production';
 import { InMemoryObjectStore } from '../storage/objectstore';
@@ -99,7 +100,16 @@ test('T4 real PG: default-open public releases, policy denial, manifest consiste
         assert.ok(ownCalls.calls.length);
         assert.equal(JSON.stringify((await browse(cb, pool)).calls).includes('A secret library'), false);
         const call = ownCalls.calls[0];
-        await consumerCommand(ca, { action: 'feedback', executionId: call.id, rating: 'useful', note: 'Fixture feedback' }, pool);
+        const feedback=await consumerCommand(ca, { action: 'feedback', executionId: call.id, rating: 'useful', note: 'Fixture feedback' }, pool);
+        assert.ok(feedback.feedbackId);
+        const delivered=await feedbackView(owner,p1.id,pool);
+        assert.ok(delivered.items.some((x:any)=>x.payload.feedbackId===feedback.feedbackId&&x.payload.requestId===call.request_id));
+        await assert.rejects(consumerTx(cb,async db=>db.query('SELECT karda_kb.supply_deliver_feedback($1)',[feedback.feedbackId]),pool),/supply_not_found/);
+        const triage={action:'feedbackResolve',id:p1.id,feedbackId:feedback.feedbackId,state:'planned',note:'N3 accepted as a governed improvement',requestId:randomUUID()};
+        await resolveFeedback(owner,triage,pool);
+        await resolveFeedback(owner,triage,pool);
+        assert.equal((await feedbackView(owner,p1.id,pool)).items.filter((x:any)=>x.payload.feedbackId===feedback.feedbackId&&x.payload.state==='planned').length,1);
+        await assert.rejects(resolveFeedback(a,triage,pool),/not_found|forbidden/);
         await assert.rejects(consumerCommand(cb, { action: 'feedback', executionId: call.id, rating: 'useful', note: 'Cross identity' }, pool), /not_found/);
         const deny = randomUUID();
         await management(owner, ops, 'policySave', { id: deny, kbId: p1.id, selectorKind: 'subject', selectorValue: 'customer:b', actions: ['search'], fields: [] });
@@ -113,6 +123,13 @@ test('T4 real PG: default-open public releases, policy denial, manifest consiste
         const saved = await management(owner, ops, 'bundleSave', { id: bundle, kind: 'service', expectedRevision: 0, config: cfg });
         await assert.rejects(management(owner, ops, 'bundleActivate', { id: bundle, expectedRevision: 1, versionId: saved.versionId }), /independent/);
         await management(reviewer, opsReview, 'bundleActivate', { id: bundle, expectedRevision: 1, versionId: saved.versionId });
+        const ownerBundle=randomUUID();bundles.push(ownerBundle);
+        const ownerActor:Actor={resolve:async()=>({...await owner.resolve(),productOwner:true})};
+        const ownerVersion=await management(ownerActor,ops,'bundleSave',{id:ownerBundle,kind:'service',expectedRevision:0,config:cfg});
+        await assert.rejects(management(ownerActor,ops,'bundleActivate',{id:ownerBundle,expectedRevision:1,versionId:ownerVersion.versionId}),/independent/);
+        const ownerActivation=await management(ownerActor,ops,'bundleActivate',{id:ownerBundle,expectedRevision:1,versionId:ownerVersion.versionId,ownerConfirm:true});
+        assert.equal(ownerActivation.reviewMode,'owner_confirmation');
+
         const combined = await executeSupply(cb, { requestId: randomUUID(), action: 'context', bundleId: bundle, topK: 20 }, pool);
         assert.equal(combined.status, 200, JSON.stringify(combined));
         assert.equal((combined.body as any).manifest.bundles[0].version, saved.versionId);

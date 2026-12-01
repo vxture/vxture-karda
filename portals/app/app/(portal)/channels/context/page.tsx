@@ -1,5 +1,4 @@
-import {pageTitle} from '../../../_i18n/server-locale';
-import {taskContext} from '../../../_i18n/messages/task-context';
-import {ServiceCenter} from '../services/service-center';
-export async function generateMetadata(){return pageTitle(taskContext.title);}
-export default function Page(){return <ServiceCenter contextOnly/>;}
+import {redirect} from 'next/navigation';
+import {legacyKnowledgeTarget} from '../../../kb/workbench/legacy';
+export const dynamic='force-dynamic';
+export default async function Page({params,searchParams}:{params:Promise<Record<string,string>>;searchParams:Promise<Record<string,string|string[]|undefined>>}){redirect(legacyKnowledgeTarget("(portal)/channels/context/page.tsx",'customer',await searchParams,await params));}

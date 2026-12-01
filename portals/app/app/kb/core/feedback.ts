@@ -1,0 +1,6 @@
+import type {Pool} from 'pg';
+import {scoped,audit} from './repository';
+import {uuid,text,type Actor} from './contract';
+import {previousCommand,saveCommand} from './command-receipt';
+export async function feedbackView(actor:Actor,kb:string,pool?:Pool){return scoped(actor,'read',uuid(kb),async db=>({items:(await db.query("SELECT id,actor,note,payload,created_at FROM karda_kb.knowledge_audit WHERE kb_id=$1 AND action IN ('supplyFeedback','feedbackResolve') ORDER BY created_at DESC,id DESC LIMIT 300",[kb])).rows}),pool);}
+export async function resolveFeedback(actor:Actor,c:any,pool?:Pool){const kb=uuid(c.id),feedback=uuid(c.feedbackId),state=text(c.state,32),note=text(c.note,2000);uuid(c.requestId);if(!['accepted','rejected','planned'].includes(state)||!note.trim())throw Error('core_invalid_input');return scoped(actor,'edit',kb,async(db,s)=>{if(s.collaboration)throw Error('core_responsible_team_required');const prior=await previousCommand(db,s,c);if(prior)return prior;const found=(await db.query("SELECT payload FROM karda_kb.knowledge_audit WHERE kb_id=$1 AND action='supplyFeedback' AND payload->>'feedbackId'=$2 LIMIT 1",[kb,feedback])).rows[0];if(!found)throw Error('core_not_found');const result={feedbackId:feedback,state,requestId:c.requestId};await audit(db,s,kb,'feedbackResolve',note,result);await saveCommand(db,s,c,result);return result;},pool);}

@@ -35,6 +35,8 @@ export function middleware(req: NextRequest): NextResponse {
   const retired=['/api/kb','/api/production-center','/api/connectors','/api/visual-knowledge','/api/knowledge-operations','/api/channels'];
   if(req.method!=='GET'&&req.method!=='HEAD'&&retired.some(p=>req.nextUrl.pathname===p||req.nextUrl.pathname.startsWith(p+'/'))){return NextResponse.json({error:'unified_production_entry',next:'/knowledge-core'},{status:req.cookies.has(sessionCookieName())?409:401,headers:{'Cache-Control':'no-store'}});}
   if(req.nextUrl.pathname.startsWith('/api/'))return NextResponse.next();
+  // Unified workbench resolves both identities on the server; customer-only edge gate must not intercept workforce.
+  if(req.nextUrl.pathname==='/knowledge'||req.nextUrl.pathname.startsWith('/knowledge/'))return NextResponse.next();
   // Public supply owns a server-side Accounts identity gate; private entitlement gate is not applicable.
   if((req.nextUrl.pathname==='/knowledge-service-center'||req.nextUrl.pathname==='/configuration'))return NextResponse.next();
   // Sign-in not provisioned: never gate. On a developer machine this is the

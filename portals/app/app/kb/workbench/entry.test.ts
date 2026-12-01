@@ -1,0 +1,6 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync} from 'node:fs';
+import {join} from 'node:path';
+const root=join(process.cwd(),'app');
+test('operations and tenant old knowledge entries only redirect; canonical page is the only workspace composition',()=>{for(const p of ['operations/knowledge/page.tsx','(portal)/knowledge-core/page.tsx','(portal)/channels/context/page.tsx','knowledge-service-center/page.tsx']){const s=readFileSync(join(root,p),'utf8');assert.match(s,/legacyKnowledgeTarget/);assert.doesNotMatch(s,/KnowledgeWorkspace|SupplyPanel|ManagementFrame|ServiceCenter/);}const canonical=readFileSync(join(root,'knowledge/[[...path]]/page.tsx'),'utf8');assert.match(canonical,/KnowledgeShell/);assert.match(canonical,/context.stamp/);assert.equal(existsSync(join(root,'(portal)/channels/services/service-center.tsx')),false);assert.equal(existsSync(join(root,'kb/supply/frame.tsx')),false);});

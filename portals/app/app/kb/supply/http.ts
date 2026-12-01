@@ -51,13 +51,13 @@ export async function supplyHttp(req: Request, realm: 'customer' | 'workforce' =
                     }), { headers });
                 if (u.searchParams.get('view') === 'catalog')
                     return NextResponse.json(await catalog(actor), { headers });
-                let canManage = false;
+                let canManage = false, ownerConfirmationAllowed=false;
                 try {
-                    canManage = permitted(await manager.resolve(), 'create');
+                    const authority=await manager.resolve();canManage=permitted(authority,'create');ownerConfirmationAllowed=authority.productOwner===true;
                 }
                 catch { }
                 const managed: ConsumerActor = { resolve: async () => ({ ...await actor.resolve(), manage: canManage }) };
-                return NextResponse.json(await browse(managed), { headers });
+                return NextResponse.json({...await browse(managed),ownerConfirmationAllowed}, { headers });
             }
             const c = await body(req);
             if (c.action === 'invoke') {
