@@ -9,6 +9,7 @@ import { AppHeader } from "./AppHeader";
 import { NavPane } from "./NavPane";
 import { ShellBackdrop } from "./ShellBackdrop";
 import { AgentHub } from "./AgentHub";
+import type {KnowledgeShellIdentity} from "../kb/workbench/context";
 import { PORTAL_FULLSCREEN_ID } from "./nav";
 import type { ShellData } from "../kb/demo/shell-types";
 
@@ -43,21 +44,8 @@ function writePref(key: string, value: boolean) {
   }
 }
 
-export function PortalShell({ children }: { children: ReactNode }) {
-  const pathname = usePathname() ?? "/";
-  const accessEvents = useAccessEvents();
-  const { locale } = useLocale();
-  const [shell, setShell] = useState<ShellData | null>(null);
-  // SSR renders the default (both side panes open); the persisted
-  // preference applies after mount to keep hydration consistent.
-  const [navCollapsed, setNavCollapsed] = useState(false);
-  const [hubOpen, setHubOpen] = useState(false);
-
-  useEffect(() => {
-    setNavCollapsed(readPref(LEFT_KEY, false));
-    setHubOpen(window.innerWidth >= 1400 && readPref(DOCK_KEY, false));
-  }, []);
-
+export function PortalShell({children,knowledge}:{children:ReactNode;knowledge?:KnowledgeShellIdentity}){
+ const pathname=usePathname()??'/';const accessEvents=useAccessEvents();const {locale}=useLocale();const [shell,setShell]=useState<ShellData|null>(null);
   useEffect(() => {
     const request = new AbortController();
     setShell(null);
@@ -71,6 +59,22 @@ export function PortalShell({ children }: { children: ReactNode }) {
     return () => request.abort();
   }, [pathname, accessEvents.context]);
 
+ if(accessEvents.blocked)return null;
+ return <PortalFrame shell={shell} knowledge={knowledge} contextKey={accessEvents.context}>{accessEvents.recovering&&<p role='status'>{locale==='en-US'?'Connection interrupted. Reconnecting...':"\u8fde\u63a5\u6682\u65f6\u4e2d\u65ad\uff0c\u6b63\u5728\u6062\u590d\u2026"}</p>}{accessEvents.canRead?children:<p role='status'>{locale==='en-US'?'Your guest role has no access to workspace business data.':"\u5f53\u524d\u8bbf\u5ba2\u89d2\u8272\u65e0\u6743\u67e5\u770b\u5de5\u4f5c\u7a7a\u95f4\u4e1a\u52a1\u6570\u636e\u3002"}</p>}</PortalFrame>;
+}
+
+/** The existing portal geometry and controls, reused by both verified identities. */
+export function PortalFrame({children,shell=null,knowledge,contextKey='knowledge'}:{children:ReactNode;shell?:ShellData|null;knowledge?:KnowledgeShellIdentity;contextKey?:string}){
+  // SSR renders the default (both side panes open); the persisted
+  // preference applies after mount to keep hydration consistent.
+  const [navCollapsed, setNavCollapsed] = useState(false);
+  const [hubOpen, setHubOpen] = useState(false);
+
+  useEffect(() => {
+    setNavCollapsed(readPref(LEFT_KEY, false));
+    setHubOpen(window.innerWidth >= 1400 && readPref(DOCK_KEY, false));
+  }, []);
+
   const toggleNav = useCallback(() => {
     setNavCollapsed((c) => {
       writePref(LEFT_KEY, !c);
@@ -83,8 +87,6 @@ export function PortalShell({ children }: { children: ReactNode }) {
       return !o;
     });
   }, []);
-
-  if (accessEvents.blocked) return null;
 
   return (
     // No opaque background on the shell itself: the body carries the ground and
@@ -103,13 +105,14 @@ export function PortalShell({ children }: { children: ReactNode }) {
         className="bg-transparent"
         header={
           <AppHeader
-            key={accessEvents.context}
+            key={contextKey}
+            knowledge={knowledge}
             pending={shell?.agent.pending ?? 0}
             hubOpen={hubOpen}
             onToggleHub={toggleHub}
           />
         }
-        sidebar={<NavPane collapsed={navCollapsed} onToggleCollapsed={toggleNav} />}
+        sidebar={<NavPane knowledge={knowledge} collapsed={navCollapsed} onToggleCollapsed={toggleNav} />}
         sidebarMode={navCollapsed ? "collapsed" : "expanded"}
         dock={hubOpen ? <AgentHub shell={shell} onClose={toggleHub} /> : undefined}
       >
@@ -119,8 +122,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
             来自 ShellPageContainer(px-page-inset / pt-page-inset / pb-6xl +
             封顶 wide-2xl),不再手搓。 */}
         <ShellPageContainer className="@container gap-md">
-          {accessEvents.recovering && <p role="status" className="text-sm text-muted-foreground">{locale === "en-US" ? "Connection interrupted. Reconnecting..." : "\u8fde\u63a5\u6682\u65f6\u4e2d\u65ad\uff0c\u6b63\u5728\u6062\u590d\u2026"}</p>}
-          <div key={accessEvents.context} className="contents">{accessEvents.canRead?children:<p role="status">{locale==="en-US"?"Your guest role has no access to workspace business data.":"\u5f53\u524d\u8bbf\u5ba2\u89d2\u8272\u65e0\u6743\u67e5\u770b\u5de5\u4f5c\u7a7a\u95f4\u4e1a\u52a1\u6570\u636e\u3002"}</p>}</div>
+          <div key={contextKey} className="contents">{children}</div>
         </ShellPageContainer>
       </ShellViewport>
     </div>

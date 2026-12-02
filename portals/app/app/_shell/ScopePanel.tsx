@@ -11,6 +11,8 @@ import {
   ShellScopeButton,
   StatusBadge,
 } from "@vxture/design-system";
+import {portalDestination} from "./nav";
+import type {KnowledgeShellIdentity} from "../kb/workbench/context";
 import type { SessionUser } from "../_lib/api";
 import { sessionRole } from "../_lib/session";
 import { useMessages } from "../_i18n/useMessages";
@@ -29,11 +31,13 @@ function shortId(id: string | null | undefined): string {
   return id.length > 12 ? `${id.slice(0, 8)}…${id.slice(-4)}` : id;
 }
 
-export function ScopePanel({ user }: { user: SessionUser | null }) {
+export function ScopePanel({ user,knowledge }: { user: SessionUser | null;knowledge?:KnowledgeShellIdentity }) {
   const [open, setOpen] = useState(false);
   const m = useMessages(shellMessages);
-  const workspaceLabel = user?.activeWorkspace ? m.workspaceLabel(shortId(user.activeWorkspace)) : m.noWorkspace;
-  const roleLabel = m[ROLE_LABEL_KEY[sessionRole(user)]];
+  const workforce=knowledge?.context.realm==='workforce';
+  const destination=(key:string,href:string)=>knowledge?portalDestination(key,knowledge.context.realm):href;
+  const workspaceLabel = workforce?knowledge.context.team: user?.activeWorkspace ? m.workspaceLabel(shortId(user.activeWorkspace)) : m.noWorkspace;
+  const roleLabel = workforce?knowledge.context.team:m[ROLE_LABEL_KEY[sessionRole(user)]];
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -54,12 +58,13 @@ export function ScopePanel({ user }: { user: SessionUser | null }) {
         />
         <ShellPanelSection divided={false}>
           <ShellPanelRow label={m.yourRole} value={<StatusBadge tone="brand">{roleLabel}</StatusBadge>} />
-          <ShellPanelRow label={m.accountId} value={user?.sub ?? m.signedOut} />
+          <ShellPanelRow label={m.accountId} value={workforce?knowledge.context.principal:user?.sub ?? m.signedOut} />
         </ShellPanelSection>
         <ShellPanelSection>
-          {user?.canManage && <ShellPanelRow label={m.productMembers} href="/members" />}
-          <ShellPanelRow label={m.newAsset} href="/assets/new" />
-          <ShellPanelRow label={m.subBench} href="/bench" />
+          {(workforce||user?.canManage) && <ShellPanelRow label={m.productMembers} href={workforce?"/operations":"/members"} />}
+          <ShellPanelRow label={m.newAsset} href={destination("assets","/assets/new")} />
+          <ShellPanelRow label={m.subBench} href={destination("bench","/bench")} />
+          {knowledge?.contexts.map(c=><ShellPanelRow key={c.realm} label={c.team} href={portalDestination("home",c.realm)}/>)}
         </ShellPanelSection>
       </ShellPanelContent>
     </Popover>

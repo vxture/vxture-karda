@@ -1,4 +1,5 @@
 'use client';
+import {useKnowledgeTab} from '../workbench/navigation';
 import {statusText,errorText} from '../workbench/presentation';
 import ConfigurationPanel from '../configuration/panel';
 import { useEffect, useState } from 'react';
@@ -11,7 +12,9 @@ export default function SupplyPanel({ endpoint = '/api/knowledge/supply', manage
     manage?: boolean;
     configurationEndpoint?: string;
 }) {
-    const [tab, setTab] = useState('catalog'), [data, setData] = useState<any>(null), [catalog, setCatalog] = useState<any[]>([]), [selected, setSelected] = useState<string[]>([]), [refs, setRefs] = useState<any[]>([]), [result, setResult] = useState<any>(null), [message, setMessage] = useState(''), [note, setNote] = useState(''), [busy, setBusy] = useState(false), [bundle, setBundle] = useState(''), [mode, setMode] = useState('search'), [query, setQuery] = useState(''), [editor, setEditor] = useState<any>(null), [policies, setPolicies] = useState<any[]>([]), [policyKb, setPolicyKb] = useState(''),[topK,setTopK]=useState(20),[ownerConfirm,setOwnerConfirm]=useState(false);
+    const [tab,setTab]=useKnowledgeTab('supply',['catalog','bundles','preferences','trace','policies'],'catalog');
+    const [data, setData] = useState<any>(null), [catalog, setCatalog] = useState<any[]>([]), [selected, setSelected] = useState<string[]>([]), [refs, setRefs] = useState<any[]>([]), [result, setResult] = useState<any>(null), [message, setMessage] = useState(''), [note, setNote] = useState(''), [busy, setBusy] = useState(false), [bundle, setBundle] = useState(''), [mode, setMode] = useState('search'), [query, setQuery] = useState(''), [editor, setEditor] = useState<any>(null), [policies, setPolicies] = useState<any[]>([]), [policyKb, setPolicyKb] = useState(''),[topK,setTopK]=useState(20),[ownerConfirm,setOwnerConfirm]=useState(false);
+    useEffect(()=>{const sync=()=>{const v=new URLSearchParams(window.location.search).get('mode');if(v&&['search','fact','evidence','graph','context','export'].includes(v))setMode(v)};sync();window.addEventListener('popstate',sync);window.addEventListener('karda-navigation',sync);return()=>{window.removeEventListener('popstate',sync);window.removeEventListener('karda-navigation',sync)}},[]);
     async function request(url: string, c?: any) {
         const r = await fetch(url, { cache: 'no-store', ...(c ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(c) } : {}) });
         const x = await r.json();

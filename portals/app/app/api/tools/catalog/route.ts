@@ -1,3 +1,4 @@
+import {knowledgeAccess} from "../../../kb/workbench/access";
 import { NextResponse } from "next/server";
 import { manifest, PROTOCOL_VERSION } from "../../../kb/tools/catalog";
 import { requireAuth } from "../../../kb/api/http";
@@ -49,9 +50,9 @@ const CHANNELS: ToolChannel[] = [
   },
 ];
 
-export async function GET(): Promise<Response> {
-  const auth = await requireAuth("data.read");
-  if (!auth.ok) return auth.response;
+export async function GET(req:Request): Promise<Response> {
+  if(new URL(req.url).searchParams.get('as')==='workforce'){try{await knowledgeAccess('workforce')}catch{return NextResponse.json({error:'unauthenticated'},{status:401,headers:{'Cache-Control':'no-store'}})}}else{
+  const auth=await requireAuth('data.read');if(!auth.ok)return auth.response;}
 
   const m = manifest();
   return NextResponse.json({

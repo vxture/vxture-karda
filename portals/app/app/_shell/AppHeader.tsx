@@ -2,7 +2,7 @@
 import {integration} from "../_i18n/messages/integration";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Icon,
   ShellBrand,
@@ -19,11 +19,14 @@ import {
 } from "@vxture/design-system";
 import { BRAND } from "@karda/shared/brand";
 import { getSession, loginHref, type SessionUser } from "../_lib/api";
-import { NAV_ITEMS, PORTAL_FULLSCREEN_ID, activeNavKey } from "./nav";
+import { NAV_ITEMS, PORTAL_FULLSCREEN_ID, activeNavKey, portalDestination } from "./nav";
 import { isLocale, useLocale } from "./locale";
 import { useMessages } from "../_i18n/useMessages";
 import { common } from "../_i18n/messages/common";
 import { shell } from "../_i18n";
+import OperaTag from "../kb/workbench/opera-tag";
+import type {KnowledgeShellIdentity} from "../kb/workbench/context";
+import Link from "next/link";
 import { ScopePanel } from "./ScopePanel";
 import { ROLE_LABEL_KEY } from "./roles";
 import { sessionRole } from "../_lib/session";
@@ -55,10 +58,12 @@ const LOCALE_OPTIONS = [
 ];
 
 export function AppHeader({
+  knowledge,
   pending = 0,
   hubOpen = false,
   onToggleHub = () => {},
 }: {
+  knowledge?:KnowledgeShellIdentity;
   /** 待裁决 count for the agent-dock badge (red, shown when dock closed). */
   pending?: number;
   hubOpen?: boolean;
@@ -66,6 +71,8 @@ export function AppHeader({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const params=useSearchParams();const workforce=knowledge?.context.realm==='workforce';
+  const destination=(key:string,href:string)=>knowledge?portalDestination(key,knowledge.context.realm,params.get("id")?{id:params.get("id")!}:{}):href;
   const logoutForm = useRef<HTMLFormElement>(null);
   const { mode, setMode, density, setDensity, fontSize, setFontSize } = useTheme();
   const { locale, setLocale } = useLocale();
@@ -94,14 +101,15 @@ export function AppHeader({
   const [panel,setPanel]=useState<"help"|"notifications"|"settings"|null>(null);
   const [searchItems,setSearchItems]=useState<{id:string;name:string;href:string}[]>([]);
   const [searchError,setSearchError]=useState(false);
-  useEffect(()=>{const ac=new AbortController();setSearchItems([]);setSearchError(false);if(!query.trim())return;const timer=setTimeout(()=>{fetch("/api/workspace/search?q="+encodeURIComponent(query),{cache:"no-store",signal:ac.signal}).then(async r=>{if(!r.ok)throw Error();const b=await r.json();if(!ac.signal.aborted)setSearchItems(b.items??[]);}).catch(()=>{if(!ac.signal.aborted)setSearchError(true);});},200);return()=>{clearTimeout(timer);ac.abort();};},[query,pathname]);
+  useEffect(()=>{const ac=new AbortController();setSearchItems([]);setSearchError(false);if(!query.trim()||workforce)return;const timer=setTimeout(()=>{fetch("/api/workspace/search?q="+encodeURIComponent(query),{cache:"no-store",signal:ac.signal}).then(async r=>{if(!r.ok)throw Error();const b=await r.json();if(!ac.signal.aborted)setSearchItems(b.items??[]);}).catch(()=>{if(!ac.signal.aborted)setSearchError(true);});},200);return()=>{clearTimeout(timer);ac.abort();};},[query,pathname,knowledge]);
 
   useEffect(() => {
+    if(workforce){setSessionLoaded(true);return;}
     getSession()
       .then((s) => setUser(s.authenticated ? (s.user ?? null) : null))
       .catch(() => setUser(null))
       .finally(() => setSessionLoaded(true));
-  }, []);
+  }, [workforce]);
 
   const active = activeNavKey(pathname ?? "/");
 
@@ -116,7 +124,7 @@ export function AppHeader({
       label: m[n.labelKey],
       description: m[n.descKey],
       icon: n.icon,
-      onSelect: () => router.push(n.href),
+      onSelect: () => router.push(destination(n.key,n.href)),
     })).filter((n) => !q || n.label.toLowerCase().includes(q));
     const actions = [
       {
@@ -124,14 +132,14 @@ export function AppHeader({
         label: m.subBench,
         description: m.benchDesc,
         icon: "sparkles" as const,
-        onSelect: () => router.push("/bench"),
+        onSelect: () => router.push(destination("bench","/bench")),
       },
       {
         key: "console",
         label: m.kbConsole,
         description: m.kbConsoleDesc,
         icon: "folder-open" as const,
-        onSelect: () => router.push("/assets/new"),
+        onSelect: () => router.push(destination("assets","/assets/new")),
       },
     ].filter((a) => !q || a.label.toLowerCase().includes(q));
     const groups = [];
@@ -164,12 +172,13 @@ export function AppHeader({
         }))}
         onSelect={(key) => {
           const item = NAV_ITEMS.find((n) => n.key === key);
-          if (item) router.push(item.href);
+          if (item) router.push(destination(item.key,item.href));
         }}
       />
-      <ShellBrand href="/" label={BRAND.shortName} logoSrc="/brand/vxture-logo.png" />
+      <ShellBrand href={destination("home","/")} label={BRAND.shortName} logoSrc="/brand/vxture-logo.png" />
+      {workforce&&<OperaTag/>}
       <span className="h-lg w-px bg-border" aria-hidden="true" />
-      <ScopePanel user={user} />
+      <ScopePanel user={user} knowledge={knowledge}/>
     </>
   );
 
@@ -232,7 +241,7 @@ export function AppHeader({
         <ShellIconButton icon="bell" label={m.notifications} onClick={()=>setPanel(panel==="notifications"?null:"notifications")} />
         <ShellIconButton icon="settings" label={m.settings} onClick={()=>setPanel(panel==="settings"?null:"settings")} />
       </ShellIconGroup>
-      <ShellUserMenu
+      {workforce?<Link href="/operations">{knowledge?.context.team}</Link>:<ShellUserMenu
           user={{
             displayName,
             uniqueLine: user?.activeWorkspace ? m.workspaceLabel(user.activeWorkspace.slice(0, 8)) : undefined,
@@ -285,13 +294,13 @@ export function AppHeader({
                 ]
               : []
           }
-        />
+        />}
     </div>
   );
 
   return (
     <>
-    {panel&&<section role="dialog" aria-modal="false" aria-label={panel==="settings"?im.preferences:panel==="help"?im.help:im.notifications} onKeyDown={e=>{if(e.key==="Escape")setPanel(null);}} className="fixed right-4 top-14 z-50 max-h-[80vh] w-[min(30rem,90vw)] overflow-auto rounded-lg border border-border bg-card p-lg shadow-lg"><button type="button" onClick={()=>setPanel(null)}>{im.close}</button><h2>{panel==="settings"?im.preferences:panel==="help"?im.help:im.notifications}</h2>{panel==="settings"?preferencePanel:<><p>{panel==="help"?im.helpText:im.notificationHint}</p>{panel==="notifications"&&<p>{im.review}: {pending}</p>}<ul><li><a href="/assets">{im.assets}</a></li><li><a href="/pipeline">{im.tasks}</a></li><li><a href="/evaluation/queue">{im.review}</a></li></ul></>}</section>}
+    {panel&&<section role="dialog" aria-modal="false" aria-label={panel==="settings"?im.preferences:panel==="help"?im.help:im.notifications} onKeyDown={e=>{if(e.key==="Escape")setPanel(null);}} className="fixed right-4 top-14 z-50 max-h-[80vh] w-[min(30rem,90vw)] overflow-auto rounded-lg border border-border bg-card p-lg shadow-lg"><button type="button" onClick={()=>setPanel(null)}>{im.close}</button><h2>{panel==="settings"?im.preferences:panel==="help"?im.help:im.notifications}</h2>{panel==="settings"?preferencePanel:<><p>{panel==="help"?im.helpText:im.notificationHint}</p>{panel==="notifications"&&<p>{im.review}: {pending}</p>}<ul><li><a href={destination("assets","/assets")}>{im.assets}</a></li><li><a href={destination("tasks","/pipeline")}>{im.tasks}</a></li><li><a href={destination("queue","/evaluation/queue")}>{im.review}</a></li></ul></>}</section>}
     <ShellHeader
       height="md"
       // Translucent over the product backdrop (owner 2026-08-24): the wash

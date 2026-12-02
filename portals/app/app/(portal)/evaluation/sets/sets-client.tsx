@@ -84,7 +84,12 @@ const DIRECTION_TONE: Record<string, string> = {
   unknown: "text-muted-foreground",
 };
 
-export function EvalSetsClient() {
+export function EvalSetsClient({realm='customer'}:{realm?:'customer'|'workforce'}={}) {
+ const message=useMessages(shell);
+ if(realm==='workforce')return <p role='status'>{message.workforceEvaluationUnavailable}</p>;
+ return <EvalSetsClientContent/>;
+}
+function EvalSetsClientContent() {
   const f = useFormat();
   const m = useMessages(evaluation);
   const sh = useMessages(shell);
