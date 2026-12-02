@@ -103,7 +103,7 @@ export async function manageCommand(actor: Actor, consumer: ConsumerActor, c: an
             return receipt;
         await db.query('INSERT INTO karda_kb.knowledge_space(id,kind,tenant_ref) VALUES($1,$2,$3) ON CONFLICT DO NOTHING', [s.space, s.kind, s.tenant]);
         let result: any = { id };
-        if(['bundleSave','bundleActivate','bundleStop'].includes(action)){const existing=(await db.query('SELECT space_id,workspace_id FROM karda_kb.supply_bundle WHERE id=$1',[id])).rows[0];if(existing&&(existing.space_id!==s.space||existing.workspace_id!==s.workspace))throw Error('supply_scope_denied');}
+        if(['bundleSave','bundleActivate','bundleStop'].includes(action)){const existing=(await db.query('SELECT space_id,workspace_id FROM karda_kb.supply_bundle WHERE id=$1',[id])).rows[0];if(!existing&&action!=='bundleSave'||existing&&(existing.space_id!==s.space||existing.workspace_id!==s.workspace))throw Error('supply_scope_denied');}
         if (action === 'bundleSave') {
             const old = (await db.query('SELECT * FROM karda_kb.supply_bundle WHERE id=$1 FOR UPDATE', [id])).rows[0];
             if ((old?.revision ?? 0) !== integer(c.expectedRevision))
