@@ -15,13 +15,14 @@ export interface ProductGateProps {
   destination: string;
   tagline?: string;
   operationsState?: OperationsGateState;
+  accessEndpoint?: "/api/access" | "/api/knowledge/access";
 }
 
 export function ProductGate(props: ProductGateProps) {
   return <LocaleProvider><Gate {...props} /></LocaleProvider>;
 }
 
-function Gate({ destination, operationsState }: ProductGateProps) {
+function Gate({ destination, operationsState, accessEndpoint="/api/access" }: ProductGateProps) {
   const [phase, setPhase] = useState<GatePhase>({ kind: "verifying" });
   const { locale, setLocale } = useLocale();
   const { theme, setTheme } = useTheme();
@@ -38,21 +39,21 @@ function Gate({ destination, operationsState }: ProductGateProps) {
     setPhase({ kind: "verifying" });
     const timeout = setTimeout(() => controller.abort(), 15000);
     try {
-      const res = await fetch("/api/access", { cache: "no-store", signal: controller.signal });
+      const res = await fetch(accessEndpoint, { cache: "no-store", signal: controller.signal });
       if (!res.ok) throw new Error("access unavailable");
-      const state = await res.json() as AccessState;
+      const state = await res.json() as AccessState | {status:"ready"};
       if (controller.signal.aborted) return;
-      if (isThrough(state)) {
+      if (state.status === "ready" ? accessEndpoint === "/api/knowledge/access" : isThrough(state)) {
         redirected.current = true;
         window.location.replace(destination);
-      } else setPhase({ kind: "resolved", state });
+      } else if(state.status!=="ready")setPhase({ kind: "resolved", state });
     } catch {
       if (request.current === controller) setPhase({ kind: "error" });
     } finally {
       clearTimeout(timeout);
       if (request.current === controller) request.current = null;
     }
-  }, [destination,operationsState]);
+  }, [destination,operationsState,accessEndpoint]);
   useEffect(() => {
     if(operationsState)return;
     void check();
