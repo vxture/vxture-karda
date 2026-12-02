@@ -1,3 +1,5 @@
+> 当前入口事故修复：[258 租户知识入口失效恢复](258-tenant-entry-recovery-20261202.md)，v0.12.95上线；用户实际Chrome经SSO恢复，匿名/失效Cookie门禁HTTP通过，最终视觉和飞书增量保留。
+
 > 当前纠偏：[257 恢复原租户门户完整导航](257-s1-original-portal-navigation-correction-20261202.md)。v0.12.94已上线并实际验证，撤回S1原导航完成结论，恢复原组件和完整目录；S2/S3未批准。
 
 > 本批已批准：[256 S1工作台与门户贯通](256-s1-workbench-integration-delivery-20261202.md)，S1.1–S1.6＋R1/R2软件整板块上线v0.12.93，原外部保留，运营知识Header常驻Opera；S2/S3仍未批准。
