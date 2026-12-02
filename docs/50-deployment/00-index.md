@@ -109,3 +109,5 @@ exercised (live since v0.1.0); the beta tier stays a reserved channel (TD-001).
 - [640 产品运营管理中心使用与发布](640-product-operations-management-center-guide-20261129.md)
 
 - [700 运营生产执行与用量管理](700-operations-execution-metering-guide-20261130.md)
+
+- [710 统一知识工作台操作与恢复](710-unified-workbench-guide-20261202.md)
