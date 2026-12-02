@@ -7,3 +7,6 @@ export function knowledgeHref(realm: KnowledgeRealm, path = '', extra: Record<st
  return '/knowledge'+(clean?'/'+clean:'')+'?'+new URLSearchParams({...extra,as:realm});
 }
 export function workbenchEndpoint(realm:KnowledgeRealm,kind:'core'|'supply',stamp?:string){return '/api/knowledge/workbench/'+realm+'/'+(stamp?encodeURIComponent(stamp)+'/':'')+kind;}
+
+export type KnowledgeShellContext={realm:KnowledgeRealm;principal:string;team:string;space:string};
+export type KnowledgeShellIdentity={context:KnowledgeShellContext;contexts:KnowledgeShellContext[]};

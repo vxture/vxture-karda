@@ -57,7 +57,12 @@ type Filter = "all" | "stale" | "unverified";
 const PAGE_SIZE = 25;
 const PAGE_SIZE_OPTIONS = [25, 50, 100] as const;
 
-export function QueueClient() {
+export function QueueClient({realm='customer'}:{realm?:'customer'|'workforce'}={}) {
+ const message=useMessages(shell);
+ if(realm==='workforce')return <p role='status'>{message.workforceEvaluationUnavailable}</p>;
+ return <QueueClientContent/>;
+}
+function QueueClientContent() {
   const f = useFormat();
   const m = useMessages(evaluation);
   const sh = useMessages(shell);

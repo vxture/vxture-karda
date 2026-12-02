@@ -1,3 +1,5 @@
+> 当前纠偏：[257 恢复原租户门户完整导航](257-s1-original-portal-navigation-correction-20261202.md)。用户已批准，撤回S1导航/外壳整体完成结论，恢复原组件和完整目录；S2/S3未批准。
+
 > 本批已批准：[256 S1工作台与门户贯通](256-s1-workbench-integration-delivery-20261202.md)，S1.1–S1.6＋R1/R2软件整板块上线v0.12.93，原外部保留，运营知识Header常驻Opera；S2/S3仍未批准。
 
 > 最新C交付：[255 双面统一配置管理中心](255-c-unified-configuration-delivery-20261202.md)。软件已上线，客户/两库/正式vxtpl消费通过；员工页面已补验，390px保留，v0.12.91最终发布证据及R2收尾见正文。

@@ -37,7 +37,12 @@ const METRIC_KEY: Record<string, { label: EvalPlainKey; hint: EvalPlainKey }> = 
   latency: { label: "metricLatency", hint: "metricLatencyHint" },
 };
 
-export function EvaluationClient() {
+export function EvaluationClient({realm='customer'}:{realm?:'customer'|'workforce'}={}) {
+ const message=useMessages(shell);
+ if(realm==='workforce')return <p role='status'>{message.workforceEvaluationUnavailable}</p>;
+ return <EvaluationClientContent/>;
+}
+function EvaluationClientContent() {
   const m = useMessages(evalMessages);
   const im=useMessages(integration);
   const sh = useMessages(shell);

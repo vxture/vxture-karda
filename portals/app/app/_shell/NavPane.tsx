@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { ShellSidebarNav } from "@vxture/design-system";
-import { NAV_SECTIONS, navHrefActive } from "./nav";
+import { NAV_SECTIONS, navHrefActive, portalDestination, portalNavActive } from "./nav";
+import type {KnowledgeShellIdentity} from "../kb/workbench/context";
 import { useMessages } from "../_i18n/useMessages";
 import { shell as shellMessages } from "../_i18n/messages/shell";
 
@@ -38,18 +39,21 @@ import { shell as shellMessages } from "../_i18n/messages/shell";
 export function NavPane({
   collapsed,
   onToggleCollapsed,
+  knowledge,
 }: {
+  knowledge?:KnowledgeShellIdentity;
   collapsed: boolean;
   onToggleCollapsed: () => void;
 }) {
   const m = useMessages(shellMessages);
   const pathname = usePathname() ?? "/";
+  const query=useSearchParams();const current=pathname+'?'+query;const destination=(key:string,href:string)=>knowledge?portalDestination(key,knowledge.context.realm,query.get("id")?{id:query.get("id")!}:{}):href;
 
   const sections = NAV_SECTIONS.map((s) => ({
     title: m[s.titleKey],
     dividerBefore: s.dividerBefore ?? false,
     items: s.items.map((i) => ({
-      href: i.href,
+      href: destination(i.key,i.href),
       label: m[i.labelKey],
       icon: i.icon,
       subLabel: i.subLabel,
@@ -70,13 +74,13 @@ export function NavPane({
           display: none;
         }
       `}</style>
-      <Link href='/configuration' className='m-2 rounded border p-2'>{m.settings}</Link>
+      <Link href={destination('settings','/configuration')} className='m-2 rounded border p-2'>{m.settings}</Link>
       <ShellSidebarNav
         domainName="Karda"
         sections={sections}
         collapsed={collapsed}
         onToggleCollapsed={onToggleCollapsed}
-        isActive={(href) => navHrefActive(href, pathname)}
+        isActive={(href) => knowledge?portalNavActive(href,current):navHrefActive(href,pathname)}
         storageKeyPrefix="karda-shell-nav"
         linkComponent={Link}
         labels={{

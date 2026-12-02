@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { NAV_ITEMS, activeNavKey } from "./nav";
+import { NAV_ITEMS, NAV_SECTIONS, activeNavKey, portalDestination, portalNavActive } from "./nav";
 
 test("a sub-view outside its domain's href prefix still activates that domain", () => {
   // /tools and /bench sit under 供给通道 but do not start with /channels.
@@ -48,3 +48,6 @@ test("every domain's own href activates itself", () => {
     assert.equal(activeNavKey(item.href), item.key);
   }
 });
+
+test('original full directory stays intact and each knowledge entry has an exact destination',()=>{assert.equal(NAV_SECTIONS.length,4);assert.equal(NAV_SECTIONS.reduce((n,s)=>n+s.items.length,0),20);for(const realm of ['customer','workforce'] as const){const links=NAV_SECTIONS.flatMap(s=>s.items.map(i=>portalDestination(i.key,realm,{id:'library-1'})));assert.equal(new Set(links).size,links.length);for(const href of links){assert.equal(portalNavActive(href,href),true);for(const other of links.filter(x=>x!==href))assert.equal(portalNavActive(href,other),false,href+' versus '+other);}}});
+test('knowledge destinations retain realm/library and distinguish service modes and production sections',()=>{const c=new URL(portalDestination('context','workforce',{id:'library-1'}),'https://example.test');assert.equal(c.searchParams.get('as'),'workforce');assert.equal(c.searchParams.get('mode'),'context');assert.equal(c.searchParams.get('id'),'library-1');assert.equal(c.searchParams.get('entry'),'context');assert.match(portalDestination('multimodal','customer'),/production=sources/);assert.match(portalDestination('subscriptions','customer'),/semantic=subscriptions/);assert.match(portalDestination('queue','customer'),/^\/evaluation\/queue$/);assert.match(portalDestination('queue','workforce'),/^\/knowledge\/evaluation\/queue/);});

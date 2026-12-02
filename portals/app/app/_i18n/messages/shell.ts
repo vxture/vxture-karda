@@ -8,6 +8,8 @@ import type { Catalog, MessageFn } from "../catalog";
 // they are translated here rather than in nav.ts itself - keeping nav.ts a pure
 // structure declaration means it stays readable as an IA document.
 export const shell = {
+ workforceEvaluationUnavailable:{"zh-CN":"现有评测接口仅支持租户工作区，员工身份尚未适配；不会使用租户会话读取或执行。","en-US":"The existing evaluation interface requires a customer workspace. Workforce access is not yet supported; no customer session is used."},
+ operationsManagement:{"zh-CN":"\u4ea7\u54c1\u8fd0\u8425\u7ba1\u7406","en-US":"Product operations"},
   subPublicKnowledge:{"zh-CN":"公共知识与服务","en-US":"Public knowledge"},
  subVisualKnowledge:{"zh-CN":"\u89c6\u89c9\u77e5\u8bc6\u68c0\u7d22","en-US":"Visual knowledge"},
  subMultimodal:{"zh-CN":"\u591a\u6a21\u6001\u52a0\u5de5","en-US":"Multimodal processing"},

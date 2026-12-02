@@ -61,7 +61,7 @@ const MODE_KEY: Record<string, { label: ChKey; detail: ChKey }> = {
   obo_only: { label: "modeOboOnly", detail: "modeOboOnlyDetail" },
 };
 
-export function ToolsClient() {
+export function ToolsClient({realm='customer'}:{realm?:'customer'|'workforce'}={}) {
   const f = useFormat();
   const im=useMessages(integration);
   const m = useMessages(channelMessages);
@@ -71,7 +71,7 @@ export function ToolsClient() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    readToolCatalog().then(setData, (e) => {
+    (realm==='workforce'?fetch('/api/tools/catalog?as=workforce',{cache:'no-store'}).then(async r=>{if(!r.ok)throw Error('tool_catalog_unavailable');return r.json() as Promise<ToolCatalog>}):readToolCatalog()).then(setData, (e) => {
       if (e instanceof ApiError && e.status === 401) return setNeedsAuth(true);
       setError(e instanceof ApiError ? f.apiError(e.status, e.code) : m.errLoadTools);
     });
@@ -90,7 +90,7 @@ export function ToolsClient() {
         meta={data ? m.toolsMeta(data.tools.length, data.protocolVersion) : undefined}
         actions={
           <Button variant="outline" asChild>
-            <Link href="/bench">{m.toolsToBench}</Link>
+            <Link href={realm==='workforce'?'/knowledge/services?supply=catalog&entry=bench&as=workforce':'/bench'}>{m.toolsToBench}</Link>
           </Button>
         }
       />
