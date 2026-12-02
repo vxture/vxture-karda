@@ -6,6 +6,7 @@
  --home-inset:48px;--home-width:1536px;
  --vx-font-brand:"Funnel Display",Inter,sans-serif;--vx-font-sans:Inter,sans-serif;
 }
+.karda-entry { width:100%;min-width:0;min-height:100svh;flex:1 0 auto; }
 .karda-entry { color:var(--foreground);background:var(--background); }
 .karda-entry,.karda-entry * { box-sizing:border-box; }
 .karda-entry p { margin-block:0; }

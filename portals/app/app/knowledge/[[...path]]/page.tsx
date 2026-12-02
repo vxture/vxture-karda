@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import {ProductGate} from '../../access/product-gate';
 import {redirect,notFound} from 'next/navigation';
 import KnowledgeWorkspace from '../../kb/core/workspace';
 import SupplyPanel from '../../kb/supply/panel';
@@ -16,8 +17,8 @@ export const dynamic='force-dynamic';
 export default async function Page({params,searchParams}:{params:Promise<{path?:string[]}>;searchParams:Promise<Record<string,string|string[]|undefined>>}){
  const p=await params,q=await searchParams,path=p.path??[],raw=typeof q.as==='string'?q.as:undefined,realm=knowledgeRealm(raw),contexts=await availableKnowledgeContexts();
  if(raw&&!realm)return <main className='p-6'><h1>工作身份无效</h1><Link href='/knowledge'>重新选择工作身份</Link></main>;
- if(!realm){if(contexts.length===1){const extra=Object.fromEntries(Object.entries(q).filter((e):e is [string,string]=>typeof e[1]==='string'&&e[0]!=='as'));redirect(knowledgeHref(contexts[0].realm,path.join('/'),extra));}return <main className='mx-auto max-w-xl space-y-4 p-6'><h1 className='text-xl'>选择知识工作身份</h1><p>运营与租户使用同一工作台，权限分别核验。</p>{contexts.map(c=><a key={c.realm} className='block rounded border p-4' href={knowledgeHref(c.realm,path.join('/'),typeof q.id==='string'?{id:q.id}:{})}>{c.team}</a>)}{!contexts.length&&<><Link className='block' href={'/auth/login?returnTo='+encodeURIComponent('/knowledge?as=customer')}>租户账号登录</Link><Link className='block' href='/operations/gate?from=%2Foperations%2Fknowledge'>员工账号登录</Link></>}</main>;}
- const context=contexts.find(c=>c.realm===realm);if(!context)return <main className='mx-auto max-w-xl space-y-4 p-6'><h1>当前工作身份不可用</h1><p>请重新登录或核对当前授权。不会自动使用另一身份。</p><Link className='block' href={realm==='workforce'?'/operations/gate?from=%2Foperations%2Fknowledge':'/auth/login?returnTo=%2Fknowledge%3Fas%3Dcustomer'}>重新验证身份</Link><Link className='block' href='/knowledge'>选择工作身份</Link></main>;
+ if(!realm){if(contexts.length===1){const extra=Object.fromEntries(Object.entries(q).filter((e):e is [string,string]=>typeof e[1]==='string'&&e[0]!=='as'));redirect(knowledgeHref(contexts[0].realm,path.join('/'),extra));}return <main className='w-full min-w-0 mx-auto max-w-xl space-y-4 p-6'><h1 className='text-xl'>选择知识工作身份</h1><p>运营与租户使用同一工作台，权限分别核验。</p>{contexts.map(c=><a key={c.realm} className='block rounded border p-4' href={knowledgeHref(c.realm,path.join('/'),typeof q.id==='string'?{id:q.id}:{})}>{c.team}</a>)}{!contexts.length&&<><Link className='block' href={'/auth/login?returnTo='+encodeURIComponent('/knowledge?as=customer')}>租户账号登录</Link><Link className='block' href='/operations/gate?from=%2Foperations%2Fknowledge'>员工账号登录</Link></>}</main>;}
+ const context=contexts.find(c=>c.realm===realm);if(!context){const extra=Object.fromEntries(Object.entries(q).filter((e):e is [string,string]=>typeof e[1]==='string'&&e[0]!=='as'));const destination=knowledgeHref(realm,path.join('/'),extra);if(realm==='workforce')redirect('/operations/gate?from='+encodeURIComponent(destination));return <ProductGate productName='Karda' destination={destination} accessEndpoint='/api/knowledge/access'/>;}
  const services=path[0]==='services',library=path[0]==='libraries'?path[1]:undefined;
  if(path.length&& !['libraries','production','services','settings','evaluation','tools'].includes(path[0]))notFound();
  if(library&&!/^[0-9a-f-]{36}$/i.test(library))notFound();
