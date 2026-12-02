@@ -166,7 +166,7 @@ export async function manageCommand(actor: Actor, consumer: ConsumerActor, c: an
 export async function browse(actor: ConsumerActor, pool?: Pool) {
     const c = await actor.resolve(), raw = await rawBrowse(actor, pool), safe: any[] = [];
     for (const b of raw.bundles) {
-        const own = b.space_id === c.home && (b.workspace_id === c.workspace || c.manage);
+        const own = b.space_id === c.home && (b.workspace_id === c.workspace);
         if (!own) {
             if (!b.config || b.config.audience !== 'platform_all')
                 continue;
@@ -182,4 +182,12 @@ export async function browse(actor: ConsumerActor, pool?: Pool) {
     }
     const ids = new Set(safe.map(b => b.id));
     return { ...raw, bundles: safe, versions: raw.versions.filter(v => ids.has(v.bundle_id) && safe.some(b => b.id === v.bundle_id && (b.space_id === c.home || b.active_version === v.id))), mappings: raw.mappings.filter(m => ids.has(m.bundle_id)) };
+}
+
+/** Policy creation applies only to libraries owned by this exact team scope. */
+export async function policyLibraries(actor: Actor, pool?: Pool) {
+    return scoped(actor, 'read', undefined, async (db, s) => (await db.query(
+        'SELECT id,name FROM karda_kb.knowledge_base WHERE space_id=$1 AND workspace_id IS NOT DISTINCT FROM $2 AND deleted_at IS NULL',
+        [s.space, s.workspace]
+    )).rows.filter(k => permitted(s, 'archive', k.id) && permitted(s, 'publish', k.id)), pool);
 }
