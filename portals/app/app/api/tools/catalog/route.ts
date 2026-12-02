@@ -50,8 +50,8 @@ const CHANNELS: ToolChannel[] = [
   },
 ];
 
-export async function GET(req?:Request): Promise<Response> {
-  if(req&&new URL(req.url).searchParams.get('as')==='workforce'){try{await knowledgeAccess('workforce')}catch{return NextResponse.json({error:'unauthenticated'},{status:401,headers:{'Cache-Control':'no-store'}})}}else{
+export async function GET(req:Request): Promise<Response> {
+  if(new URL(req.url).searchParams.get('as')==='workforce'){try{await knowledgeAccess('workforce')}catch{return NextResponse.json({error:'unauthenticated'},{status:401,headers:{'Cache-Control':'no-store'}})}}else{
   const auth=await requireAuth('data.read');if(!auth.ok)return auth.response;}
 
   const m = manifest();
