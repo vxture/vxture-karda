@@ -253,6 +253,9 @@ test('T2 real PG: source/native parser/model boundary, pending candidates, exact
         assert.equal((await runTask(operator, id, String(sync.taskId), { objects, transport }, pool)).done, false);
         assert.equal((await runTask(operator, id, String(sync.taskId), { objects, transport }, pool)).done, true);
         assert.equal((await productionView(operator, id, pool)).connections[0].cursor, 'last');
+        const savedConnection=(await productionView(operator,id,pool)).connections.find(c=>c.id===connectionId)!;
+        await production(operator,id,'connectionSave',{connectionId,expectedRevision:savedConnection.revision,rights:savedConnection.rights,config:{...savedConnection.config,name:'Renamed API evidence'}});
+        assert.equal((await productionView(operator,id,pool)).connections.find(c=>c.id===connectionId)?.cursor,'last','renaming must retain the successful scan checkpoint');
         const count = (await detail(operator, id, pool)).contents.filter(x => x.kind === 'source').length;
         const sync2 = await production(operator, id, 'sync', { connectionId });
         await runTask(operator, id, String(sync2.taskId), { objects, transport }, pool);

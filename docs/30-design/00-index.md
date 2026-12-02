@@ -1,3 +1,5 @@
+[Unified workbench and portal integration](490-unified-workbench-portal-integration.md): S1 approved; single dashboard/workbench, permanent workforce Opera marker, full connector configuration and audited core multimodal handoff.
+
 # 30-design - Architecture, ADRs, domain design, DB schema
 
 [Two management surfaces, unified configuration](480-unified-configuration-two-surfaces.md): product/tenant/library model without personal settings; all16 existing capabilities retained, selective override proposals, shared kernel and migration/acceptance design. Approved C1-C6 implementation delivered; actual release and retained acceptance items are recorded in workplan255.
