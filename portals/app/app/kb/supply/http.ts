@@ -2,7 +2,7 @@ import { scoped } from '../core/repository';
 import { NextResponse } from 'next/server';
 import { publicCustomer } from './identity';
 import { catalog } from './resolve';
-import { browse, consumerCommand, manageCommand } from './management';
+import { browse, consumerCommand, manageCommand, policyLibraries } from './management';
 import { executeSupply, supplyOriginal } from './execute';
 import { failure, type ConsumerActor } from './contract';
 import { customerActor } from '../core/http';
@@ -59,8 +59,8 @@ export async function supplyHttp(req: Request, realm: 'customer' | 'workforce' =
                 const managed: ConsumerActor = { resolve: async () => ({ ...await actor.resolve(), manage: canManage }) };
                 const view=await browse(managed);let authority:Awaited<ReturnType<typeof manager.resolve>>|null=null;try{authority=await manager.resolve()}catch{}
                 const bundles=view.bundles.map((b:any)=>({...b,maintenance:{edit:!!b.maintenance?.edit&&!!authority&&permitted(authority,'create'),activate:!!b.maintenance?.activate&&!!authority&&permitted(authority,'publish'),stop:!!b.maintenance?.stop&&!!authority&&permitted(authority,'publish')}}));
-                let policyLibraries:any[]=[];if(authority)try{const a=authority;policyLibraries=await scoped(manager,'read',undefined,async db=>(await db.query('SELECT id,name FROM karda_kb.knowledge_base WHERE deleted_at IS NULL')).rows.filter(k=>permitted(a,'archive',k.id)&&permitted(a,'publish',k.id)))}catch{}
-                return NextResponse.json({...view,bundles,policyLibraries,canCreate:canManage,ownerConfirmationAllowed}, { headers });
+                let libraries:any[]=[];if(authority)try{libraries=await policyLibraries(manager)}catch{}
+                return NextResponse.json({...view,bundles,policyLibraries:libraries,canCreate:canManage,ownerConfirmationAllowed}, { headers });
             }
             const c = await body(req);
             if (c.action === 'invoke') {

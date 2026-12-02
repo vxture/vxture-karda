@@ -112,7 +112,7 @@ export default function ProductionPanel({ endpoint, kb, contents, quality, actio
     async function request(url: string, body?: unknown) { const r = await fetch(url, { cache: 'no-store', ...(body ? { method: 'POST', body: body instanceof FormData ? body : JSON.stringify(body), ...(body instanceof FormData ? {} : { headers: { 'Content-Type': 'application/json' } }) } : {}) }); const x = await r.json(); if (!r.ok || x.done === false&&x.error)
         throw Error(messages[x.error] ?? errorText(x.error)); return x; }
     async function refresh(focusTask=targetTask) {const version=++loadVersion.current;const result=await request(endpoint + '?id=' + kb + '&view=production'+(focusTask?'&task='+encodeURIComponent(focusTask):''));if(version===loadVersion.current)setData(result); }
-    useEffect(()=>{const p=new URLSearchParams(window.location.search);if(p.get('id')===kb&&p.get('task')){setTargetTask(p.get('task')!);setTab('tasks');}},[kb]);
+    useEffect(()=>{const p=new URLSearchParams(window.location.search);if(p.get('id')===kb&&p.get('task')){setTargetTask(p.get('task')!);if(!p.has('production'))setTab('tasks');}},[kb]);
     useEffect(()=>{if(tab==='tasks'&&data?.tasks.some(t=>t.id===targetTask))targetRef.current?.scrollIntoView({block:'center'});},[targetTask,tab,data?.tasks.length]);
     useEffect(() => { let live = true;const version=++loadVersion.current; setData(null); setPublished(null); setFocus(null); setPreview(null); void request(endpoint + '?id=' + kb + '&view=production').then(x => { if (live&&version===loadVersion.current)
         setData(x); }).catch(e => { if (live)
