@@ -57,7 +57,9 @@ export async function supplyHttp(req: Request, realm: 'customer' | 'workforce' =
                 }
                 catch { }
                 const managed: ConsumerActor = { resolve: async () => ({ ...await actor.resolve(), manage: canManage }) };
-                return NextResponse.json({...await browse(managed),ownerConfirmationAllowed}, { headers });
+                const view=await browse(managed);let authority:Awaited<ReturnType<typeof manager.resolve>>|null=null;try{authority=await manager.resolve()}catch{}
+                const bundles=view.bundles.map((b:any)=>({...b,maintenance:{edit:!!b.maintenance?.edit&&!!authority&&permitted(authority,'create'),activate:!!b.maintenance?.activate&&!!authority&&permitted(authority,'publish'),stop:!!b.maintenance?.stop&&!!authority&&permitted(authority,'publish')}}));
+                return NextResponse.json({...view,bundles,canCreate:canManage,ownerConfirmationAllowed}, { headers });
             }
             const c = await body(req);
             if (c.action === 'invoke') {

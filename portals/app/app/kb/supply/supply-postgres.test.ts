@@ -130,6 +130,9 @@ test('T4 real PG: default-open public releases, policy denial, manifest consiste
         const ownerActivation=await management(ownerActor,ops,'bundleActivate',{id:ownerBundle,expectedRevision:1,versionId:ownerVersion.versionId,ownerConfirm:true});
         assert.equal(ownerActivation.reviewMode,'owner_confirmation');
 
+        const publicBrowse=await browse(cb,pool);assert.equal(publicBrowse.bundles.find(b=>b.id===bundle)?.maintenance?.edit,false);
+        const scopedCustomerActor:ConsumerActor={resolve:async()=>({...await ca.resolve(),manage:true})};assert.equal((await browse(scopedCustomerActor,pool)).bundles.find(b=>b.id===bundle)?.maintenance?.edit,false);
+        await assert.rejects(management(a,scopedCustomerActor,'bundleStop',{id:bundle,expectedRevision:2}),/scope_denied/);
         const combined = await executeSupply(cb, { requestId: randomUUID(), action: 'context', bundleId: bundle, topK: 20 }, pool);
         assert.equal(combined.status, 200, JSON.stringify(combined));
         assert.equal((combined.body as any).manifest.bundles[0].version, saved.versionId);

@@ -1,0 +1,3 @@
+export const contentKind:Record<string,string>={source:'来源',document:'文档',fact:'事实',evidence:'证据',entity:'实体',relation:'关系'};
+export const candidateLabel:Record<string,string>={pending:'待确认',accepted:'有效工作内容',rejected:'已剔除'};
+export function selectContents(items:any[],q:string,kind:string,status:string,source:string){return items.filter(x=>(!kind||x.kind===kind)&&(!source||x.source_revision_id===source||x.id===source)&&(status==='all'||status==='working'?status==='all'||x.candidate_state!=='rejected':(x.candidate_state??'accepted')===status)&&(!q||[x.title,x.body].join(' ').toLocaleLowerCase().includes(q.trim().toLocaleLowerCase())));}

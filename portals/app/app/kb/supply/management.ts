@@ -103,6 +103,7 @@ export async function manageCommand(actor: Actor, consumer: ConsumerActor, c: an
             return receipt;
         await db.query('INSERT INTO karda_kb.knowledge_space(id,kind,tenant_ref) VALUES($1,$2,$3) ON CONFLICT DO NOTHING', [s.space, s.kind, s.tenant]);
         let result: any = { id };
+        if(['bundleSave','bundleActivate','bundleStop'].includes(action)){const existing=(await db.query('SELECT space_id,workspace_id FROM karda_kb.supply_bundle WHERE id=$1',[id])).rows[0];if(existing&&(existing.space_id!==s.space||existing.workspace_id!==s.workspace))throw Error('supply_scope_denied');}
         if (action === 'bundleSave') {
             const old = (await db.query('SELECT * FROM karda_kb.supply_bundle WHERE id=$1 FOR UPDATE', [id])).rows[0];
             if ((old?.revision ?? 0) !== integer(c.expectedRevision))
@@ -176,7 +177,8 @@ export async function browse(actor: ConsumerActor, pool?: Pool) {
                 continue;
             }
         }
-        safe.push(own ? b : { id: b.id, kind: b.kind, state: b.state, revision: b.revision, active_version: b.active_version, config: b.config, config_hash: b.config_hash });
+        const maintenance={edit:own&&c.manage===true,activate:own&&c.manage===true,stop:own&&c.manage===true};
+        safe.push(own ? {...b,maintenance} : { id: b.id, kind: b.kind, state: b.state, revision: b.revision, active_version: b.active_version, config: b.config, config_hash: b.config_hash,maintenance });
     }
     const ids = new Set(safe.map(b => b.id));
     return { ...raw, bundles: safe, versions: raw.versions.filter(v => ids.has(v.bundle_id) && safe.some(b => b.id === v.bundle_id && (b.space_id === c.home || b.active_version === v.id))), mappings: raw.mappings.filter(m => ids.has(m.bundle_id)) };
