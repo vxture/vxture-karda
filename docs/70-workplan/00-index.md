@@ -1,14 +1,14 @@
-> 本批已批准：[256 S1工作台与门户贯通](256-s1-workbench-integration-delivery-20261202.md)，S1.1–S1.6＋R1/R2整体实施中，运营知识Header常驻Opera；S2/S3仍未批准。
+> 本批已批准：[256 S1工作台与门户贯通](256-s1-workbench-integration-delivery-20261202.md)，S1.1–S1.6＋R1/R2软件整板块上线v0.12.93，原外部保留，运营知识Header常驻Opera；S2/S3仍未批准。
 
-> 最新C交付：[255 双面统一配置管理中心](255-c-unified-configuration-delivery-20261202.md)。软件已上线，客户/两库/正式vxtpl消费通过；员工真实页面和390px保留，v0.12.91最终发布证据及R2收尾见正文。
+> 最新C交付：[255 双面统一配置管理中心](255-c-unified-configuration-delivery-20261202.md)。软件已上线，客户/两库/正式vxtpl消费通过；员工页面已补验，390px保留，v0.12.91最终发布证据及R2收尾见正文。
 
-> 后续开发顺序正本：[254 软件后续批次计划](254-software-next-batches-plan-20261202.md)：C双面配置→S1工作台贯通→S2检索与任务上下文→S3变更运营；C1–C6＋R1/R2已批准并上线，S1/S2/S3三批未开工。W04统一归S2，避免跨批重复。
+> 后续开发顺序正本：[254 软件后续批次计划](254-software-next-batches-plan-20261202.md)：C双面配置→S1工作台贯通→S2检索与任务上下文→S3变更运营；C1–C6＋R1/R2已批准并上线，S1已上线v0.12.93，S2/S3两批未批准。W04统一归S2，避免跨批重复。
 
 > 当前配置设计：[480 双管理面统一配置体系](../30-design/480-unified-configuration-two-surfaces.md)，两面/三层/无个人基线，16项能力有限开放、共享内核及迁移已设计；字段开放已批准并实现，最终验收见255。[253](253-operations-tenant-configuration-functional-design-20261202.md)跟踪规划状态。
 
 > 当前软件开发待办正本：[252 软件开发待办清单](252-software-development-backlog-20261202.md)，W01–W10、补查/决策、7组外部验收及S1–S3建议已登记；登记不代表批准实施。
 
-> 软件开发主线已恢复：见[251 软件能力走查](251-software-capability-walkthrough-20261202.md)，10项问题、S1–S3整板块建议待批准；员工会话失效后的部分页面未验，不宣称全站验收。
+> 软件开发主线已恢复：见[251 软件能力走查](251-software-capability-walkthrough-20261202.md)，10项问题分批处理；S1已批准、S2/S3待审批；员工会话已恢复补验，外部保留另列。
 
 > 最新N4增量：[250 法规版本与逐题消费核验](250-n4-currency-consumption-verification-20261202.md)（2026-12-02）；21条权威文本一致、24项知识消费已逐项执行，Atlas原调用费用保留。
 
