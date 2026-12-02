@@ -1,3 +1,5 @@
+import {coreVisualCommand,assertVisualDependencies} from './visual';
+import {payload as visualPayload,transcript} from '../visual/contract';
 import {prepareOperations,queueOperations,flushOperations,admitOperations,type OperationsStorage} from '../storage/operations';
 import type {OperationsInventoryClient} from '../../operations/lib/inventory-client';
 import {executionCommand,binding,serviceTaskActor,reconciledCalls} from './execution';
@@ -8,7 +10,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
-import { execute, detail, readRelease } from './service';
+import { execute, detail, readRelease,overview } from './service';
 import { uploadSource, productionCommand, productionView, originalSource } from './production';
 import { runTask } from './production-worker';
 import { publishedView } from './published';
@@ -251,11 +253,32 @@ test('T2 real PG: source/native parser/model boundary, pending candidates, exact
         assert.equal((await runTask(operator, id, String(sync.taskId), { objects, transport }, pool)).done, false);
         assert.equal((await runTask(operator, id, String(sync.taskId), { objects, transport }, pool)).done, true);
         assert.equal((await productionView(operator, id, pool)).connections[0].cursor, 'last');
+        const savedConnection=(await productionView(operator,id,pool)).connections.find(c=>c.id===connectionId)!;
+        await production(operator,id,'connectionSave',{connectionId,expectedRevision:savedConnection.revision,rights:savedConnection.rights,config:{...savedConnection.config,name:'Renamed API evidence'}});
+        assert.equal((await productionView(operator,id,pool)).connections.find(c=>c.id===connectionId)?.cursor,'last','renaming must retain the successful scan checkpoint');
         const count = (await detail(operator, id, pool)).contents.filter(x => x.kind === 'source').length;
         const sync2 = await production(operator, id, 'sync', { connectionId });
         await runTask(operator, id, String(sync2.taskId), { objects, transport }, pool);
         await runTask(operator, id, String(sync2.taskId), { objects, transport }, pool);
         assert.equal((await detail(operator, id, pool)).contents.filter(x => x.kind === 'source').length, count, 'repeated sync does not duplicate source identities');
+
+        // S1 full core visual adapter: original inventory, edits, review, handoff and source invalidation.
+        const visualKb=randomUUID();ids.push(visualKb);await execute(operator,{action:'create',id:visualKb,name:'S1 visual',requestId:randomUUID(),note:'Visual adapter fixture'},pool);
+        await admin.query("INSERT INTO karda_kb.knowledge_membership(space_id,team_id,realm,subject) SELECT space_id,responsible_team_id,'workforce',$2 FROM karda_kb.knowledge_base WHERE id=$1 ON CONFLICT DO NOTHING",[visualKb,(await reviewer.resolve()).subject]);
+        const visualUpload=await uploadSource(operator,visualKb,{title:'Visual PDF',filename:'visual.pdf',mime:PDF_MIME,rights:'Synthetic fixture',validity:'current',uri:'https://example.gov/visual',bytes:syntheticPdf(["Visual source page for S1 acceptance."]),requestId:randomUUID()},undefined,pool,objects);
+        assert.equal((await runTask(operator,visualKb,visualUpload.taskId,{objects},pool)).done,true);
+        const visualTask=await production(operator,visualKb,'visual',{sourceId:visualUpload.sourceId});assert.equal((await runTask(operator,visualKb,String(visualTask.taskId),{objects},pool)).done,true);
+        let visualState=(await productionView(operator,visualKb,pool)).tasks.find(t=>t.id===visualTask.taskId)!;const key=(visualState.result as any).locators[0].key;
+        const visualCmd=async(who:Actor,operation:string,extra:any={})=>{visualState=(await productionView(operator,visualKb,pool)).tasks.find(t=>t.id===visualTask.taskId)!;return coreVisualCommand(who,{action:'coreVisual',operation,id:visualKb,taskId:visualState.id,key,expectedRevision:visualState.revision,requestId:randomUUID(),note:'S1 visual fixture',...extra},pool)};
+        await assert.rejects(visualCmd(tenant,'save',{payload:{},region:[0,0,1,1]}),/not_found|forbidden/);
+        const v=visualPayload({blocks:[transcript('Human verified visual text','human',[0,0,1,1])],blank:false,limitations:['Human representation']});await visualCmd(operator,'save',{payload:v,region:[0,0,1,1]});
+        await assert.rejects(visualCmd(operator,'accept'),/independent/);await visualCmd(reviewer,'accept');const handoff:any=await visualCmd(operator,'handoff');
+        const derived=(await detail(operator,visualKb,pool)).contents.find(r=>r.content_id===handoff.representation.derivedContentId)!;assert.equal((derived as any).candidate_state,'pending');assert.equal(derived.validity,'unknown');assert.match(derived.body,/Human verified visual text/);
+        await assert.rejects(visualCmd(operator,'handoff'),/conflict/);const visible=await overview(operator,pool);assert.ok(visible.libraries.some(k=>k.id===visualKb));assert.ok(!((await overview(tenant,pool)).libraries.some(k=>k.id===visualKb)));
+        const dependencyRows=(await detail(operator,visualKb,pool)).contents;await scoped(operator,'read',visualKb,db=>assertVisualDependencies(db,visualKb,dependencyRows),pool);await assert.rejects(scoped(operator,'read',visualKb,db=>assertVisualDependencies(db,visualKb,dependencyRows.filter(r=>r.content_id!==visualUpload.sourceId)),pool),/visual_source_changed/);
+        const source=(await detail(operator,visualKb,pool)).contents.find(r=>r.content_id===visualUpload.sourceId)!;
+        await command(operator,visualKb,'save',{contentId:source.content_id,kind:'source',expectedContentVersion:source.version,title:source.title,body:source.body+' changed',uri:source.uri,rights:source.rights,validity:'current'});
+        await assert.rejects(visualCmd(operator,'save',{payload:v,region:[0,0,1,1]}),/source_changed/);
         assert.equal((await pool.query('SELECT count(*)::int AS n FROM karda_kb.knowledge_production_task')).rows[0].n, 0);
         await assert.rejects(productionView(tenant, id, pool), /not_found/);
         assert.equal(JSON.stringify(await productionView(operator, id, pool)).includes('delegation_cipher'), false);

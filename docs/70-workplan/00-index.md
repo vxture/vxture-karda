@@ -1,3 +1,5 @@
+> 本批已批准：[256 S1工作台与门户贯通](256-s1-workbench-integration-delivery-20261202.md)，S1.1–S1.6＋R1/R2整体实施中，运营知识Header常驻Opera；S2/S3仍未批准。
+
 > 最新C交付：[255 双面统一配置管理中心](255-c-unified-configuration-delivery-20261202.md)。软件已上线，客户/两库/正式vxtpl消费通过；员工真实页面和390px保留，v0.12.91最终发布证据及R2收尾见正文。
 
 > 后续开发顺序正本：[254 软件后续批次计划](254-software-next-batches-plan-20261202.md)：C双面配置→S1工作台贯通→S2检索与任务上下文→S3变更运营；C1–C6＋R1/R2已批准并上线，S1/S2/S3三批未开工。W04统一归S2，避免跨批重复。

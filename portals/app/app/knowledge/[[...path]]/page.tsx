@@ -6,6 +6,7 @@ import KnowledgeShell from '../../kb/workbench/shell';
 import {availableKnowledgeContexts} from '../../kb/workbench/access';
 import {knowledgeRealm,knowledgeHref,workbenchEndpoint} from '../../kb/workbench/context';
 import ConfigurationPanel from '../../kb/configuration/panel';
+import KnowledgeDashboard from '../../kb/workbench/dashboard';
 import AccessGuide from '../../kb/workbench/access-guide';
 export const dynamic='force-dynamic';
 export default async function Page({params,searchParams}:{params:Promise<{path?:string[]}>;searchParams:Promise<Record<string,string|string[]|undefined>>}){
@@ -16,5 +17,5 @@ export default async function Page({params,searchParams}:{params:Promise<{path?:
  const services=path[0]==='services',library=path[0]==='libraries'?path[1]:undefined;
  if(path.length&& !['libraries','production','services','settings'].includes(path[0]))notFound();
  if(library&&!/^[0-9a-f-]{36}$/i.test(library))notFound();
- return <KnowledgeShell context={context} contexts={contexts}><div key={realm+':'+context.principal+':'+context.space+':'+context.stamp}>{path[0]==='settings'?<ConfigurationPanel endpoint={realm==='workforce'?'/api/operations/configuration':'/api/configuration'}/>:services?(path[1]==='access'?<AccessGuide/>:<SupplyPanel endpoint={workbenchEndpoint(realm,'supply',context.stamp)} configurationEndpoint={realm==='workforce'?'/api/operations/configuration':'/api/configuration'} manage={context.manage}/>):<KnowledgeWorkspace endpoint={workbenchEndpoint(realm,'core',context.stamp)} platform={realm==='workforce'} initialId={library??(typeof q.id==='string'?q.id:undefined)} section={path.slice(2).join('/')}/>}</div></KnowledgeShell>;
+ return <KnowledgeShell context={context} contexts={contexts}><div key={realm+':'+context.principal+':'+context.space+':'+context.stamp}>{!path.length?<KnowledgeDashboard realm={realm} core={workbenchEndpoint(realm,'core',context.stamp)} supply={workbenchEndpoint(realm,'supply',context.stamp)}/>:path[0]==='settings'?<ConfigurationPanel endpoint={realm==='workforce'?'/api/operations/configuration':'/api/configuration'}/>:services?(path[1]==='access'?<AccessGuide/>:<SupplyPanel endpoint={workbenchEndpoint(realm,'supply',context.stamp)} configurationEndpoint={realm==='workforce'?'/api/operations/configuration':'/api/configuration'} manage={context.manage}/>):<KnowledgeWorkspace endpoint={workbenchEndpoint(realm,'core',context.stamp)} platform={realm==='workforce'} initialId={library??(typeof q.id==='string'?q.id:undefined)} section={path.slice(2).join('/')} realm={realm}/>}</div></KnowledgeShell>;
 }
