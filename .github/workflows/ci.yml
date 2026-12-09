@@ -65,7 +65,7 @@ jobs:
           echo "${sha256}  /tmp/osv-bin/osv-scanner" | sha256sum -c -
 
       - name: Set up Java for semantic dependency inventory
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
@@ -319,7 +319,7 @@ jobs:
 
       - name: Set up Java for semantic runtime
         if: env.CODE == 'true'
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
