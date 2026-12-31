@@ -20,14 +20,14 @@ const inImage = (file, args = [], input) => run('docker', ['exec', ...(input ? [
 const dbUrl = 'postgresql://postgres@127.0.0.1:5432/karda_p3_test';
 const schemaSql = "SELECT json_build_object('tables',(SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE c.relkind='r' AND n.nspname !~ '^pg_' AND n.nspname NOT IN ('information_schema','public')), 'constraints',(SELECT md5(string_agg(n.nspname||'.'||c.relname||':'||p.conname||':'||pg_get_constraintdef(p.oid),E'\\n' ORDER BY n.nspname,c.relname,p.conname)) FROM pg_constraint p JOIN pg_class c ON c.oid=p.conrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname !~ '^pg_' AND n.nspname NOT IN ('information_schema','public')))";
 const schema = () => JSON.parse(run('psql', [dbUrl, '-At', '-v', 'ON_ERROR_STOP=1', '-c', schemaSql]));
-const report = { schemaVersion: 1, passed: false, scope: 'unpublished-candidate-isolated-image-runtime-not-production-or-live-platform', sourceSha: stage.sourceSha, frameworkSha: stage.frameworkSha, packages: stage.packages, candidateLockSha256: stage.candidateLockSha256, checks: [], endpoints: [], imagePublished: false, productionChanged: false, realSso: false, humanVisualAcceptance: 'pending' };
+const report = { schemaVersion: 1, passed: false, scope: 'unpublished-candidate-isolated-image-runtime-not-production-or-live-platform', sourceSha: stage.sourceSha, frameworkSha: stage.frameworkSha, packages: stage.packages, candidateLockSha256: stage.candidateLockSha256, checks: [], endpoints: [], imagePublished: false, productionChanged: false, realSso: false, ingress: 'loopback-http-behind-forwarded-https-fixture-not-TLS-acceptance', humanVisualAcceptance: 'pending' };
 const passed = name => report.checks.push({ name, passed: true });
 const environment = {
   DATABASE_URL: 'postgresql://karda_svc@127.0.0.1:5432/karda_p3_test', REDIS_URL: 'redis://127.0.0.1:6379/15',
   KARDA_OBJECT_ROOT: '/var/lib/karda/objects', OIDC_RP_ENABLED: 'on', OIDC_ISSUER: 'http://127.0.0.1:1',
   OIDC_CLIENT_ID: 'runtime-customer', OIDC_CLIENT_SECRET: 'isolated-runtime-customer-fixture',
-  OIDC_REDIRECT_URI: 'http://127.0.0.1:3240/auth/callback', OIDC_POST_LOGOUT_REDIRECT_URI: 'http://127.0.0.1:3240/',
-  NEXT_PUBLIC_APP_URL: 'http://127.0.0.1:3240', KARDA_OPS_ENABLED: 'on', KARDA_OPS_CLIENT_ID: 'runtime-workforce',
+  OIDC_REDIRECT_URI: 'https://127.0.0.1:3240/auth/callback', OIDC_POST_LOGOUT_REDIRECT_URI: 'https://127.0.0.1:3240/',
+  NEXT_PUBLIC_APP_URL: 'https://127.0.0.1:3240', KARDA_OPS_ENABLED: 'on', KARDA_OPS_CLIENT_ID: 'runtime-workforce',
   KARDA_OPS_CLIENT_SECRET: 'isolated-runtime-workforce-fixture', KARDA_OPS_PRODUCT_ID: '11111111-1111-4111-8111-111111111111',
 };
 function start() {
@@ -35,7 +35,7 @@ function start() {
   for (const [key, value] of Object.entries(environment)) args.push('--env', key + '=' + value);
   args.push(image); docker(...args);
 }
-async function get(route, headers = {}) { return fetch('http://127.0.0.1:3240' + route, { redirect: 'manual', headers, signal: AbortSignal.timeout(5000) }); }
+async function get(route, headers = {}) { return fetch('http://127.0.0.1:3240' + route, { redirect: 'manual', headers: { 'x-forwarded-proto': 'https', host: '127.0.0.1:3240', ...headers }, signal: AbortSignal.timeout(5000) }); }
 async function waitReady(expected = 200) {
   let last; for (let i = 0; i < 60; i++) {
     try { const response = await get('/api/ready'); last = { http: response.status, body: await response.json() }; if (response.status === expected) return last; } catch (error) { last = error.message; }
