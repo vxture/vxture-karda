@@ -1,3 +1,20 @@
+## Current staged refactor - owner instruction 2026-12-31
+
+Owner authorized a broad, thorough refactor with staged delivery. Batch 1 is B0
+in docs/70-workplan/260 and 261. Customer and product-operations surfaces use the
+existing FW scaffolds; knowledge pages and domain logic remain one implementation.
+Use FW directly for application foundations and current platform integration.
+Owner confirmed FW has synchronized platform corrections and validation. Legacy
+Karda platform wire code is migration evidence, not authority over FW. Fix generic
+gaps in FW first, validate and release there, then consume an exact package version;
+this explicitly permits necessary FW work despite historical Karda-only limits.
+Do not build a parallel product platform SDK or copy FW implementation source.
+Published FW 2.2.3 artifacts were verified; source 2.2.4 is a candidate only.
+The matching DS is 18.1.3; B0 did not change the current 9.0.7 pin. AI packages
+remain optional. Preserve knowledge semantics, durable records and current product
+authorization, including the later Owner policy in c95ec726/PR431. Do not restore
+the superseded Owner-only-personnel restriction from early design documents.
+
 ## Design system version policy - owner instruction 2026-12-01
 
 - Package: `@vxture/design-system`; approved exact version: `9.0.7`.
