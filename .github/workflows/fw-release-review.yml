@@ -142,7 +142,9 @@ jobs:
         run: corepack pnpm test:gates
       - name: Packed tenant resource panels and screenshots
         working-directory: temp/fw-review-source
-        run: corepack pnpm test:resources
+        run: |
+          corepack pnpm exec node scripts/pf06/test-integration.mjs --packed
+          corepack pnpm test:resources
       - name: Framework showcase and responsive screenshots
         working-directory: temp/fw-review-source
         run: corepack pnpm test:showcase

@@ -1,7 +1,7 @@
 /** Exact-source, unpacked-product acceptance staging. GitHub Linux fixtures only. */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFile, writeFile, mkdir, realpath } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, mkdtemp, realpath } from 'node:fs/promises';
 import { isAbsolute, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
@@ -24,7 +24,7 @@ assert.equal(git(['rev-parse', 'HEAD'], framework), FW_SHA);
 assert.equal(git(['rev-parse', 'HEAD'], product), PRODUCT_SHA);
 assert.equal(git(['status', '--porcelain'], framework), '');
 assert.equal(git(['status', '--porcelain'], product), '');
-const { getConsumer, installConsumer } = await import(pathToFileURL(resolve(framework, 'scripts/pf01/helpers.mjs')));
+const { getConsumer } = await import(pathToFileURL(resolve(framework, 'scripts/pf01/helpers.mjs')));
 const { releaseSourceDigest } = await import(pathToFileURL(resolve(framework, 'scripts/release/evidence.mjs')));
 const packed = await getConsumer();
 const tarballs = resolve(temporary, 'fw-review-tarballs');
@@ -46,7 +46,12 @@ for (const artifact of artifacts) {
 }
 const dependencies = JSON.parse(await readFile(resolve(framework, 'package.json'), 'utf8')).devDependencies;
 const tools = ['@types/node', '@types/react', '@types/react-dom', 'typescript', 'esbuild', 'jose', 'next', 'react', 'react-dom', '@vxture/design-system', '@phosphor-icons/react', 'next-themes'];
-const consumer = await installConsumer(artifacts, Object.fromEntries(tools.map(name => [name, dependencies[name]])));
+const consumer = await mkdtemp(resolve(framework, 'output/pf01/review-consumer-'));
+const localArchives = Object.fromEntries(artifacts.map(item => [item.name, 'file:' + item.path]));
+const workspaceManifest = JSON.parse(await readFile(resolve(framework, 'package.json'), 'utf8'));
+await writeFile(resolve(consumer, 'package.json'), JSON.stringify({ private: true, type: 'module', packageManager: 'pnpm@10.30.3', dependencies: { ...Object.fromEntries(tools.map(name => [name, dependencies[name]])), ...localArchives }, pnpm: { overrides: { ...workspaceManifest.pnpm.overrides, ...localArchives } } }, null, 2) + '\n');
+await writeFile(resolve(consumer, '.npmrc'), 'registry=https://registry.npmjs.org/\nauto-install-peers=false\n@vxture:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=' + '$' + '{NODE_AUTH_TOKEN}\n');
+run('corepack', ['pnpm', 'install', '--ignore-workspace', '--prefer-offline', '--ignore-scripts', '--lockfile=false'], consumer);
 run('git', ['worktree', 'add', '--detach', stage, PRODUCT_SHA], product);
 const inputFiles = ['package.json', 'portals/app/package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml'];
 const inputs = await Promise.all(inputFiles.map(async file => ({ file, sha256: hash(await readFile(resolve(product, file))) })));
