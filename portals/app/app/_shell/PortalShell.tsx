@@ -17,7 +17,7 @@ export function PortalShell({children,knowledge}:{children:ReactNode;knowledge?:
  },[pathname,access.context]);
  if(access.blocked)return null;
  return <PortalFrame knowledge={knowledge} shell={shell} contextKey={access.context}>
-  {access.recovering&&<p role='status'>{locale==='zh-CN'?'\u8fde\u63a5\u6682\u65f6\u4e2d\u65ad\uff0c\u6b63\u5728\u6062\u590d\u2026':'Connection interrupted. Reconnecting\u2026'}</p>}
+  {access.recovering&&<p role='status'>{messages.connectionRecovering}</p>}
   {access.canRead?children:<p role='status'>{messages.workspaceReadDenied}</p>}
  </PortalFrame>;
 }

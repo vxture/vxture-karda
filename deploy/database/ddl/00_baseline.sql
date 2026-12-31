@@ -1346,7 +1346,7 @@ CREATE TABLE IF NOT EXISTS karda_kb.document_text_snapshot (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY(document_id,document_version),
   CONSTRAINT document_text_snapshot_parser_check CHECK (
-    (mime='application/pdf' AND parser_version IN ('pypdf-6.21.4-v1','atlas-ocr-v1')) OR
+    (mime='application/pdf' AND parser_version IN ('pypdf-6.21.4-v1','pypdf-7.2.0-v1','atlas-ocr-v1')) OR
     (mime='application/vnd.openxmlformats-officedocument.wordprocessingml.document'
       AND parser_version IN ('docx-main-body-v1','docx-body-tables-v2','docx-referenced-stories-v3','docx-cell-grid-v4','docx-numbered-stories-v5')) OR
     (mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' AND parser_version IN ('xlsx-literal-cells-v1','xlsx-cell-ranges-v2')) OR
