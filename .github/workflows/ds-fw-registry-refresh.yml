@@ -1,0 +1,35 @@
+name: ds-fw-registry-refresh
+
+on:
+  push:
+    branches: [codex/karda-ds-fw-refresh]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  refresh:
+    name: ds-fw-fresh-registry-archives
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Existing package read credential
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
+        run: printf '//npm.pkg.github.com/:_authToken=%s\n' "$NODE_AUTH_TOKEN" >> ~/.npmrc
+      - name: Fresh DS and FW published archives with exact registry integrity
+        run: node scripts/knowledge/refresh-design-framework.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ds-fw-fresh-registry-receipts-${{ github.sha }}
+          path: ${{ runner.temp }}/ds-fw-refresh-receipts/
+          if-no-files-found: error
+          retention-days: 14
