@@ -1,0 +1,27 @@
+/** Run the unchanged standard OSV scope against disposable candidate inputs. */
+import assert from 'node:assert/strict';
+import { spawnSync, execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync, mkdirSync, realpathSync } from 'node:fs';
+import { resolve, relative, isAbsolute } from 'node:path';
+import { createHash } from 'node:crypto';
+assert.equal(process.platform, 'linux'); assert.equal(process.env.GITHUB_ACTIONS, 'true');
+const source = realpathSync(process.cwd()), temporary = realpathSync(process.env.RUNNER_TEMP);
+const stage = JSON.parse(readFileSync(resolve(temporary, 'fw-runtime-stage.json'), 'utf8'));
+const directory = realpathSync(stage.stage), inside = relative(temporary, directory);
+assert.ok(inside && !inside.startsWith('..') && !isAbsolute(inside));
+assert.equal(stage.sourceSha, execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim());
+const output = resolve(temporary, 'fw-delivery-gates-output'); mkdirSync(output, { recursive: true });
+const inputs = ['pnpm-lock.yaml', 'scripts/knowledge/requirements.txt', 'portals/semantic/target/bom.json', '.osv-scanner.toml'].map(file => ({ file, sha256: createHash('sha256').update(readFileSync(resolve(directory, file))).digest('hex') }));
+assert.equal(inputs[0].sha256, stage.candidateLockSha256);
+for (const file of ['scripts/knowledge/requirements.txt', '.osv-scanner.toml']) assert.deepEqual(readFileSync(resolve(source, file)), readFileSync(resolve(directory, file)), 'Required audit input was changed');
+const scanner = '/tmp/osv-bin/osv-scanner';
+assert.equal(createHash('sha256').update(readFileSync(scanner)).digest('hex'), '15314940c10d26af9c6649f150b8a47c1262e8fc7e17b1d1029b0e479e8ed8a0');
+const args = ['scan', '-L', 'pnpm-lock.yaml', '-L', 'scripts/knowledge/requirements.txt', '-S', 'portals/semantic/target/bom.json', '--config', '.osv-scanner.toml', '--allow-no-lockfiles'];
+const result = spawnSync(scanner, args, { cwd: directory, encoding: 'utf8', windowsHide: true, timeout: 480000, maxBuffer: 12 * 1024 * 1024 });
+const log = (result.stdout || '') + (result.stderr || '');
+writeFileSync(resolve(output, 'osv.log'), log); process.stdout.write(log);
+const receipt = { schemaVersion: 1, passed: result.status === 0 && !result.error, scope: 'candidate-JS-Python-Java-standard-OSV-not-final-registry-adoption-CI', sourceSha: stage.sourceSha, frameworkSha: stage.frameworkSha, packages: stage.packages, candidateLockSha256: stage.candidateLockSha256, scannerVersion: '2.4.0', scannerSha256: '15314940c10d26af9c6649f150b8a47c1262e8fc7e17b1d1029b0e479e8ed8a0', arguments: args, inputs, exitCode: result.status, error: result.error?.message ?? null, suppressionsChanged: false, originalRequiredCIChanged: false, publishedInputsChanged: false, productionChanged: false, checkedAt: new Date().toISOString() };
+writeFileSync(resolve(output, 'audit.json'), JSON.stringify(receipt, null, 2) + '\n');
+if (result.error) throw result.error;
+assert.equal(result.status, 0, 'Standard OSV candidate audit found unresolved failures; see osv.log');
+console.log('Candidate standard OSV audit passed for JS, Python and Java with unchanged policy.');
