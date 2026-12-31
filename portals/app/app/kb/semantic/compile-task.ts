@@ -1,5 +1,6 @@
 import { runSemanticCompile, type SemanticCandidateClient } from "./compiler";
-import { semanticValueHash, type PostgresSemanticStore } from "./store-postgres";
+import { semanticValueHash } from "./value-hash";
+import { type PostgresSemanticStore } from "./store-postgres";
 import type { SemanticReadIdentity } from "./read-postgres";
 import { UnavailableError } from "../processing/unavailable";
 import { QuotaError } from "../processing/orchestrator";

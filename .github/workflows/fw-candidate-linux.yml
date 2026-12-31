@@ -1,0 +1,126 @@
+name: fw-candidate-linux
+
+# Candidate evidence only. Required production CI and published dependency pins stay unchanged.
+on:
+  push:
+    branches: [codex/karda-fw-linux-validation]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+concurrency:
+  group: karda-fw-candidate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  candidate:
+    name: fw-candidate-${{ matrix.check }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [tests, build]
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: karda_p3_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d karda_p3_test"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Enable pinned package managers
+        run: corepack enable
+      - name: Wire existing package read credential
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
+        run: printf '//npm.pkg.github.com/:_authToken=%s\n' "$NODE_AUTH_TOKEN" >> ~/.npmrc
+      - name: Checkout exact public Framework source
+        uses: actions/checkout@v7
+        with:
+          repository: VXTURESTUDIO/vxture-framework
+          ref: ba1747ebebb98fdc70bf4ded88af354d0aac30cf
+          path: temp/fw-candidate-source
+          persist-credentials: false
+      - name: Build exact Framework packages
+        working-directory: temp/fw-candidate-source
+        run: |
+          corepack pnpm install --frozen-lockfile --ignore-scripts
+          corepack pnpm build
+      - name: Install packed pair in disposable product worktree
+        run: node scripts/knowledge/stage-framework-candidate.mjs "$GITHUB_WORKSPACE/temp/fw-candidate-source" "$RUNNER_TEMP/karda-fw-consumer"
+      - name: Set up Java for semantic checks
+        if: matrix.check == 'tests'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: portals/semantic/pom.xml
+      - name: Java semantic runtime
+        if: matrix.check == 'tests'
+        working-directory: ${{ runner.temp }}/karda-fw-consumer
+        run: mvn -B -f portals/semantic/pom.xml verify
+      - name: Prepare isolated product database and Python tooling
+        if: matrix.check == 'tests'
+        working-directory: ${{ runner.temp }}/karda-fw-consumer
+        env:
+          DATABASE_URL: postgresql://postgres@127.0.0.1:5432/karda_p3_test
+        run: |
+          bash deploy/database/apply.sh
+          corepack pnpm --filter @karda/app exec prisma generate
+          python3 -m venv "$RUNNER_TEMP/karda-knowledge-python"
+          "$RUNNER_TEMP/karda-knowledge-python/bin/python" -m pip install --require-hashes --only-binary=:all: -r scripts/knowledge/requirements.txt
+          echo "KARDA_KNOWLEDGE_PYTHON=$RUNNER_TEMP/karda-knowledge-python/bin/python" >> "$GITHUB_ENV"
+      - name: Complete application, PG, Redis and source-format regression
+        if: matrix.check == 'tests'
+        working-directory: ${{ runner.temp }}/karda-fw-consumer
+        env:
+          REDIS_URL: redis://127.0.0.1:6379/15
+          KARDA_SESSION_TEST_REDIS_URL: redis://127.0.0.1:6379/15
+          KARDA_PROVISION_TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/karda_p3_test
+        run: |
+          set -o pipefail
+          corepack pnpm --filter @karda/app test 2>&1 | tee "$RUNNER_TEMP/karda-fw-tests.log"
+      - name: Product types and complete Linux standalone build
+        if: matrix.check == 'build'
+        working-directory: ${{ runner.temp }}/karda-fw-consumer
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+          GIT_SHA: ${{ github.sha }}
+        run: |
+          set -o pipefail
+          corepack pnpm type-check:all
+          corepack pnpm --filter @karda/app exec prisma generate
+          corepack pnpm --filter @karda/app exec tsc --noEmit --pretty false
+          corepack pnpm build 2>&1 | tee "$RUNNER_TEMP/karda-fw-build.log"
+      - name: Verify published source inputs stay untouched
+        run: git diff --exit-code -- portals/app/package.json pnpm-lock.yaml pnpm-workspace.yaml
+      - name: Upload candidate receipts only
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: karda-fw-candidate-${{ matrix.check }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/karda-fw-candidate.json
+            ${{ runner.temp }}/karda-fw-tests.log
+            ${{ runner.temp }}/karda-fw-build.log
+          if-no-files-found: warn
+          retention-days: 7

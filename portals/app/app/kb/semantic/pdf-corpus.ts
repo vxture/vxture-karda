@@ -4,7 +4,7 @@ import type { EvaluationSource } from "./evaluation";
 export interface PdfExtraction {
   formatVersion: 1;
   binarySha256: string;
-  extractor: { name: "pypdf"; version: "6.21.4" };
+  extractor: { name: "pypdf"; version: "6.21.4" | "7.2.0" };
   pages: { page: number; text: string; textSha256: string }[];
 }
 export interface LocalPdfSource extends EvaluationSource, PdfExtraction {
@@ -18,7 +18,7 @@ const nonempty = (value: unknown): value is string => typeof value === "string" 
 /** Page numbers are physical PDF pages; no inferred headings or table relationships. */
 export function reconstructLocalPdf(input: PdfExtraction & { id: string; title: string; projectNumber: string }): LocalPdfSource {
   if (!input || input.formatVersion !== 1 || ![input.id, input.title, input.projectNumber].every(nonempty) ||
-      !/^[a-f0-9]{64}$/.test(input.binarySha256) || input.extractor?.name !== "pypdf" || input.extractor?.version !== "6.21.4" ||
+      !/^[a-f0-9]{64}$/.test(input.binarySha256) || input.extractor?.name !== "pypdf" || !["6.21.4", "7.2.0"].includes(input.extractor?.version) ||
       !Array.isArray(input.pages) || input.pages.length < 1 || input.pages.length > 300) throw new Error("invalid_pdf_snapshot");
   let text = "", total = 0;
   const sections: EvaluationSource["sections"] = [];
@@ -35,9 +35,9 @@ export function reconstructLocalPdf(input: PdfExtraction & { id: string; title: 
   const binarySha256 = input.binarySha256;
   return { id: input.id, title: input.title, projectNumber: input.projectNumber,
     origin: "owner_supplied_local", normalization: "pdf-page-text-v1", formatVersion: 1,
-    binarySha256, extractor: { name: "pypdf", version: "6.21.4" }, pages,
+    binarySha256, extractor: { name: "pypdf", version: input.extractor.version }, pages,
     url: "urn:sha256:" + binarySha256,
-    edition: "pdf-page-text-v1/pypdf-6.21.4/" + encodeURIComponent(input.projectNumber) + "/" + binarySha256,
+    edition: "pdf-page-text-v1/pypdf-" + input.extractor.version + "/" + encodeURIComponent(input.projectNumber) + "/" + binarySha256,
     text, canonicalSha256: sha(text), sections };
 }
 

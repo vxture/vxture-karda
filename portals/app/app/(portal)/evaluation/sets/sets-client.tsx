@@ -182,9 +182,7 @@ function EvalSetsClientContent() {
         description={m.setsDesc}
         meta={sets ? m.setsMeta(sets.length) : undefined}
         actions={
-          <Button variant="outline" asChild>
-            <Link href="/evaluation">{m.backToEvaluation}</Link>
-          </Button>
+          <Button variant="outline" nativeButton={false} render={<Link href="/evaluation" />}>{m.backToEvaluation}</Button>
         }
       />
 

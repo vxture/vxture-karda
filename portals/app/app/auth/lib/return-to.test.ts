@@ -21,3 +21,8 @@ test("empty / missing falls back to /", () => {
   assert.equal(safeReturnTo(undefined), "/");
   assert.equal(safeReturnTo(""), "/");
 });
+
+test('customer return routes reject employee pages and ambiguous shared selectors',()=>{
+ assert.equal(safeReturnTo('/knowledge?as=customer'),'/knowledge?as=customer');
+ for(const route of ['/operations','/knowledge?as=workforce','/knowledge','/knowledge?as=customer&as=workforce'])assert.equal(safeReturnTo(route),'/');
+});

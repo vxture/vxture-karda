@@ -1,3 +1,4 @@
+import {executeConsumerAction} from './application';
 import {feedbackView,resolveFeedback} from '../core/feedback';
 import {configurationCommand,type ConfigActor} from '../configuration/service';
 import { uploadSource } from '../core/production';
@@ -53,7 +54,8 @@ test('T4 real PG: default-open public releases, policy denial, manifest consiste
         return { id, release: release.releaseId, source: src.contentId, entity: ent.contentId, fact: fact.contentId };
     }
     const ref = (x: any, visibility = 'public', mode = 'follow') => ({ kind: 'kb', id: x.id, visibility, mode, version: mode === 'fixed' ? x.release : null });
-    const invoke = (consumer: ConsumerActor, refs: any[], action = 'search', extra: any = {}) => executeSupply(consumer, { requestId: randomUUID(), action, refs, query: '', topK: 100, ...extra }, pool);
+    const applicationInvoke=async(consumer:ConsumerActor,invocation:unknown)=>{const result=await executeConsumerAction(consumer,{action:'invoke',invocation},{pool});if(result.kind!=='json')throw Error('Expected knowledge JSON');return result;};
+    const invoke = (consumer: ConsumerActor, refs: any[], action = 'search', extra: any = {}) => applicationInvoke(consumer, { requestId: randomUUID(), action, refs, query: '', topK: 100, ...extra });
     try {
         keys.push(consumerKey(await ca.resolve()), consumerKey(await cb.resolve()), consumerKey(await ops.resolve()), consumerKey(await opsReview.resolve()));
         const p1 = await make(owner, reviewer, true, 'P1'), p2 = await make(owner, reviewer, true, 'P2'), p3 = await make(owner, reviewer, true, 'P3'), privateKb = await make(a, ar, false, 'A secret library');
@@ -65,7 +67,12 @@ test('T4 real PG: default-open public releases, policy denial, manifest consiste
         assert.equal((await policyLibraries(otherWorkspace,pool)).some(k=>k.id===privateKb.id),false);
         assert.ok((await policyLibraries(owner,pool)).some(k=>k.id===p1.id));
         assert.equal(JSON.stringify(await catalog(cb, pool)).includes('A secret library'), false);
-        const r = await invoke(cb, [ref(p1), ref(p2), ref(p3)]);
+        const applicationCatalog=await executeConsumerAction(cb,{action:'catalog'},{pool});
+        assert.equal(applicationCatalog.kind,'json');
+        assert.ok(applicationCatalog.kind==='json'&&(applicationCatalog.body as any).items.some((x:any)=>x.id===p1.id));
+        const r = await executeConsumerAction(cb,{action:'invoke',invocation:{requestId:randomUUID(),action:'search',refs:[ref(p1),ref(p2),ref(p3)],query:'',topK:100}},{pool});
+        assert.equal(r.kind,'json');
+        if(r.kind!=='json')throw Error('Expected knowledge JSON');
         assert.equal(r.status, 200, JSON.stringify(r));
         assert.equal((r.body as any).manifest.refs.length, 3);
         assert.equal((r.body as any).items.find((x: any) => x.kind === 'source').body, '');
@@ -89,7 +96,9 @@ test('T4 real PG: default-open public releases, policy denial, manifest consiste
         assert.equal((await runTask(owner, allowedKb, String(originalRelease.taskId), {}, pool)).done, true);
         const originalRef = { id: allowedKb, release: originalRelease.releaseId };
         const originalInvocation = { requestId: randomUUID(), action: 'original', refs: [ref(originalRef, 'public', 'fixed')], kbId: allowedKb, releaseId: originalRelease.releaseId, sourceId: upload.sourceId };
-        assert.deepEqual((await supplyOriginal(cb, originalInvocation, pool, objects)).bytes, originalBytes);
+        const applicationOriginal=await executeConsumerAction(cb,{action:'original',invocation:originalInvocation},{pool,objects});
+        assert.equal(applicationOriginal.kind,'original');
+        assert.deepEqual(applicationOriginal.kind==='original'?applicationOriginal.bytes:null,originalBytes);
         assert.equal((await invoke(cb, [ref(originalRef)], 'export')).status, 200);
         const originalDeny = randomUUID();
         await management(owner, ops, 'policySave', { id: originalDeny, kbId: allowedKb, selectorKind: 'all', actions: [], fields: ['original', 'export'] });

@@ -268,7 +268,7 @@ export function AssetClient({ view = "content" }: { view?: AssetView } = {}) {
     />
   );
 
-  const bindingPanel=kb&&<div className="grid gap-md rounded border p-md"><h2>{sourceLabels.title}</h2><p>{sourceLabels.hint}</p><Button asChild><a href={"/assets/"+encodeURIComponent(kbId)+"/sources"}>{sourceLabels.open}</a></Button></div>;
+  const bindingPanel=kb&&<div className="grid gap-md rounded border p-md"><h2>{sourceLabels.title}</h2><p>{sourceLabels.hint}</p><Button nativeButton={false} render={<a href={"/assets/"+encodeURIComponent(kbId)+"/sources"} />}>{sourceLabels.open}</Button></div>;
 
   const settingsPanel = kb && (
     <SettingsPanel
@@ -388,26 +388,18 @@ export function AssetClient({ view = "content" }: { view?: AssetView } = {}) {
           settings ? (
             // 返回回到**上一层**，也就是这个库本身——不是资产列表。KD-214 那次就是在
             // 这一行上跌的：路由变了，返回目标没跟着变，于是“返回”把人送到了另一层。
-            <Button variant="outline" asChild>
-              <Link href={`/assets/${kbId}`}>{m.backToLibrary}</Link>
-            </Button>
+            <Button variant="outline" nativeButton={false} render={<Link href={`/assets/${kbId}`} />}>{m.backToLibrary}</Button>
           ) : (
             <>
               {/* 知识确认台的门。放在设置前面:它是内容的一部分(卡尔达抽出的知识),
                   比配置离这一页更近。 */}
-              <Button variant="outline" asChild>
-                <Link href={`/assets/${kbId}/knowledge`}>{m.knowledgeLabel}</Link>
-              </Button>
-              <Button variant="outline" asChild><Link href={`/assets/${kbId}/identity`}>{identityLabels.title}</Link></Button>
-              <Button variant="outline" asChild><Link href={`/assets/${kbId}/contributions`}>{contributionLabels.title}</Link></Button>
-              <Button variant="outline" asChild><Link href={`/assets/${kbId}/connectors`}>{connectorLabels.title}</Link></Button>
-              <Button variant="outline" asChild><Link href={`/assets/${kbId}/sources`}>{sourceLabels.open}</Link></Button>
-              <Button variant="outline" asChild>
-                <Link href={`/assets/${kbId}/settings`}>{m.settingsLabel}</Link>
-              </Button>
-              <Button variant="outline" asChild>
-                <Link href="/assets">{m.backToAssets}</Link>
-              </Button>
+              <Button variant="outline" nativeButton={false} render={<Link href={`/assets/${kbId}/knowledge`} />}>{m.knowledgeLabel}</Button>
+              <Button variant="outline" nativeButton={false} render={<Link href={`/assets/${kbId}/identity`} />}>{identityLabels.title}</Button>
+              <Button variant="outline" nativeButton={false} render={<Link href={`/assets/${kbId}/contributions`} />}>{contributionLabels.title}</Button>
+              <Button variant="outline" nativeButton={false} render={<Link href={`/assets/${kbId}/connectors`} />}>{connectorLabels.title}</Button>
+              <Button variant="outline" nativeButton={false} render={<Link href={`/assets/${kbId}/sources`} />}>{sourceLabels.open}</Button>
+              <Button variant="outline" nativeButton={false} render={<Link href={`/assets/${kbId}/settings`} />}>{m.settingsLabel}</Button>
+              <Button variant="outline" nativeButton={false} render={<Link href="/assets" />}>{m.backToAssets}</Button>
             </>
           )
         }

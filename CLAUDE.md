@@ -1,4 +1,48 @@
+## FW reconstruction checkpoint - 2026-12-31
+
+B1-B6 are owner-authorized as one staged reconstruction, not yet delivered.
+FW PR63/64 are merged. Exact 2.4.0 candidate main ba1747ebebb98fdc70bf4ded88af354d0aac30cf;
+PR CI52945476233, main CI52947108738, isolated acceptance52947328400 and
+prepare-stable52948358128 passed. Source proof artifact18323037730, ZIP SHA256
+6389a9d66bec43a255989441f4fa60157d16d700536c6ab57dea378f785d2e90.
+No 2.4.0 publication. Missing exact-source sealed seven-category evidence,
+including vxtpl and human visual acceptance, and native human package-release
+approval. Do not fabricate evidence, approve for a human, or publish locally.
+Karda manifest/lock remain published App2.2.3/DS18.1.3; local 2.4.0 tarballs
+are isolated candidate checks only. Final source requires published exact upgrade
+and full Linux CI before merge/release. PR456 remains draft.
+
+Candidate: dual FW shells/gates/preferences and shared route declaration;
+registered identity/platform/provisioning/Atlas/Runos/execution/inventory;
+old OIDC/session/ticket/transport code removed, product claims and policy kept.
+Public knowledge consumption does not require private maintenance entitlement.
+Karda-specific roles/audit/configuration workflows retained; not every FW page
+workspace is integrated and diagnostics remains a placeholder. Sharp replaces
+Pillow, pypdf7.2.0 keeps historical extraction versions. Shared consumer
+application covers web/tools/MCP. Preserve155 tables, current Owner policy
+PR431/c95ec726, explicit owner confirmation, exact evidence/history, task fences,
+receipts and metering facts. No DDL/platform config/production changes.
+
+Local candidate commits: B2 d9538b2, B3 49f3c98, B4 3ff49df, B5 6b2c955.
+These and B1 a134b30 / dependency base a35c605 are not pushed to PR456.
+Candidate types,57 focused checks plus1 historical PDF version check, and
+baseline/static guards passed. Prior product
+snapshot compiled/generated13 pages, but standalone ended Windows symlink EPERM;
+latest source was edited afterward. No full build success. Python syntax passed;
+full parser tests blocked by missing usable local interpreter/dependencies and
+Application Control. Linux PG/Redis/PDF/OOXML/Java/app and visual/live gates remain.
+Do not start local servers/browsers or visible terminals; hidden direct binaries
+via Node REPL only; no subagents. Preserve pre-existing user edits in workplan
+00-index.md and253. Plan262 and temp/fw-product-integration-stage.json resume.
+
 ## Current staged refactor - owner instruction 2026-12-31
+
+Owner subsequently authorized all six B1-B6 batches and delegated release planning.
+Use the exact published App FW 2.2.3 / DS 18.1.3 cohort for initial adoption,
+updating manifest and lockfile together. This explicitly authorizes the DS upgrade
+and supersedes the historical 9.0.7 pin for this reconstruction. Keep subsequent
+versions exact and preserve normal CI/release gates. Plan: docs/70-workplan/262.
+Do not repeatedly ask for batch approval; fix generic framework defects upstream.
 
 Owner authorized a broad, thorough refactor with staged delivery. Batch 1 is B0
 in docs/70-workplan/260 and 261. Customer and product-operations surfaces use the

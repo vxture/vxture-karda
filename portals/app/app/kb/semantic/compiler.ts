@@ -5,7 +5,8 @@ import { mapExtractError } from "../atlas/extract";
 import type { OntologySchema } from "./contracts";
 import { validateOntology } from "./projection";
 import { decodeSemanticRelease, SEMANTIC_RELEASE_FORMAT, type SemanticReleasePayload } from "./release-format";
-import { semanticValueHash, type PostgresSemanticStore } from "./store-postgres";
+import { semanticValueHash } from "./value-hash";
+import { type PostgresSemanticStore } from "./store-postgres";
 import type { SemanticReadIdentity, PublishedRelationInput } from "./read-postgres";
 
 export const SEMANTIC_COMPILER_VERSION = "relations-v1";

@@ -13,7 +13,7 @@ if sys.platform != "win32":
 mime, source = sys.argv[1:]
 if mime == "application/pdf":
     import pypdf
-    if pypdf.__version__ != "6.21.4":
+    if pypdf.__version__ != "7.2.0":
         raise ValueError("source_parser_version_mismatch")
     script = "extract-pdf.py"
 elif mime == "application/vnd.openxmlformats-officedocument.wordprocessingml.document":

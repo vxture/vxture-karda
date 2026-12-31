@@ -20,9 +20,13 @@
       "@vxturestudio/ai-framework",
       "@vxturestudio/ai-framework-server"
     ],
-    "installation": "published-fw-artifacts-verified-product-install-not-run",
-    "sourceVersion": "2.2.4",
-    "designSystemArtifact": "metadata-verified-download-timeout"
+    "installation": "published-App-2.2.3-DS18.1.3-installed",
+    "designSystemArtifact": "published-18.1.3-installed",
+    "nextCandidate": {
+      "commit": "ba1747ebebb98fdc70bf4ded88af354d0aac30cf",
+      "version": "2.4.0",
+      "status": "isolated-packed-validation-only-not-published"
+    }
   },
   "capabilities": [
     {
@@ -359,7 +363,8 @@
       "implementation": [
         "portals/app/app/kb/supply/resolve.ts",
         "portals/app/app/kb/supply/execute.ts",
-        "portals/app/app/kb/supply/panel.tsx"
+        "portals/app/app/kb/supply/panel.tsx",
+        "portals/app/app/kb/supply/application.ts"
       ],
       "workers": [],
       "tables": [
@@ -391,7 +396,8 @@
       "implementation": [
         "portals/app/app/kb/supply/management.ts",
         "portals/app/app/kb/supply/resolve.ts",
-        "portals/app/app/kb/supply/contract.ts"
+        "portals/app/app/kb/supply/contract.ts",
+        "portals/app/app/kb/supply/application.ts"
       ],
       "workers": [],
       "tables": [
@@ -527,7 +533,8 @@
         "portals/app/app/kb/supply/tool.ts",
         "portals/app/app/kb/supply/identity.ts",
         "portals/app/app/kb/mcp/supply-request.ts",
-        "portals/app/app/kb/tools/gateway.ts"
+        "portals/app/app/kb/tools/gateway.ts",
+        "portals/app/app/kb/supply/application.ts"
       ],
       "workers": [],
       "tables": [
@@ -680,7 +687,11 @@
         "portals/app/app/provisioning/lib/reconcile.ts",
         "portals/app/app/usage/lib/worker.ts",
         "portals/app/app/kb/core/execution.ts",
-        "portals/app/app/operations/lib/execution-client.ts"
+        "portals/app/app/operations/lib/execution-client.ts",
+        "portals/app/app/composition/framework-identity.ts",
+        "portals/app/app/composition/framework-platform.ts",
+        "portals/app/app/composition/framework-resource.ts",
+        "portals/app/app/composition/framework-workforce.ts"
       ],
       "workers": [
         "portals/app/app/usage/lib/worker.ts",
@@ -798,16 +809,16 @@
   "legacyDisposition": [
     {
       "file": "portals/app/app/operations/lib/worker.ts",
-      "classification": "mixed-retired-entry-and-active-helper",
+      "classification": "inert-compatibility-entry",
       "retiredSymbols": [
         "startPublicJobDispatch",
         "dispatchPublicJobs",
         "publicJobPass"
       ],
       "retain": [
-        "jobSessionDeps"
+        "inert old dispatcher exports"
       ],
-      "reason": "core/actors.ts still imports jobSessionDeps; empty dispatcher is not proof that the entire file can be deleted.",
+      "reason": "B1/B3 moved background identity to FW; no active jobSessionDeps import remains. Keep old dispatcher inert; durable historical queue rows remain untouched.",
       "targetBatch": "B4"
     },
     {
@@ -855,6 +866,15 @@
         "authenticated response and unified-service destination"
       ],
       "reason": "Retire only after the old route contract has an explicit replacement and compatibility decision.",
+      "targetBatch": "B6"
+    },
+    {
+      "file": "portals/app/app/platform/ticket.ts",
+      "classification": "product-scope-type-only",
+      "retain": [
+        "server-owned PlatformContext and live scope fence"
+      ],
+      "reason": "B3/B6 retire product RFC 8693, RP storage and protocol code in favor of FW. Product execution/inventory fixtures still have explicit injected send paths; do not treat those as the production transport.",
       "targetBatch": "B6"
     }
   ],

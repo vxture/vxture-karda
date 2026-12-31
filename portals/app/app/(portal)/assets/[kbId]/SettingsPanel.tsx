@@ -855,7 +855,7 @@ function GovernanceSection({
 
 function SharingSection({kb}:{kb:Kb;busy:boolean;onShare:(target:PublishState)=>void|Promise<void>}) {
  const m=useMessages(assets),labels=useMessages(sharing),f=useFormat();
- return <><SectionHeader level={2} icon="share" title={m.shareCardTitle} description={f.sharing(kb.publishState).help}/><div className="pt-md"><Button variant="outline" asChild><a href={"/assets/"+encodeURIComponent(kb.id)+"/sharing"}>{labels.manage}</a></Button></div></>;
+ return <><SectionHeader level={2} icon="share" title={m.shareCardTitle} description={f.sharing(kb.publishState).help}/><div className="pt-md"><Button variant="outline" nativeButton={false} render={<a href={"/assets/"+encodeURIComponent(kb.id)+"/sharing"} />}>{labels.manage}</Button></div></>;
 }
 
 // --- 危险区 -------------------------------------------------------------------------

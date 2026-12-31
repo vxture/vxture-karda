@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Button, Icon, ShellDock, ShellIconButton } from "@vxture/design-system";
+import { Button, Icon, ShellIconButton } from "@vxture/design-system";
 import type { ShellData } from "../kb/demo/shell-types";
 import { useMessages } from "../_i18n/useMessages";
 import { shell as shellMessages } from "../_i18n/messages/shell";
@@ -84,7 +84,7 @@ function HubSection({
   );
 }
 
-export function AgentHub({ shell, onClose }: { shell: ShellData | null; onClose: () => void }) {
+export function AgentHub({ shell, onClose, destination = href => href }: { shell: ShellData | null; onClose: () => void; destination?: (href:string)=>string }) {
   const m = useMessages(shellMessages);
   const s = shell?.agent;
   const [closed, setClosed] = useState<Set<string>>(() => new Set());
@@ -123,7 +123,7 @@ export function AgentHub({ shell, onClose }: { shell: ShellData | null; onClose:
     // 左发丝线、card 面、overlay 阴影,贴右缘全高。半透明渐变随浮卡形制退役:
     // 悬在页面之上的面板要不透明,背景穿透只属于「页面本身」的地面。
     // Fixed head / scrolling middle / fixed foot.
-    <ShellDock mode="narrow" className="overflow-hidden">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden">
       <div className="flex shrink-0 items-center gap-sm border-b border-primary/[0.08] px-md py-sm dark:border-primary/10">
         <Icon name="sparkles" size="sm" className="text-ai-text" />
         <span className="flex min-w-0 flex-1 items-baseline gap-xs">
@@ -189,7 +189,7 @@ export function AgentHub({ shell, onClose }: { shell: ShellData | null; onClose:
                 <p className="text-body-md text-muted-foreground">{m.hubNoPending}</p>
               )}
               {s.pending > s.proposals.length && (
-                <Link href="/pipeline" className="text-center text-body-md text-primary">
+                <Link href={destination("/pipeline")} className="text-center text-body-md text-primary">
                   {m.hubRest(s.pending - s.proposals.length)}
                 </Link>
               )}
@@ -208,7 +208,7 @@ export function AgentHub({ shell, onClose }: { shell: ShellData | null; onClose:
                   <Icon name="warning" size="sm" className="mt-[2px] shrink-0 text-warning-text" />
                   <span>
                     {s.alert.text},
-                    <Link href={s.alert.href} className="text-primary">
+                    <Link href={destination(s.alert.href)} className="text-primary">
                       {m.hubGoHandle}
                     </Link>
                   </span>
@@ -246,6 +246,6 @@ export function AgentHub({ shell, onClose }: { shell: ShellData | null; onClose:
           </div>}
         </>
       )}
-    </ShellDock>
+    </div>
   );
 }

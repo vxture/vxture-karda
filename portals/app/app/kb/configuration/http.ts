@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { operatorContext, withOperatorAuthority, transaction, permits } from '../../operations/lib/access';
 import { operationsConfig } from '../../operations/lib/config';
-import { customerActor } from '../core/http';
+import { customerActor } from '../core/customer-actor';
 import {corePool,setScope} from '../core/repository';
 import type {AuthoritySnapshot} from '../core/contract';
 async function librariesFor(s:AuthoritySnapshot):Promise<{id:string;name:string}[]>{const db=await corePool().connect();try{await db.query('BEGIN');await setScope(db,s,s.actions.read,[]);const rows=(await db.query('SELECT id,name FROM karda_kb.knowledge_base WHERE space_id=$1 AND deleted_at IS NULL',[s.space])).rows;await db.query('COMMIT');return rows;}catch(e){await db.query('ROLLBACK');throw e;}finally{db.release();}}

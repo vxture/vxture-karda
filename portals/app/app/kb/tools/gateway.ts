@@ -3,7 +3,7 @@ import { delegatedAccess } from "../../authz/obo";
 // credential, and produce a CallerContext - shared by the well-known manifest
 // route and the tool dispatch route so verification lives in exactly one place.
 import { getOidcConfig } from "../../auth/lib/config";
-import { verifyToken } from "../../auth/lib/oidc";
+import { frameworkIdentity } from '../../composition/framework-identity';
 import { callerFromClaims, rejectsInternalAuthHeader, type S2sClaims, type CallerContext } from "./s2s";
 
 // The product code is karda; an S2S token to karda must carry aud=karda
@@ -32,7 +32,7 @@ export async function authenticateS2S(req: Request,publicConsumption=false): Pro
   let claims: S2sClaims;
   try {
     // verifyToken enforces RS256 + JWKS + iss + exp; aud pinned to our product.
-    claims = (await verifyToken(m[1], cfg, { audience: PRODUCT_CODE })) as unknown as S2sClaims;
+    claims = (await frameworkIdentity('customer').oidc.verify(m[1], PRODUCT_CODE)) as unknown as S2sClaims;
   } catch {
     return { ok: false, status: 401, error: "invalid_token: signature/aud/exp check failed" };
   }

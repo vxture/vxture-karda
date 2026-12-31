@@ -4,6 +4,9 @@
  * css would be added in the DS package first, never copied here. */
 @import "@vxture/design-system/styles/globals.css";
 @import "@vxture/design-system/styles/brands/vxture.css";
+@import "@vxturestudio/app-framework/styles/gates.css";
+@import "@vxturestudio/app-framework/styles/shell.css";
+@import "@vxturestudio/app-framework/styles/auxiliary.css";
 
 /* Page ground, lightened (owner 2026-08-24 - the default read too dark under
  * the backdrop). This is the ONE token this product overrides, and it is

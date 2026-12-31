@@ -1,11 +1,8 @@
-import { consumerCommand } from './management';
-import { consumerTx } from './repository';
+import {executeConsumerAction} from './application';
 import { authenticateS2S } from '../tools/gateway';
 import { customerSnapshot } from '../core/actors';
 import { fingerprint, stableId } from '../core/contract';
 import type { AuthUser } from '../../auth/lib/claims';
-import { catalog } from './resolve';
-import { executeSupply, supplyOriginal } from './execute';
 import { failure, type ConsumerActor } from './contract';
 export async function supplyTool(req: Request, value: any) {
     try {
@@ -24,18 +21,8 @@ export async function supplyTool(req: Request, value: any) {
                                 return customerSnapshot({ sub: live.user!, activeOrg: live.org!, activeWorkspace: live.workspace!, productAccess: live.productAccess } as AuthUser);
                             } } } : {}) };
             } };
-        await actor.resolve();
-        if (value.action === 'feedback')
-            return { status: 200, body: await consumerCommand(actor, value) };
-        if (value.action === 'trace')
-            return { status: 200, body: await consumerTx(actor, async (db) => ({ calls: (await db.query('SELECT id,request_id,action,manifest_hash,manifest,status,result_count,output_bytes,reason_code,created_at FROM karda_kb.supply_execution ORDER BY created_at DESC LIMIT 100')).rows })) };
-        if (value.action === 'catalog')
-            return { status: 200, body: await catalog(actor) };
-        if (value.action === 'original' || value.action === 'preview') {
-            const out = await supplyOriginal(actor, value.invocation, undefined, undefined, value.action === 'preview' ? String(value.key ?? '') : undefined);
-            return { status: 200, body: { mime: out.mime, filename: out.filename, base64: out.bytes.toString('base64') } };
-        }
-        return await executeSupply(actor, value.action === 'invoke' ? value.invocation : value);
+        const result=await executeConsumerAction(actor,value);
+        return result.kind==='original'?{status:result.status,body:{mime:result.mime,filename:result.filename,base64:result.bytes.toString('base64')}}:{status:result.status,body:result.body};
     }
     catch (e) {
         const f = failure(e);

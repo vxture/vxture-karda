@@ -643,9 +643,7 @@ function PreviewDialog({ kb, doc, onClose }: { kb: Kb; doc: Doc | null; onClose:
 
         <div className="flex justify-end gap-sm">
           {doc && (
-            <Button asChild>
-              <a href={documentBytesHref(kb.id, doc.id)}>{m.downloadOriginal}</a>
-            </Button>
+            <Button nativeButton={false} render={<a href={documentBytesHref(kb.id, doc.id)} />}>{m.downloadOriginal}</Button>
           )}
           <Button variant="default" onClick={onClose}>
             {c.close}
