@@ -22,7 +22,7 @@ for(const directory of ['framework','framework-server']){
 const originalManifest=join(source,'portals/app/package.json'),originalLock=join(source,'pnpm-lock.yaml');
 const sourceManifestSha256=sha(originalManifest),sourceLockSha256=sha(originalLock);
 mkdirSync(tarballs,{recursive:true});
-for(const directory of ['framework','framework-server'])run('corepack',['pnpm','--dir',join(framework,'packages',directory),'pack','--pack-destination',tarballs]);
+for(const directory of ['framework','framework-server'])run('corepack',['pnpm','pack','--pack-destination',tarballs],join(framework,'packages',directory));
 run('git',['worktree','add','--detach',stage,productSha]);
 const appManifest=join(stage,'portals/app/package.json'),manifest=JSON.parse(readFileSync(appManifest,'utf8'));
 if(manifest.dependencies['@vxture/design-system']!==DS||manifest.dependencies['@vxturestudio/app-framework']!=='2.2.3'||manifest.dependencies['@vxturestudio/app-framework-server']!=='2.2.3')throw Error('Unexpected published product baseline');
