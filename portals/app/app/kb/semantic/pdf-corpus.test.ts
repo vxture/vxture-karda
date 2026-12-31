@@ -85,3 +85,13 @@ test("local PDF import and review round trip stay outside Git and refuse overwri
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('new PDF parsing keeps its version while historical sources retain their exact edition', () => {
+  const historical=fixture().source;
+  const current=reconstructLocalPdf({...historical,extractor:{name:'pypdf',version:'7.2.0'}});
+  assert.equal(historical.extractor.version,'6.21.4');
+  assert.ok(historical.edition.includes('/pypdf-6.21.4/'));
+  assert.equal(current.extractor.version,'7.2.0');
+  assert.ok(current.edition.includes('/pypdf-7.2.0/'));
+  assert.equal(current.text,historical.text);assert.equal(current.binarySha256,historical.binarySha256);
+});

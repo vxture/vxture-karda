@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { resolveSessionUser } from '../../auth/lib/session';
 import { getOidcConfig } from '../../auth/lib/config';
 import { fingerprint, stableId } from '../core/contract';
-import { customerActor } from '../core/http';
+import { customerActor } from '../core/customer-actor';
 import type { ConsumerActor } from './contract';
 export function publicCustomer(): ConsumerActor {
     return { resolve: async () => {

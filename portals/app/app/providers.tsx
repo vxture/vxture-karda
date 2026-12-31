@@ -1,29 +1,33 @@
 "use client";
-
-import type { ReactNode } from "react";
-import { FullscreenProvider, ThemeProvider } from "@vxture/design-system";
-
-/**
- * The provider stack, in a client module of our own - correct RSC hygiene:
- * providers belong in a client module. (Historical note: under DS 6.0.0 this
- * was also load-bearing - the published barrel was "use client" + export *,
- * which Next refuses across a server/client boundary. Fixed upstream in 6.1.0,
- * platform#320: the barrel now emits named exports, so the umbrella may be
- * imported from anywhere; this module simply remains the right place for
- * providers.)
- */
-// Shell preference baseline (owner, 2026-08-21): theme defaults to LIGHT (not
-// system), density and font size stay at DS defaults. The user can change all
-// of them from the header's preference panel; ThemeProvider persists choices
-// under the DS contract keys (vx-density / vx-fontsize / next-themes theme).
+import { createContext, useContext, useState, type ReactNode } from 'react';
+import { FullscreenProvider } from '@vxture/design-system';
+import { AppPreferencesProvider } from '@vxturestudio/app-framework/shell/preferences/react';
+import { createPreferenceAdapter, type PreferenceAdapter } from '@vxturestudio/app-framework/shell/preferences';
+import { DEFAULT_DISPLAY_PREFERENCES, DISPLAY_LOCALES, DISPLAY_NAMESPACE, migrateDisplayPreferences } from './composition/display-preferences';
+const PreferencesContext = createContext<PreferenceAdapter | null>(null);
+export function useDisplayPreferences(): PreferenceAdapter {
+  const adapter = useContext(PreferencesContext);
+  if (!adapter) throw Error('Product preferences provider required');
+  return adapter;
+}
 export function Providers({ children }: { children: ReactNode }) {
-  // FullscreenProvider backs the header's fullscreen control (ShellFullscreen-
-  // Toggle calls useFullscreen, which throws without it). "pseudo" mode is the
-  // DS default: the target fills the viewport as a layer rather than taking
-  // the browser into real fullscreen, so the shell chrome stays reachable.
-  return (
-    <ThemeProvider defaultMode="light" defaultDensity="default">
+  const [adapter] = useState(() => createPreferenceAdapter({
+    namespace: DISPLAY_NAMESPACE, locales: DISPLAY_LOCALES, defaults: DEFAULT_DISPLAY_PREFERENCES,
+    storage: {
+      getItem(key) {
+        if (typeof window === 'undefined') return null;
+        migrateDisplayPreferences(localStorage); return localStorage.getItem(key);
+      },
+      setItem(key, value) { if (typeof window !== 'undefined') localStorage.setItem(key, value); },
+    },
+    events: { subscribe(listener) {
+      const changed = (event: StorageEvent) => { if (event.storageArea === localStorage) listener(event.key); };
+      window.addEventListener('storage', changed); return () => window.removeEventListener('storage', changed);
+    } },
+  }));
+  return <PreferencesContext.Provider value={adapter}>
+    <AppPreferencesProvider adapter={adapter} initial={DEFAULT_DISPLAY_PREFERENCES} locales={DISPLAY_LOCALES}>
       <FullscreenProvider>{children}</FullscreenProvider>
-    </ThemeProvider>
-  );
+    </AppPreferencesProvider>
+  </PreferencesContext.Provider>;
 }

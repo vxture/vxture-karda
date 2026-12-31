@@ -89,9 +89,7 @@ export function ToolsClient({realm='customer'}:{realm?:'customer'|'workforce'}={
         description={sh.subToolsDesc}
         meta={data ? m.toolsMeta(data.tools.length, data.protocolVersion) : undefined}
         actions={
-          <Button variant="outline" asChild>
-            <Link href={realm==='workforce'?'/knowledge/services?supply=catalog&entry=bench&as=workforce':'/bench'}>{m.toolsToBench}</Link>
-          </Button>
+          <Button variant="outline" nativeButton={false} render={<Link href={realm==='workforce'?'/knowledge/services?supply=catalog&entry=bench&as=workforce':'/bench'} />}>{m.toolsToBench}</Button>
         }
       />
 

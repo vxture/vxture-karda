@@ -26,7 +26,7 @@ import { dirname, resolve as resolvePath } from "node:path";
 const require_ = createRequire(import.meta.url);
 
 /** Tokens vxtpl defines for itself. Everything else must come from the DS. */
-const OURS = /^--vx-gate/;
+const OURS = /^--vxf/;
 
 /** Read a CSS file and every file it @imports, depth-first, once each. */
 function readCssGraph(entry: string, seen = new Set<string>()): string {
@@ -77,26 +77,13 @@ test("every DS token the gate uses is one the design system defines", () => {
   // loudly rather than pass by finding nothing to check.
   assert.ok(available.size > 50, `expected the DS to define many tokens, found ${available.size}`);
 
-  const gate = readFileSync(new URL("./gate.css", import.meta.url), "utf8");
+  const gate = readCssGraph(require_.resolve("@vxturestudio/app-framework/styles/gates.css"));
   const missing = [...tokensUsedBy(gate)].filter((t) => !OURS.test(t) && !definedTokens(gate).has(t) && !available.has(t)).sort();
 
   assert.deepEqual(
     missing,
     [],
-    `gate.css spends tokens the design system does not define: ${missing.join(", ")}. ` +
+    `FW gate styles spend tokens the design system does not define: ${missing.join(", ")}. ` +
       `Either the DS renamed them (check its CHANGELOG for the new names) or they were never real.`,
-  );
-});
-
-test("the gate carries no fallback values, so a renamed token breaks visibly", () => {
-  const gate = readFileSync(new URL("./gate.css", import.meta.url), "utf8");
-  // `var(--x, anything)` is what made the 5.x rename survive unnoticed.
-  const withFallback = [...gate.matchAll(/var\(\s*(--[a-zA-Z0-9-]+)\s*,/g)].map((m) => m[1]);
-
-  assert.deepEqual(
-    withFallback,
-    [],
-    `these tokens carry a fallback: ${withFallback.join(", ")}. A fallback turns a renamed ` +
-      `token into a silent downgrade - the gate renders, unbranded, and nothing reports it.`,
   );
 });

@@ -11,10 +11,10 @@ export function snapshotFromExtraction(mime:string,bytes:Buffer,value:unknown):S
   if(!data||data.binarySha256!==sourceHash(bytes)||bytes.length>SOURCE_BYTE_LIMIT)throw new Error("source_extraction_mismatch");
   let parts:{text:string;page?:number}[],parserVersion:string;
   if(mime===PDF_MIME){
-    if(data.extractor?.version!=="6.21.4"||!Array.isArray(data.pages)||data.pages.length<1||data.pages.length>300||
+    if(data.extractor?.version!=="7.2.0"||!Array.isArray(data.pages)||data.pages.length<1||data.pages.length>300||
       data.pages.some((p,i)=>p.page!==i+1||typeof p.text!=="string"||p.text.length>400000||sourceHash(p.text)!==p.textSha256))
       throw new Error("source_pdf_contract");
-    parts=data.pages.filter(p=>p.text.length>0).map(p=>({text:p.text,page:p.page}));parserVersion="pypdf-6.21.4-v1";
+    parts=data.pages.filter(p=>p.text.length>0).map(p=>({text:p.text,page:p.page}));parserVersion="pypdf-7.2.0-v1";
   }else if(mime===DOCX_MIME){
     if(!Array.isArray(data.paragraphs)||data.paragraphs.some(p=>typeof p!=="string")||
       (data.extractor!==undefined&&!["docx-body-tables-v2","docx-referenced-stories-v3","docx-cell-grid-v4","docx-numbered-stories-v5"].includes(String(data.extractor.version))))throw new Error("source_docx_contract");

@@ -8,6 +8,20 @@ import type { Catalog, MessageFn } from "../catalog";
 // they are translated here rather than in nav.ts itself - keeping nav.ts a pure
 // structure declaration means it stays readable as an IA document.
 export const shell = {
+  operationsOverview: {"zh-CN":"运营概览","en-US":"Operations"},
+  operationsMembers: {"zh-CN":"人员与角色","en-US":"Members and roles"},
+  operationsConfiguration: {"zh-CN":"产品配置","en-US":"Product configuration"},
+  operationsTeamSettings: {"zh-CN":"运营团队设置","en-US":"Operations team settings"},
+  operationsExecution: {"zh-CN":"生产执行与用量","en-US":"Execution and usage"},
+  operationsAudit: {"zh-CN":"操作审计","en-US":"Audit"},
+  operationsDiagnostics: {"zh-CN":"接入诊断（占位）","en-US":"Integration diagnostics (placeholder)"},
+  platformKnowledge: {"zh-CN":"平台知识空间","en-US":"Platform knowledge"},
+  knowledgeWorkspace: {"zh-CN":"知识资产与生产","en-US":"Knowledge workspace"},
+  operationsGroup: {"zh-CN":"运营管理","en-US":"Operations management"},
+  productSurfaces: {"zh-CN":"工作面","en-US":"Product surfaces"},
+  customerWorkspace: {"zh-CN":"租户知识工作台","en-US":"Customer knowledge workspace"},
+  connectionRecovering: {"zh-CN":"连接暂时中断，正在恢复…","en-US":"Connection interrupted. Reconnecting…"},
+  workspaceReadDenied: {"zh-CN":"当前角色无权查看工作区业务数据。","en-US":"Your role cannot read workspace business data."},
  workforceEvaluationUnavailable:{"zh-CN":"现有评测接口仅支持租户工作区，员工身份尚未适配；不会使用租户会话读取或执行。","en-US":"The existing evaluation interface requires a customer workspace. Workforce access is not yet supported; no customer session is used."},
  operationsManagement:{"zh-CN":"\u4ea7\u54c1\u8fd0\u8425\u7ba1\u7406","en-US":"Product operations"},
   subPublicKnowledge:{"zh-CN":"公共知识与服务","en-US":"Public knowledge"},
