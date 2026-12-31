@@ -23,6 +23,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
+      redis:
+        image: redis:7.4.11-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
       postgres:
         image: postgres:18-alpine
         env:
@@ -64,12 +70,9 @@ jobs:
       - name: Install the same four archives in independent and real-product consumers
         working-directory: temp/fw-review-source
         run: corepack pnpm exec node "$GITHUB_WORKSPACE/scripts/knowledge/fw-review-stage.mjs"
-      - name: Real vxtpl registered identity and signed sessions
+      - name: Real vxtpl registered identity and signed sessions with actual Redis
         working-directory: ${{ runner.temp }}/vxtpl-fw-review
-        run: |
-          export FW_INSTALLED_CONSUMER="$(node -p "JSON.parse(require('fs').readFileSync(process.env.RUNNER_TEMP+'/fw-review-stage.json')).consumer")"
-          export VT02_OUTPUT="$RUNNER_TEMP/fw-review-output/vxtpl-app"
-          node scripts/framework-migration/verify-vt02.mjs
+        run: node "$GITHUB_WORKSPACE/scripts/knowledge/fw-review-vxtpl-app.mjs"
       - name: Generate real vxtpl Prisma client
         working-directory: ${{ runner.temp }}/vxtpl-fw-review
         run: corepack pnpm --filter @vxtpl/app exec prisma generate
