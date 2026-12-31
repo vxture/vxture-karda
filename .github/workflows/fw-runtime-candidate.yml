@@ -1,0 +1,104 @@
+name: fw-runtime-candidate
+
+# B6 supplementary image acceptance. No registry writes, deploy access or production environment.
+on:
+  push:
+    branches: [codex/karda-fw-runtime-validation]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+concurrency:
+  group: fw-runtime-candidate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  runtime:
+    name: fw-candidate-image-runtime
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: karda_p3_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d karda_p3_test"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: corepack enable
+      - name: Existing package read credential
+        run: printf '//npm.pkg.github.com/:_authToken=%s\n' "$NODE_AUTH_TOKEN" >> ~/.npmrc
+      - uses: actions/checkout@v7
+        with:
+          repository: VXTURESTUDIO/vxture-framework
+          ref: ba1747ebebb98fdc70bf4ded88af354d0aac30cf
+          path: temp/fw-runtime-source
+          persist-credentials: false
+      - name: Build exact Framework source
+        working-directory: temp/fw-runtime-source
+        run: |
+          corepack pnpm install --frozen-lockfile --ignore-scripts
+          corepack pnpm build
+      - name: Stage same-hash archives for unchanged Dockerfile
+        run: node scripts/knowledge/stage-framework-runtime.mjs "$GITHUB_WORKSPACE/temp/fw-runtime-source"
+      - name: Isolated baseline and real historical parser migration replay
+        working-directory: ${{ runner.temp }}/karda-fw-runtime-consumer
+        env:
+          DATABASE_URL: postgresql://postgres@127.0.0.1:5432/karda_p3_test
+          KARDA_PROVISION_TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/karda_p3_test
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/fw-runtime-output"
+          bash deploy/database/apply.sh > "$RUNNER_TEMP/fw-runtime-output/migration.log"
+          corepack pnpm --filter @karda/app exec tsx --test app/kb/processing/pdf-parser-migration-postgres.test.ts 2>&1 | tee "$RUNNER_TEMP/fw-runtime-output/historical-parser.log"
+      - name: Build real candidate image without publishing
+        working-directory: ${{ runner.temp }}/karda-fw-runtime-consumer
+        run: |
+          set -o pipefail
+          docker build --progress plain --secret id=node_auth_token,env=NODE_AUTH_TOKEN \
+            --build-arg APP_VERSION=fw-candidate-2.4.0 \
+            --build-arg GIT_SHA="$GITHUB_SHA" \
+            --build-arg BUILD_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --build-arg DEPLOY_STAGE=beta \
+            --tag karda-fw-runtime:ci --file portals/app/Dockerfile . \
+            2>&1 | tee "$RUNNER_TEMP/fw-runtime-output/image-build.log"
+      - name: Actual image startup, extractors, native runtimes and failure recovery
+        env:
+          FW_RUNTIME_REDIS_CONTAINER: ${{ job.services.redis.id }}
+        run: node scripts/knowledge/verify-framework-image.mjs
+      - name: Confirm original product pins and deployment inputs stay unchanged
+        run: git diff --exit-code -- portals/app/package.json pnpm-lock.yaml pnpm-workspace.yaml portals/app/Dockerfile .github/workflows/deploy.yml .github/workflows/db-init.yml
+      - name: Keep staging provenance with receipts
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/fw-runtime-output"
+          if [ -f "$RUNNER_TEMP/fw-runtime-stage.json" ]; then
+            cp "$RUNNER_TEMP/fw-runtime-stage.json" "$RUNNER_TEMP/fw-runtime-output/stage.json"
+          fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: karda-fw-runtime-${{ github.sha }}
+          path: ${{ runner.temp }}/fw-runtime-output/
+          if-no-files-found: error
+          retention-days: 14
