@@ -1,0 +1,43 @@
+/** Stage an exact packed pair for the unchanged production Dockerfile. CI fixtures only. */
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync, mkdirSync, realpathSync, copyFileSync } from 'node:fs';
+import { resolve, relative, isAbsolute, join } from 'node:path';
+import { createHash } from 'node:crypto';
+assert.equal(process.platform, 'linux'); assert.equal(process.env.GITHUB_ACTIONS, 'true');
+const FW_SHA = 'ba1747ebebb98fdc70bf4ded88af354d0aac30cf';
+const expected = { 'app-framework': '5a1bc029a978a3597206623e34fa81db25c2d40f68c72d4cd5c58ccf0d07ff8b', 'app-framework-server': '35c953481b35d6a1c344b89af3524e17c4e0d1dd92195db7c85a57197ebcc079' };
+const source = realpathSync(process.cwd()), framework = realpathSync(process.argv[2]);
+const temporary = realpathSync(process.env.RUNNER_TEMP), stage = resolve(temporary, 'karda-fw-runtime-consumer');
+assert.ok(relative(temporary, stage) && !relative(temporary, stage).startsWith('..') && !isAbsolute(relative(temporary, stage)));
+const run = (file, args, cwd = source) => execFileSync(file, args, { cwd, windowsHide: true, stdio: 'inherit' });
+const git = (args, cwd = source) => execFileSync('git', args, { cwd, windowsHide: true, encoding: 'utf8' }).trim();
+const hash = file => createHash('sha256').update(readFileSync(file)).digest('hex');
+assert.equal(git(['rev-parse', 'HEAD'], framework), FW_SHA);
+const sourceSha = git(['rev-parse', 'HEAD']);
+const inputs = ['portals/app/package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'portals/app/Dockerfile', '.dockerignore'].map(file => ({ file, sha256: hash(join(source, file)) }));
+const archives = join(temporary, 'karda-fw-runtime-archives'); mkdirSync(archives, { recursive: true });
+for (const directory of ['framework', 'framework-server']) run('corepack', ['pnpm', 'pack', '--pack-destination', archives], join(framework, 'packages', directory));
+run('git', ['worktree', 'add', '--detach', stage, sourceSha]);
+const target = join(stage, '.fw-candidate-packages'); mkdirSync(target);
+const manifestFile = join(stage, 'portals/app/package.json'), manifest = JSON.parse(readFileSync(manifestFile, 'utf8'));
+assert.equal(manifest.dependencies['@vxture/design-system'], '18.1.3');
+const packages = [];
+for (const [shortName, sha256] of Object.entries(expected)) {
+  const name = '@vxturestudio/' + shortName, file = 'vxturestudio-' + shortName + '-2.4.0.tgz';
+  assert.equal(manifest.dependencies[name], '2.2.3');
+  assert.equal(hash(join(archives, file)), sha256, 'Different archive from verified KARDA/vxtpl consumers');
+  copyFileSync(join(archives, file), join(target, file));
+  manifest.dependencies[name] = 'file:../../.fw-candidate-packages/' + file;
+  packages.push({ name, file, version: '2.4.0', sha256 });
+}
+writeFileSync(manifestFile, JSON.stringify(manifest, null, 2) + '\n');
+const workspaceFile = join(stage, 'pnpm-workspace.yaml'), workspace = readFileSync(workspaceFile, 'utf8');
+assert.equal(workspace.split('\noverrides:\n').length, 2);
+writeFileSync(workspaceFile, workspace.replace('\noverrides:\n', () => '\noverrides:\n' + packages.map(p => '  "' + p.name + '": "file:./.fw-candidate-packages/' + p.file + '"\n').join('')));
+run('corepack', ['pnpm', 'install', '--no-frozen-lockfile'], stage);
+assert.equal(hash(join(stage, 'portals/app/Dockerfile')), inputs.find(x => x.file === 'portals/app/Dockerfile').sha256);
+for (const input of inputs) assert.equal(hash(join(source, input.file)), input.sha256);
+const receipt = { schemaVersion: 1, mode: 'unpublished-candidate-unchanged-dockerfile', sourceSha, frameworkSha: FW_SHA, version: '2.4.0', designSystem: '18.1.3', stage, inputs, packages, candidateLockSha256: hash(join(stage, 'pnpm-lock.yaml')), publishedInputsChanged: false, imagePublished: false, productionChanged: false };
+writeFileSync(join(temporary, 'fw-runtime-stage.json'), JSON.stringify(receipt, null, 2) + '\n');
+console.log('Docker-context-relative exact archives staged. Original product pins and Dockerfile unchanged.');
