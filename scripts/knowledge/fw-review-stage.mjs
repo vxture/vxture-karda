@@ -1,7 +1,7 @@
 /** Exact-source, unpacked-product acceptance staging. GitHub Linux fixtures only. */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFile, writeFile, mkdir, mkdtemp, realpath } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, mkdtemp, realpath, copyFile } from 'node:fs/promises';
 import { isAbsolute, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
@@ -52,6 +52,13 @@ const workspaceManifest = JSON.parse(await readFile(resolve(framework, 'package.
 await writeFile(resolve(consumer, 'package.json'), JSON.stringify({ private: true, type: 'module', packageManager: 'pnpm@10.30.3', dependencies: { ...Object.fromEntries(tools.map(name => [name, dependencies[name]])), ...localArchives }, pnpm: { overrides: { ...workspaceManifest.pnpm.overrides, ...localArchives } } }, null, 2) + '\n');
 await writeFile(resolve(consumer, '.npmrc'), 'registry=https://registry.npmjs.org/\nauto-install-peers=false\n@vxture:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=' + '$' + '{NODE_AUTH_TOKEN}\n');
 run('corepack', ['pnpm', 'install', '--ignore-workspace', '--prefer-offline', '--ignore-scripts', '--lockfile=false'], consumer);
+// The real vxtpl verifier predates this transitive product dependency. Seed its unchanged source.
+// No framework alias, behavior replacement or product-source patch is applied.
+const dependencyFile = 'portals/app/app/auth/lib/session-cookie-name.ts';
+const dependencyTarget = resolve(consumer, 'vt02-product', dependencyFile);
+await mkdir(resolve(dependencyTarget, '..'), { recursive: true });
+await copyFile(resolve(product, dependencyFile), dependencyTarget);
+const supplementalProductInputs = [{ file: dependencyFile, sha256: hash(await readFile(resolve(product, dependencyFile))), copiedUnchanged: true, reason: 'current product transitive dependency omitted by original verifier copy list' }];
 run('git', ['worktree', 'add', '--detach', stage, PRODUCT_SHA], product);
 const inputFiles = ['package.json', 'portals/app/package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml'];
 const inputs = await Promise.all(inputFiles.map(async file => ({ file, sha256: hash(await readFile(resolve(product, file))) })));
@@ -77,6 +84,6 @@ for (const artifact of artifacts) {
 }
 for (const input of inputs) assert.equal(hash(await readFile(resolve(product, input.file))), input.sha256);
 assert.equal(git(['status', '--porcelain'], product), '');
-const report = { schemaVersion: 1, scope: 'installed-unpublished-stable-candidate-not-registry-adoption', frameworkSha: FW_SHA, frameworkSourceDigest: await releaseSourceDigest(framework), productRepository: 'vxture/vx-agent-vxtpl', productSha: PRODUCT_SHA, validationHostSha: git(['rev-parse', 'HEAD'], workspace), version: VERSION, designSystem: DS, consumer, stage, inputs, candidateLockSha256: hash(await readFile(resolve(stage, 'pnpm-lock.yaml'))), artifacts, officialProductInputsUnchanged: true, realPlatformAcceptance: 'not-run', userVisualAcceptance: 'pending', figmaParity: 'pending-review' };
+const report = { schemaVersion: 1, scope: 'installed-unpublished-stable-candidate-not-registry-adoption', frameworkSha: FW_SHA, frameworkSourceDigest: await releaseSourceDigest(framework), productRepository: 'vxture/vx-agent-vxtpl', productSha: PRODUCT_SHA, validationHostSha: git(['rev-parse', 'HEAD'], workspace), version: VERSION, designSystem: DS, consumer, stage, inputs, supplementalProductInputs, candidateLockSha256: hash(await readFile(resolve(stage, 'pnpm-lock.yaml'))), artifacts, officialProductInputsUnchanged: true, realPlatformAcceptance: 'not-run', userVisualAcceptance: 'pending', figmaParity: 'pending-review' };
 await writeFile(resolve(temporary, 'fw-review-stage.json'), JSON.stringify(report, null, 2) + '\n');
 console.log('Four exact 2.4.0 archives installed in independent consumer and disposable real-vxtpl worktree.');
