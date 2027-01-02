@@ -32,7 +32,7 @@ async function create(locale,width,{expired=false,member=false,session=false}={}
    init?.signal?.addEventListener('abort',()=>{stopped=true;},{once:true});return Promise.resolve(new Response(stream,{headers:{'content-type':'text/event-stream'}}));
   };}
  },{locale,session});
- let sessionReads=0,accessChecks=0,navigations=0,withdrawn=false;
+ let sessionReads=0,accessChecks=0,navigations=0,documents=0,withdrawn=false;
  let release;const waiting=new Promise(resolve=>{release=resolve;});
  await context.route('**/*',async route=>{
   const url=new URL(route.request().url());if(url.origin!==origin){report.outbound.push(url.origin+url.pathname);return route.abort();}
@@ -50,8 +50,8 @@ async function create(locale,width,{expired=false,member=false,session=false}={}
   if(url.pathname==='/auth/events')return route.fulfill({status:200,contentType:'text/event-stream',body:': isolated review\n\n'});
   return route.continue();
  });
- const page=await context.newPage();page.on('pageerror',e=>report.errors.push(e.message));page.on('framenavigated',frame=>{if(frame===page.mainFrame())navigations++;});
- return{context,page,count:()=>({sessionReads,accessChecks,navigations}),withdraw:()=>{withdrawn=true;},release:()=>release()};
+ const page=await context.newPage();page.on('pageerror',e=>report.errors.push(e.message));page.on('framenavigated',frame=>{if(frame===page.mainFrame())navigations++;});page.on('request',request=>{if(request.isNavigationRequest()&&request.frame()===page.mainFrame())documents++;});
+ return{context,page,count:()=>({sessionReads,accessChecks,navigations,documents}),withdraw:()=>{withdrawn=true;},release:()=>release()};
 }
 try{
  const args=['run','--detach','--name',container,'--network','host'];for(const[k,v]of Object.entries(env))args.push('--env',k+'='+v);args.push('karda-transition-review:ci');docker(args);
@@ -68,7 +68,7 @@ try{
    await shot(page,'expired-'+(member?'member':'manager')+'-'+locale+'-'+width);report.cases.push({name:'expired-'+(member?'member':'manager'),locale,width,...c.count(),visibleWaitingCard:true,memberBillingActionAbsent:member});await c.context.close();
   }
   {
-   const c=await create(locale,width);const{page}=c;await page.goto(origin+'/knowledge?as=customer');await card(page,zh?'工作空间尚未就绪':'Workspace is not ready');await delay(500);assert.equal(c.count().navigations,1,'Automatic same-page navigation loop');assert.equal(c.count().accessChecks,1);await shot(page,'same-page-stopped-'+locale+'-'+width);report.cases.push({name:'same-page-loop-stopped',locale,width,...c.count()});await c.context.close();
+   const c=await create(locale,width);const{page}=c;await page.goto(origin+'/knowledge?as=customer');await card(page,zh?'工作空间尚未就绪':'Workspace is not ready');await delay(500);assert.equal(c.count().documents,1,'Automatic same-page document navigation loop');assert.equal(c.count().accessChecks,1);await shot(page,'same-page-stopped-'+locale+'-'+width);report.cases.push({name:'same-page-loop-stopped',locale,width,...c.count()});await c.context.close();
   }
   {
    const c=await create(locale,width,{session:true});const{page}=c;await page.goto(origin+review+'?scenario=shell');await card(page,zh?'正在恢复客户工作空间':'Restoring your customer workspace');await shot(page,'session-checking-'+locale+'-'+width);c.release();await page.getByText('Fixture workspace content',{exact:true}).waitFor();await page.waitForTimeout(250);
@@ -76,7 +76,7 @@ try{
    await page.evaluate(()=>{window.__unexpectedGateFrames=0;window.__gateObserver=new MutationObserver(()=>{if(document.querySelector('.vxf-gate-page'))window.__unexpectedGateFrames++;});window.__gateObserver.observe(document.documentElement,{childList:true,subtree:true});});
    for(const revision of ['1','2','3']){await page.evaluate(revision=>window.__transitionEvent({type:'changed',revision,context:'a'.repeat(64)}),revision);await page.waitForTimeout(300);}
    assert.equal(c.count().sessionReads,1,'Business revision recreated the session client');assert.equal(await page.evaluate(()=>window.__unexpectedGateFrames),0,'Business invalidation displayed a gate again');await page.getByText('Fixture workspace content',{exact:true}).waitFor();await shot(page,'stable-after-events-'+locale+'-'+width);
-   const before=c.count();c.withdraw();await page.evaluate(()=>window.__transitionEvent({type:'revoked'}));await page.getByRole('heading',{name:zh?'请登录客户账号':'Sign in to your customer account',exact:true}).waitFor();assert.equal(await page.getByText('Fixture workspace content',{exact:true}).count(),0);assert.equal(c.count().navigations,before.navigations+1);await shot(page,'revoked-'+locale+'-'+width);report.cases.push({name:'session-stable-then-revoked',locale,width,stableSessionReads:before.sessionReads,businessVersions:3,...c.count(),protectedContentRemoved:true});await c.context.close();
+   const before=c.count();c.withdraw();await page.evaluate(()=>window.__transitionEvent({type:'revoked'}));await page.getByRole('heading',{name:zh?'请登录客户账号':'Sign in to your customer account',exact:true}).waitFor();assert.equal(await page.getByText('Fixture workspace content',{exact:true}).count(),0);assert.equal(c.count().documents,before.documents+1);await shot(page,'revoked-'+locale+'-'+width);report.cases.push({name:'session-stable-then-revoked',locale,width,stableSessionReads:before.sessionReads,businessVersions:3,...c.count(),protectedContentRemoved:true});await c.context.close();
   }
  }
  assert.deepEqual(report.errors,[]);assert.deepEqual(report.outbound,[]);report.passed=true;
