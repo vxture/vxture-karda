@@ -4,8 +4,8 @@ import {readFileSync,writeFileSync,mkdirSync,realpathSync} from 'node:fs';
 import {resolve,isAbsolute,relative,join,sep} from 'node:path';
 import {createHash} from 'node:crypto';
 
-const FW_SHA='ba1747ebebb98fdc70bf4ded88af354d0aac30cf';
-const VERSION='2.4.0',DS='18.1.3';
+const FW_SHA='1330c3c3a88035d2611c8c63b9ca0d987853d737';
+const VERSION='2.4.0',DS='18.1.4';
 if(process.platform!=='linux'||process.env.GITHUB_ACTIONS!=='true')throw Error('Disposable GitHub Linux runner required');
 const source=realpathSync(process.cwd()),framework=realpathSync(process.argv[2]);
 const temporary=realpathSync(process.env.RUNNER_TEMP),stage=resolve(process.argv[3]),tarballs=join(temporary,'karda-fw-tarballs');
@@ -15,18 +15,20 @@ const output=(command,args,cwd=source)=>execFileSync(command,args,{cwd,encoding:
 const sha=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
 const productSha=output('git',['rev-parse','HEAD']);
 if(output('git',['rev-parse','HEAD'],framework)!==FW_SHA)throw Error('Framework source mismatch');
-for(const directory of ['framework','framework-server']){
+for(const directory of ['framework','framework-server','ai-framework','ai-framework-server']){
  const manifest=JSON.parse(readFileSync(join(framework,'packages',directory,'package.json'),'utf8'));
  if(manifest.version!==VERSION)throw Error('Framework version mismatch');
 }
 const originalManifest=join(source,'portals/app/package.json'),originalLock=join(source,'pnpm-lock.yaml');
 const sourceManifestSha256=sha(originalManifest),sourceLockSha256=sha(originalLock);
 mkdirSync(tarballs,{recursive:true});
-for(const directory of ['framework','framework-server'])run('corepack',['pnpm','pack','--pack-destination',tarballs],join(framework,'packages',directory));
+for(const directory of ['framework','framework-server','ai-framework','ai-framework-server'])run('corepack',['pnpm','pack','--pack-destination',tarballs],join(framework,'packages',directory));
 run('git',['worktree','add','--detach',stage,productSha]);
 const appManifest=join(stage,'portals/app/package.json'),manifest=JSON.parse(readFileSync(appManifest,'utf8'));
-if(manifest.dependencies['@vxture/design-system']!==DS||manifest.dependencies['@vxturestudio/app-framework']!=='2.2.3'||manifest.dependencies['@vxturestudio/app-framework-server']!=='2.2.3')throw Error('Unexpected published product baseline');
+if(manifest.dependencies['@vxture/design-system']!=='18.1.3'||manifest.dependencies['@vxturestudio/app-framework']!=='2.2.3'||manifest.dependencies['@vxturestudio/app-framework-server']!=='2.2.3')throw Error('Unexpected published product baseline');
+const allPackages=['app-framework','app-framework-server','ai-framework','ai-framework-server'].map(name=>({name:'@vxturestudio/'+name,file:join(tarballs,'vxturestudio-'+name+'-'+VERSION+'.tgz')}));
 const packages=['app-framework','app-framework-server'].map(name=>({name:'@vxturestudio/'+name,file:join(tarballs,'vxturestudio-'+name+'-'+VERSION+'.tgz')}));
+manifest.dependencies['@vxture/design-system']=DS;
 for(const entry of packages)manifest.dependencies[entry.name]='file:'+entry.file;
 writeFileSync(appManifest,JSON.stringify(manifest,null,2)+'\n');
 const workspace=join(stage,'pnpm-workspace.yaml');
@@ -38,4 +40,8 @@ for(const entry of packages){
 }
 if(sha(originalManifest)!==sourceManifestSha256||sha(originalLock)!==sourceLockSha256)throw Error('Published product inputs changed');
 writeFileSync(join(temporary,'karda-fw-candidate.json'),JSON.stringify({schemaVersion:1,mode:'isolated-source-candidate-not-registry-acceptance',frameworkSha:FW_SHA,productSha,version:VERSION,designSystem:DS,sourceManifestSha256,sourceLockSha256,candidateLockSha256:sha(join(stage,'pnpm-lock.yaml')),tarballs:packages.map(p=>({name:p.name,sha256:sha(p.file)}))},null,2)+'\n');
+const expected={"@vxturestudio/app-framework":"bf9ebc4ec6b94c80d92b4d7854231db5ff3cea47431e30445b3005008dd70344","@vxturestudio/app-framework-server":"35c953481b35d6a1c344b89af3524e17c4e0d1dd92195db7c85a57197ebcc079","@vxturestudio/ai-framework":"845b2babf52d68111f0025da244dc750759e7c9d49c21f1197adee1eee32fd22","@vxturestudio/ai-framework-server":"40854df25d0262637bf9b96adc3c27335c411a55d74d4330e0bbbf1b7790da13"};
+for(const entry of allPackages)if(sha(entry.file)!==expected[entry.name])throw Error('Archive differs from current vxtpl acceptance: '+entry.name);
+const packed=allPackages.map(p=>({name:p.name,version:VERSION,sha256:sha(p.file)}));
+writeFileSync(join(temporary,'fw-runtime-stage.json'),JSON.stringify({schemaVersion:1,mode:'isolated-latest-source-candidate-not-registry-adoption',sourceSha:productSha,frameworkSha:FW_SHA,version:VERSION,designSystem:DS,stage,candidateLockSha256:sha(join(stage,'pnpm-lock.yaml')),sourceManifestSha256,sourceLockSha256,packages:packed,publishedInputsChanged:false,productionChanged:false},null,2)+'\n');
 console.log('Isolated packed Framework candidate installed; published product inputs unchanged.');

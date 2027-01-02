@@ -1,3 +1,174 @@
+## Gate revision accepted; B6 final regression - 2027-01-02
+
+Owner explicitly said “通过，开始进行下一批次”. Record this as acceptance of
+actual KARDA gate information revision and resource provenance review from PR462
+/source ed43decac8cc607f08c044f00a312dff1b4560cc/run53239176941,
+artifact18442295551. Immutable owner record and 24 PNG hashes at
+temp/karda-gate-branding-review/owner-visual-acceptance.json. Prior rejection is
+superseded only for this product revision; no Figma or full FW acceptance implied.
+Continue B6 closeout; six batches total, no B7. FW main now
+e8f3c070a0928d348cc9a582eaba06bf8d736295 (PR65 opt-in customer Header context);
+four published packages remain2.2.3, 2.4.0 unpublished. Gate implementation and
+server files unchanged. Validate final product source with current FW candidate;
+do not reuse pre-fix full regression as latest-source evidence. Formal pins,
+required CI and production remain unchanged. Preserve user00-index/253.
+
+## Gate information restored; real product review - 2027-01-02
+
+Owner found missing above-card slogan/below-card bilingual value,plus misleading
+resource fixture rows. PR462/sourceed43decac8cc607f08c044f00a312dff1b4560cc,
+run53239176941 and gitleaks PASSED:17focused/0fail/0skip,i18n,complete actual
+image,24real KARDA pages(3routes x2locales x4widths). Both blocks outside card
+and ordered,no x-overflow/test controls/pageerrors/externalrequests. Restored
+original text via productGateBranding in ProductGate and FrameworkShell fallback;
+customerAGENT KNOWLEDGE/workforcePRODUCT OPERATIONS;originalChinese+Englishvalue
+always shown together. FW already has3slots,no FW implementation patch needed.
+Removed obsolete /gate tagline override. Product6source files on current branch;
+validation workflow/scripts only on codex/karda-gate-branding.
+Artifact18442295551, ZIP SHA256
+2f4539d1b0b57ec969791bc926cf916fb03aa55e2c0a2e7f112461aa570b2e8c.
+Review temp/karda-gate-branding-review/review.html;resume
+temp/karda-gate-branding-stage.json. Old review.html links revision.
+Resource reference was synthetic FW scripts/pf06/fixture.mjs,state/cost/big-number
+fixtures,not product data. Corrected review labels and moved to appendix. Actual
+Karda tenant quota mapping only ai.credit/storage.bytes from entitlement;unknown
+remains unknown. No invented authenticated screenshot or quota facts.
+CJK system fonts installed only in remote browser to use DS fallback stack.
+Owner previous visual REJECTION persists;new revision NOT accepted yet.
+Prior1281fullregression is pre-copy-fix,cannot relabel as latest full run.
+Formal exact registry adoption/normal required CI/live acceptance remain. No FW
+publication,prodDDL/deploy/platform changes. Preserve user00-index/253;no local
+servers/browsers/visible terminals/subagents.
+
+## Owner rejected visuals; reacquired DS/FW - 2026-12-31
+
+Owner explicitly REJECTED current visual review, then requested fresh DS/FW.
+Visual acceptance is REJECTED, not pending or passed. Pause formal publication.
+Fresh source:DS8bf316894986206ab4bd14972a76664f7b378038;FWba1747ebebb98fdc70bf4ded88af354d0aac30cf.
+PR461/run52972381906 at309cef61a642a1c09b9965b71693a8e2e4f61bb9
+PASSED fresh7 registry archives/SHA512+SHA1 and gitleaks. Artifact18333046512.
+Latest DS18.1.3/UI15.1.0/Tokens6.1.0;all4FWpublished2.2.3.
+FWmain4packages2.4.0 remain unpublished. Local DSsystem/UI network timeouts
+retained;remote clean runner fetched all7 successfully. Old FW workspace DS166
+published files match fresh registry;actual KardaDS/App pair418files match.
+FW shell/gate/showcase visual sources match newly downloaded main archive.
+No stale-version evidence found;no formal manifest/lock edits. Source/reacquisition
+records temp/fw-ds-version-refresh.json and temp/fw-ds-refresh-stage.json.
+Original screenshot PNGs retained;review.html now marks rejected and original HTML
+archived as review-original-rejected.html. PR458 updated owner rejection.
+Need actual visual correction/review from refreshed sources before sealed release
+evidence/native approval. Font fallback/layout/fixture issues are hypotheses,not
+proven causes. No revised visual output yet. Figma connection still unavailable.
+Current B6 continues,not new B7. Preserve core/history155tables and user00-index/253.
+No local servers/browsers/visible terminals/subagents. No production changes.
+
+## B6 original static and security scope - 2026-12-31
+
+PR460 stacked on PR459, sourcee4f243d6c9b4fa95d951403fdbf5b93c4222a0e6.
+Run52969687739 and gitleaks PASSED. Preservation9/0fail/0skip;all9 original
+static guards PASSED. Exact original OSV2.4.0 scanned403npm+1Python+34Java:
+No issues found. Candidate lock836dfe6a2a6b6ca5e905c131a75668f8dcff724960a89fdce8b5595cb6618396
+matches accepted image. Original suppression policy/required CI/formal pins
+unchanged. Artifact18331957345, ZIP SHA256
+de1467e9fbbf4e7b1bf0fcde443afad58da35d069e86aee5816c275b550b4b30.
+Product/DDL/parser code remains identical to prior complete candidate checks.
+Four package registries rechecked:latest published2.2.3,2.4.0 not published.
+FWmain unchangedba1747eb. Control package-release still has native human gate;
+no release request/secret read/approval/publication/deploy performed. Figma
+create_session+whoami still fail missing OAuth client config. Human design/visual
+review question pending. NEVER interpret continue as visual/figma acceptance.
+Known pre-publication candidate engineering checks are green; next dependency
+is actual design/visual evidence,sealed seven categories,native release approval.
+Then exact registry Karda adoption,original required CI,0065-before-app rollout
+and independent live gates. Do not relabel candidate audit as final registry CI.
+Resume Plan262,temp/fw-delivery-gates-stage.json and engineering-review index.
+Tools only on codex/karda-fw-delivery-gates. Preserve user workplan00-index/253.
+No local servers/browsers/visible terminals/subagents.
+
+## B6 actual candidate image runtime - 2026-12-31
+
+Six implementation batches total B1-B6 plus separate B0 inventory. Current B6
+closeout, not a new B7. PR459 stacked on PR458; exact validation host
+9f93ff080aaba67e845a45d2cccfb6d69715194e. Run52963170763 and gitleaks PASSED.
+Unchanged production Dockerfile built actual candidate image, same accepted FW
+App2.4.0 hashes. Nine real container checks PASSED:nonroot/no package-token env;
+DB/Redis/storage readiness;dual anonymous/forged-session gates;PDF/DOCX/XLSX/PPTX
+source hashes;Alpine native Sharp;bundled Java/Jena;Redis failure/recovery;object
+volume across replacement;155-table/constraint fingerprint unchanged at startup.
+Original0065 historical parser PG replay PASSED1/0fail/0skip. This is NOT proof
+that an arbitrary old application can read newly produced7.2.0 snapshots.
+Image sha256:eb0ed47d8d40c2f5912d3226b26ec0bb9bd8af3fec6945b36404cdf876138254
+never pushed. Artifact18329091677, ZIP SHA256
+6cecd3ef065ff81cb42c94c190fc175649c0f22415d0c0810e73716d49cdac45.
+Ingress fixture is loopback HTTP+forwarded HTTPS, not real TLS/SSO acceptance.
+Product/DDL/parser sources match prior candidate; formal pins/Dockerfile/deploy
+unchanged. No FW publication,production migration/deployment or platform change.
+B6 tools only on codex/karda-fw-runtime-validation; resume Plan262 and
+temp/fw-runtime-validation-stage.json; receipts temp/fw-runtime-validation.
+Human visual still pending per owner; Figma connector unavailable; release gates
+and exact published adoption/normal required CI/live acceptance remain. Preserve
+user workplan00-index/253; no local servers/browsers/visible terminals/subagents.
+
+## FW real product and visual engineering review - 2026-12-31
+
+PR458 is stacked on PR457; review-host75bd27040535ebb355a4c3e51b565699b0c5f638.
+Run52960054389 BOTH jobs PASSED, PR458 gitleaks PASSED. FW remains
+ba1747ebebb98fdc70bf4ded88af354d0aac30cf/sourceDigest
+a2e4f92230f4337d174de0f05b9efc4be53a941a33f0717d8fb12e30a5bd4e9d.
+Real vxtpl2eac7c321b98266171d1f7a23ffab810e8e3fc3d:14 registered/signed
+session checks,5 actual PostgreSQL checks, strict types and full Linux standalone
+PASSED. Four2.4.0 archives installed only in disposable consumers. Karda/vxtpl
+App archive SHA256 values match exactly. Product source/real permissions unchanged.
+Verifier fixture fixes: explicit installation, unchanged current cookie dependency,
+real isolated Redis instead of obsolete literal-Lua fake. Original checker files
+and business assertions unchanged. Stable AI host uses actual store/original PG
+cases; RC-only checker unchanged. This is NOT registry adoption or live SSO.
+Visual:24 shell combinations,192 gates,27 preferences per surface,16 resource
+protocol checks,6 browser cases,25 showcase interactions;12PNG hashes verified.
+Artifacts:vxtpl18327727346/visual18328575624. User review material retained from
+initial successful visual job163966402535/run52958801153/artifact18327846015:
+temp/fw-review-visual/review.html. User explicitly chose pending review and
+continue engineering; DO NOT mark visual acceptance passed. Figma create_session
+and whoami failed OAuth client configuration; current Figma parity is NOT done.
+Engineering handoff temp/fw-2.4-engineering-review/engineering-index.json is NOT
+a sealed seven-category release request and contains no package tarballs.
+No publication/deployment/platform change. Package-release approval not requested.
+Remaining:current Figma comparison+human visual acceptance,sealed exact-source
+evidence,native human release approval,then exact published Karda install/normal
+required CI,0065 db-init before application rollout and independent live gates.
+Resume Plan262 and temp/fw-release-review-stage.json. No local servers/browsers/
+visible terminals/subagents. Preserve user workplan00-index/253 changes.
+
+## FW Linux candidate validation - 2026-12-31
+
+Candidate PR457 (stacked on PR456) source3a41a352b0f59b32cc7e877ab64be0b93f873d19,
+FW ba1747ebebb98fdc70bf4ded88af354d0aac30cf, App2.4.0 packed into disposable Linux
+worktrees only. Run52953997723 PASSED:1281 application/PG/Redis/PDF/OOXML tests,
+7 Java tests,0 failures/skips, complete Linux standalone build with13 static pages.
+PR457 gitleaks PASSED. Candidate pnpm audit0 advisories; normal required OSV and
+CI remain after published exact dependency upgrade. Build artifact18325811335,
+tests artifact18325602332. Product manifest/lock STILL published2.2.3/DS18.1.3.
+No 2.4.0 publication or production deployment. Do not claim registry adoption.
+
+First Linux run52952952395 found3 real parser CHECK failures (1277/1280 pass,
+zero skips) and shell locale variable error. Fixed with baseline+0065 parser
+whitelist expansion and0031 forward-replay guard; new isolated PG test proves
+old/new rows survive full parser replay, repeat0065 and unknown-parser denial.
+155 tables, no new columns/grants, no historical data rewrite. This adds DDL
+SOURCE only; production0065 must use db-init before application rollout.
+Catalog10 and i18n guards passed. Fixes316ae8f/820afec are on the local main
+reconstruction branch. The temporary validation workflow remains only on
+codex/karda-fw-linux-validation. Keep PR456 draft and do not push/merge the
+unpublished candidate into ordinary production CI as though dependencies exist.
+
+Resume Plan262, temp/fw-linux-validation-stage.json and
+ temp/fw-product-integration-stage.json. Remaining FW exact-source seven-category
+sealed evidence (vxtpl and human visual acceptance), human package-release gate,
+exact registry install/normal CI and real UI/platform/agent/billing acceptance.
+Preserve user workplan00-index/253 changes; no local servers/browsers/visible
+terminals, no subagents. Earlier local-only/Python/Windows limitations below are
+historical and superseded by this Linux evidence, not silently accepted.
+
 ## FW reconstruction checkpoint - 2026-12-31
 
 B1-B6 are owner-authorized as one staged reconstruction, not yet delivered.

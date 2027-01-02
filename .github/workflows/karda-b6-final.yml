@@ -1,0 +1,226 @@
+name: karda-b6-final
+
+# Candidate evidence only. Required production CI and published dependency pins stay unchanged.
+on:
+  push:
+    branches: [codex/karda-b6-final-validation]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+concurrency:
+  group: karda-fw-candidate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  standards:
+    name: fw-candidate-static-standards
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Original static gate scope
+        run: |
+          git diff --check
+          node --test scripts/knowledge/audit-refactor-baseline.test.mjs
+          node scripts/guardrails/check-docs-numbering.mjs --strict
+          node scripts/guardrails/check-data-architecture.mjs --strict
+          node scripts/guardrails/check-workflows.mjs --strict
+          node scripts/guardrails/check-port-consistency.mjs
+          node scripts/guardrails/check-i18n-seam.mjs
+          node scripts/guardrails/check-interface-register.mjs --strict
+          node scripts/guardrails/check-atlas-contract.mjs --strict
+          node scripts/guardrails/check-tech-debt.mjs --strict
+          node scripts/guardrails/check-retired-names.mjs
+
+  candidate:
+    name: fw-candidate-${{ matrix.check }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [tests, build, audit]
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: karda_p3_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d karda_p3_test"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Enable pinned package managers
+        run: corepack enable
+      - name: Wire existing package read credential
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
+        run: printf '//npm.pkg.github.com/:_authToken=%s\n' "$NODE_AUTH_TOKEN" >> ~/.npmrc
+      - name: Checkout exact public Framework source
+        uses: actions/checkout@v7
+        with:
+          repository: VXTURESTUDIO/vxture-framework
+          ref: 1330c3c3a88035d2611c8c63b9ca0d987853d737
+          path: temp/fw-candidate-source
+          persist-credentials: false
+      - name: Build exact Framework packages
+        working-directory: temp/fw-candidate-source
+        run: |
+          corepack pnpm install --frozen-lockfile --ignore-scripts
+          corepack pnpm build
+      - name: Install packed pair in disposable product worktree
+        run: node scripts/knowledge/stage-framework-candidate.mjs "$GITHUB_WORKSPACE/temp/fw-candidate-source" "$RUNNER_TEMP/karda-fw-consumer"
+      - name: Set up Java for semantic checks
+        if: matrix.check != 'build'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: portals/semantic/pom.xml
+      - name: Java semantic runtime
+        if: matrix.check == 'tests'
+        working-directory: ${{ runner.temp }}/karda-fw-consumer
+        run: mvn -B -f portals/semantic/pom.xml verify
+      - name: Prepare isolated product database and Python tooling
+        if: matrix.check == 'tests'
+        working-directory: ${{ runner.temp }}/karda-fw-consumer
+        env:
+          DATABASE_URL: postgresql://postgres@127.0.0.1:5432/karda_p3_test
+        run: |
+          bash deploy/database/apply.sh
+          corepack pnpm --filter @karda/app exec prisma generate
+          python3 -m venv "$RUNNER_TEMP/karda-knowledge-python"
+          "$RUNNER_TEMP/karda-knowledge-python/bin/python" -m pip install --require-hashes --only-binary=:all: -r scripts/knowledge/requirements.txt
+          echo "KARDA_KNOWLEDGE_PYTHON=$RUNNER_TEMP/karda-knowledge-python/bin/python" >> "$GITHUB_ENV"
+      - name: Complete application, PG, Redis and source-format regression
+        if: matrix.check == 'tests'
+        working-directory: ${{ runner.temp }}/karda-fw-consumer
+        env:
+          REDIS_URL: redis://127.0.0.1:6379/15
+          KARDA_SESSION_TEST_REDIS_URL: redis://127.0.0.1:6379/15
+          KARDA_PROVISION_TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/karda_p3_test
+        run: |
+          set -o pipefail
+          corepack pnpm --filter @karda/app test 2>&1 | tee "$RUNNER_TEMP/karda-fw-tests.log"
+      - name: Product types and complete Linux standalone build
+        if: matrix.check == 'build'
+        working-directory: ${{ runner.temp }}/karda-fw-consumer
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+          GIT_SHA: ${{ github.sha }}
+        run: |
+          set -o pipefail
+          corepack pnpm type-check:all
+          corepack pnpm --filter @karda/app exec prisma generate
+          corepack pnpm --filter @karda/app exec tsc --noEmit --pretty false
+          corepack pnpm build 2>&1 | tee "$RUNNER_TEMP/karda-fw-build.log"
+      - name: Complete Java dependency inventory
+        if: matrix.check == 'audit'
+        working-directory: ${{ runner.temp }}/karda-fw-consumer
+        run: mvn -B -f portals/semantic/pom.xml org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeBom -DincludeTestScope=false -DincludeBomSerialNumber=false
+      - name: Verify exact standard OSV scanner
+        if: matrix.check == 'audit'
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/osv-bin
+          curl -fsSL https://github.com/google/osv-scanner/releases/download/v2.4.0/osv-scanner_linux_amd64 -o /tmp/osv-bin/osv-scanner
+          echo '15314940c10d26af9c6649f150b8a47c1262e8fc7e17b1d1029b0e479e8ed8a0  /tmp/osv-bin/osv-scanner' | sha256sum -c -
+          chmod +x /tmp/osv-bin/osv-scanner
+      - name: Standard audit of final candidate JS, Python and Java
+        if: matrix.check == 'audit'
+        run: node scripts/knowledge/verify-framework-delivery-audit.mjs
+      - name: Verify published source inputs stay untouched
+        run: git diff --exit-code -- portals/app/package.json pnpm-lock.yaml pnpm-workspace.yaml
+      - name: Upload candidate receipts only
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: karda-fw-candidate-${{ matrix.check }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/karda-fw-candidate.json
+            ${{ runner.temp }}/fw-runtime-stage.json
+            ${{ runner.temp }}/karda-fw-tests.log
+            ${{ runner.temp }}/karda-fw-build.log
+            ${{ runner.temp }}/fw-delivery-gates-output/
+            ${{ runner.temp }}/karda-fw-consumer/portals/semantic/target/surefire-reports/*.xml
+          if-no-files-found: warn
+          retention-days: 14
+
+  images:
+    name: karda-current-pair-image-and-gates
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: corepack enable
+      - name: Existing package read credential
+        run: printf '//npm.pkg.github.com/:_authToken=%s\n' "$NODE_AUTH_TOKEN" >> ~/.npmrc
+      - uses: actions/checkout@v7
+        with:
+          repository: VXTURESTUDIO/vxture-framework
+          ref: 1330c3c3a88035d2611c8c63b9ca0d987853d737
+          path: temp/fw-gate-source
+          persist-credentials: false
+      - name: Exact FW candidates and same-hash product staging
+        run: |
+          (cd temp/fw-gate-source && corepack pnpm install --frozen-lockfile --ignore-scripts && corepack pnpm build)
+          node scripts/knowledge/stage-framework-runtime.mjs "$GITHUB_WORKSPACE/temp/fw-gate-source"
+      - name: Product catalog and gate token regression
+        working-directory: ${{ runner.temp }}/karda-fw-runtime-consumer
+        run: |
+          corepack pnpm --filter @karda/app exec tsx --test app/_i18n/catalog.test.ts app/access/gate.test.ts app/access/types.test.ts
+          node scripts/guardrails/check-i18n-seam.mjs
+      - name: Build actual product image
+        working-directory: ${{ runner.temp }}/karda-fw-runtime-consumer
+        run: |
+          docker build --progress plain --secret id=node_auth_token,env=NODE_AUTH_TOKEN \
+            --build-arg APP_VERSION=gate-branding-candidate --build-arg GIT_SHA="$GITHUB_SHA" \
+            --build-arg DEPLOY_STAGE=beta --tag karda-gate-review:ci --file portals/app/Dockerfile .
+      - name: Remote browser and CJK system font setup
+        working-directory: temp/fw-gate-source
+        run: |
+          corepack pnpm exec playwright install --with-deps chromium
+          sudo apt-get update -qq
+          sudo apt-get install -y fonts-noto-cjk
+      - name: Capture real customer and workforce gate pages
+        run: node scripts/knowledge/capture-product-gates.mjs
+      - name: Verify formal dependency inputs untouched
+        run: git diff --exit-code -- portals/app/package.json pnpm-lock.yaml pnpm-workspace.yaml portals/app/Dockerfile
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: karda-actual-gate-review-${{ github.sha }}
+          path: ${{ runner.temp }}/karda-gate-review/
+          if-no-files-found: warn
+          retention-days: 14
