@@ -1,0 +1,44 @@
+name: fw-release-retention
+on:
+  push:
+    branches: [codex/fw-release-retention]
+permissions:
+  contents: read
+  packages: read
+jobs:
+  retain:
+    name: retain-exact-four-package-bytes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: corepack enable
+      - name: Existing package read credential
+        run: printf '//npm.pkg.github.com/:_authToken=%s\n' "$NODE_AUTH_TOKEN" >> ~/.npmrc
+      - uses: actions/checkout@v7
+        with:
+          repository: VXTURESTUDIO/vxture-framework
+          ref: 8a8da7321df2f161304a6ea4336e4be43bfb7ad0
+          path: temp/fw-retain-source
+          persist-credentials: false
+      - name: Exact source build
+        working-directory: temp/fw-retain-source
+        run: corepack pnpm install --frozen-lockfile --ignore-scripts && corepack pnpm build
+      - name: Verify same accepted archives and prepare product lock
+        run: node scripts/knowledge/stage-framework-candidate.mjs "$GITHUB_WORKSPACE/temp/fw-retain-source" "$RUNNER_TEMP/karda-release-consumer"
+      - name: Encrypted transfer of immutable accepted bytes
+        run: node scripts/knowledge/retain-framework-packages.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: fw-encrypted-package-transfer-${{ github.sha }}
+          path: ${{ runner.temp }}/fw-package-retention/
+          if-no-files-found: error
+          retention-days: 7
