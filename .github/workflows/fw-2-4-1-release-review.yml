@@ -1,0 +1,116 @@
+name: fw-2-4-1-release-review
+
+# Supplementary exact-source evidence. Does not publish, deploy or replace required CI.
+on:
+  push:
+    branches: [codex/fw-2-4-1-release-evidence]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+concurrency:
+  group: fw-2-4-1-release-review-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+  NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
+
+jobs:
+  vxtpl:
+    name: fw-review-real-vxtpl
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      redis:
+        image: redis:7.4.11-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: corepack enable
+      - name: Wire existing package read credential
+        run: printf '//npm.pkg.github.com/:_authToken=%s\n' "$NODE_AUTH_TOKEN" >> ~/.npmrc
+      - name: Read exact reviewed Framework source
+        uses: actions/checkout@v7
+        with:
+          repository: VXTURESTUDIO/vxture-framework
+          ref: 6deb36d1f5b39c663ea94e2b341e584ef2e31ca6
+          path: temp/fw-review-source
+          persist-credentials: false
+      - name: Read exact real vxtpl source
+        uses: actions/checkout@v7
+        with:
+          repository: vxture/vx-agent-vxtpl
+          ref: 2eac7c321b98266171d1f7a23ffab810e8e3fc3d
+          path: temp/vxtpl-review-source
+          persist-credentials: false
+      - name: Frozen Framework dependencies and actual App archives
+        working-directory: temp/fw-review-source
+        run: |
+          corepack pnpm install --frozen-lockfile --ignore-scripts
+          corepack pnpm test:packed
+      - name: Install the same four archives in independent and real-product consumers
+        working-directory: temp/fw-review-source
+        run: corepack pnpm exec node "$GITHUB_WORKSPACE/scripts/knowledge/fw-review-stage.mjs"
+      - name: Real vxtpl registered identity and signed sessions with actual Redis
+        working-directory: ${{ runner.temp }}/vxtpl-fw-review
+        run: node "$GITHUB_WORKSPACE/scripts/knowledge/fw-review-vxtpl-app.mjs"
+      - name: Generate real vxtpl Prisma client
+        working-directory: ${{ runner.temp }}/vxtpl-fw-review
+        run: corepack pnpm --filter @vxtpl/app exec prisma generate
+      - name: Real vxtpl store and original PostgreSQL cases with stable candidate
+        env:
+          VT05_POSTGRES_FIXTURE_URL: postgresql://postgres@127.0.0.1:5432/postgres
+        run: node scripts/knowledge/fw-review-vxtpl-postgres.mjs
+      - name: Complete real vxtpl types and Linux standalone build
+        working-directory: ${{ runner.temp }}/vxtpl-fw-review
+        env:
+          GIT_SHA: 2eac7c321b98266171d1f7a23ffab810e8e3fc3d
+        run: |
+          corepack pnpm type-check:all
+          corepack pnpm build
+      - name: Confirm original products and Framework remain unchanged
+        run: |
+          git diff --exit-code -- portals/app/package.json pnpm-lock.yaml pnpm-workspace.yaml
+          git -C temp/vxtpl-review-source diff --exit-code
+          git -C temp/fw-review-source diff --exit-code
+      - name: Encrypted retention of the same four accepted archives
+        working-directory: temp/fw-review-source
+        run: node "$GITHUB_WORKSPACE/scripts/knowledge/retain-framework-2-4-1.mjs"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: fw-2-4-1-encrypted-packages-${{ github.sha }}
+          path: ${{ runner.temp }}/fw-2-4-1-transfer/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Collect safe receipts
+        env:
+          FW_REVIEW_STATUS: ${{ job.status }}
+        if: always()
+        working-directory: temp/fw-review-source
+        run: node "$GITHUB_WORKSPACE/scripts/knowledge/fw-review-collect.mjs"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fw-review-vxtpl-${{ github.sha }}
+          path: ${{ runner.temp }}/fw-review-output/
+          if-no-files-found: error
+          retention-days: 14
