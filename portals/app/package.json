@@ -34,8 +34,8 @@
     "@mozilla/readability": "0.6.0",
     "linkedom": "0.18.12",
     "robots-parser": "3.0.1",
-    "@vxturestudio/app-framework": "2.4.0",
-    "@vxturestudio/app-framework-server": "2.4.0",
+    "@vxturestudio/app-framework": "2.4.1",
+    "@vxturestudio/app-framework-server": "2.4.1",
     "sharp": "0.35.5"
   },
   "devDependencies": {

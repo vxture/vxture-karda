@@ -13,6 +13,7 @@ import {AuxiliaryHost} from '@vxturestudio/app-framework/auxiliary/react';
 import {PRODUCT_ROUTE_POLICY,productNavigation} from '../composition/route-policy';
 import {useLocale} from './locale';
 import {productGateBranding} from '../access/product-branding';
+import {sessionGateCopy} from './session-gate';
 import {useMessages} from '../_i18n/useMessages';
 import {shell as shellMessages} from '../_i18n/messages/shell';
 import {NAV_SECTIONS,navHrefActive,portalDestination,portalNavActive,type NavSectionDef} from './nav';
@@ -49,13 +50,13 @@ const readEntitlement=async(signal:AbortSignal):Promise<ProductTenantEntitlement
 };
 
 /** Both product surfaces use FW's standard shell; knowledge content stays one implementation. */
-export function FrameworkShell({children,knowledge,shell=null,contextKey='product',operations=false}:{
- children:ReactNode;knowledge?:KnowledgeShellIdentity;shell?:ShellData|null;contextKey?:string;operations?:boolean;
+export function FrameworkShell({children,knowledge,shell=null,contextKey='product',sessionKey,operations=false}:{
+ children:ReactNode;knowledge?:KnowledgeShellIdentity;shell?:ShellData|null;contextKey?:string;sessionKey?:string;operations?:boolean;
 }){
  const plane:KnowledgeRealm=operations?'workforce':knowledge?.context.realm??'customer';
  const pathname=usePathname()??'/',query=useSearchParams(),current=pathname+'?'+query;
  const router=useRouter(),{locale,setLocale}=useLocale(),messages=useMessages(shellMessages);
- const snapshot=useShellSession(plane,contextKey),navigation=useMemo(()=>productNavigation(plane),[plane]);
+ const snapshot=useShellSession(plane,sessionKey??contextKey),navigation=useMemo(()=>productNavigation(plane),[plane]);
  const [collapsed,setCollapsed]=useState(false),[hubOpen,setHubOpen]=useState(false);
  useEffect(()=>{try{setCollapsed(localStorage.getItem('karda-shell-nav')==='1');setHubOpen(localStorage.getItem('karda-shell-dock')==='1');}catch{}},[]);
  const toggleNav=()=>setCollapsed(value=>{try{localStorage.setItem('karda-shell-nav',value?'0':'1');}catch{}return !value;});
@@ -82,7 +83,7 @@ export function FrameworkShell({children,knowledge,shell=null,contextKey='produc
   account:{centerHref:'https://accounts.vxture.com/',logout:'standard',onSwitchUser:()=>window.location.assign(navigation.signInHref(current,true))},
   assistant:{open:hubOpen,onOpenChange:changeHub,staticSrc:'/entry/karda-mark.svg'},locales:[locale,locale==='zh-CN'?'en-US':'zh-CN'],
  };
- if(snapshot.status!=='authenticated')return <GatePage {...productGateBranding(plane)} routePolicy={PRODUCT_ROUTE_POLICY} productName='Karda' locale={locale}
+ if(snapshot.status!=='authenticated')return <GatePage {...productGateBranding(plane)} copy={sessionGateCopy(plane,snapshot.status,locale)} routePolicy={PRODUCT_ROUTE_POLICY} productName='Karda' locale={locale}
   selection={{plane,state:snapshot.status==='loading'?'checking':snapshot.status==='anonymous'?'signin':'unavailable'}}
   brandHref={home} routes={{signin:navigation.signInHref(current)}} onRecheck={()=>window.location.reload()}
   copyright={'\u00a9 2026 VXTURE'} legalLinks={[]} onLocaleChange={setLocale}/>;

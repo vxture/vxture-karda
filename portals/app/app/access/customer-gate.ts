@@ -75,3 +75,10 @@ export function customerGateCopy(result: CustomerGateProjection | undefined, loc
     : member ? 'The KARDA subscription for this workspace does not provide access. Ask a workspace administrator to resolve it, then check again.'
       : 'The KARDA subscription for this workspace does not provide access. Review the subscription, then check again.'};
 }
+
+
+export function customerGateCheckingCopy(publicKnowledge:boolean,locale:string){
+ const zh=locale==='zh-CN';
+ return {title:zh?(publicKnowledge?'\u6b63\u5728\u786e\u8ba4\u77e5\u8bc6\u5de5\u4f5c\u7a7a\u95f4':'\u6b63\u5728\u68c0\u67e5\u4ea7\u54c1\u8bbf\u95ee\u72b6\u6001'):(publicKnowledge?'Checking your knowledge workspace':'Checking product access'),
+  hint:zh?(publicKnowledge?'\u6b63\u5728\u786e\u8ba4\u5f53\u524d\u8d26\u53f7\u4e0e\u5de5\u4f5c\u7a7a\u95f4\uff0c\u5b8c\u6210\u540e\u5c06\u8fdb\u5165\u77e5\u8bc6\u5de5\u4f5c\u53f0\u3002':'\u6b63\u5728\u786e\u8ba4\u5f53\u524d\u5de5\u4f5c\u7a7a\u95f4\u7684\u8ba2\u9605\u548c\u4f7f\u7528\u6743\u9650\uff0c\u8bf7\u7a0d\u5019\u3002'):(publicKnowledge?'Confirming your account and workspace before opening the knowledge workspace.':'Confirming the subscription and access for your current workspace. Please wait.')};
+}

@@ -16,11 +16,12 @@ export function PortalShell({children,knowledge}:{children:ReactNode;knowledge?:
   return()=>controller.abort();
  },[pathname,access.context]);
  if(access.blocked)return null;
- return <PortalFrame knowledge={knowledge} shell={shell} contextKey={access.context}>
+ const sessionKey=knowledge?JSON.stringify([knowledge.context.realm,knowledge.context.principal,knowledge.context.space]):'customer';
+ return <PortalFrame knowledge={knowledge} shell={shell} contextKey={access.context} sessionKey={sessionKey}>
   {access.recovering&&<p role='status'>{messages.connectionRecovering}</p>}
   {access.canRead?children:<p role='status'>{messages.workspaceReadDenied}</p>}
  </PortalFrame>;
 }
-export function PortalFrame({children,shell=null,knowledge,contextKey='knowledge'}:{children:ReactNode;shell?:ShellData|null;knowledge?:KnowledgeShellIdentity;contextKey?:string}){
- return <FrameworkShell shell={shell} knowledge={knowledge} contextKey={contextKey}>{children}</FrameworkShell>;
+export function PortalFrame({children,shell=null,knowledge,contextKey='knowledge',sessionKey}:{children:ReactNode;shell?:ShellData|null;knowledge?:KnowledgeShellIdentity;contextKey?:string;sessionKey?:string}){
+ return <FrameworkShell shell={shell} knowledge={knowledge} contextKey={contextKey} sessionKey={sessionKey}>{children}</FrameworkShell>;
 }

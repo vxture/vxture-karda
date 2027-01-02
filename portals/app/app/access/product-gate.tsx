@@ -7,7 +7,7 @@ import {PRODUCT_ROUTE_POLICY,productNavigation} from '../composition/route-polic
 import {LocaleProvider,useLocale} from '../_shell/locale';
 import type {OperationsGateState} from './operations-view';
 import {productGateBranding} from './product-branding';
-import {customerGateEndpoint,projectCustomerGate,customerGateCopy,type CustomerGateProjection} from './customer-gate';
+import {customerGateEndpoint,projectCustomerGate,customerGateCopy,customerGateCheckingCopy,type CustomerGateProjection} from './customer-gate';
 
 export interface ProductGateProps {
  productName:string;destination:string;operationsState?:OperationsGateState;
@@ -33,6 +33,8 @@ function Gate({productName,destination,operationsState,accessEndpoint:requestedE
    return result;
   };
  },[accessEndpoint]);
+ const failure=signInFailure(params.get('result'));
+ const copy=customerGateCopy(presentation,locale)??(!presentation&&!failure?customerGateCheckingCopy(accessEndpoint==='/api/knowledge/access',locale):undefined);
  const chrome={...productGateBranding(operationsState?'workforce':'customer'),routePolicy:PRODUCT_ROUTE_POLICY,productName,locale,onLocaleChange:setLocale,
   brandHref:operationsState?'/operations':'/',logoSrc:'/entry/karda-mark.svg',
   copyright:'\u00a9 2026 VXTURE \u00b7 RUYIN',websiteHref:'https://vxture.com/',
@@ -40,7 +42,7 @@ function Gate({productName,destination,operationsState,accessEndpoint:requestedE
  };
  if(operationsState)return <GatePage {...chrome} selection={{plane:'workforce',state:operationsState==='login'?'signin':operationsState==='denied'?'permission-required':'unavailable'}}
   routes={{signin:navigation.signInHref(destination)}} onRecheck={()=>window.location.reload()}/>;
- return <CustomerGatePage {...chrome} copy={customerGateCopy(presentation,locale)} navigation={navigation} destination={destination}
-  failure={signInFailure(params.get('result'))} check={check}
+ return <CustomerGatePage {...chrome} copy={copy} navigation={navigation} destination={destination}
+  failure={failure} check={check}
   routes={{workspace:'https://console.vxture.com/',activate:'https://vxture.com/'+locale+'/pricing?product=karda',subscription:'https://vxture.com/'+locale+'/pricing?product=karda'}}/>;
 }

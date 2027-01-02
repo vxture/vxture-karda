@@ -60,11 +60,11 @@ importers:
         specifier: ^1.5.0
         version: 1.5.0
       '@vxturestudio/app-framework':
-        specifier: 2.4.0
-        version: 2.4.0(@vxture/design-system@18.1.4(@date-fns/tz@1.5.0)(@phosphor-icons/react@2.1.10(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(date-fns@4.4.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(tailwindcss-animate@1.0.7(tailwindcss@4.3.3))(tailwindcss@4.3.3))(react@19.2.7)
+        specifier: 2.4.1
+        version: 2.4.1(@vxture/design-system@18.1.4(@date-fns/tz@1.5.0)(@phosphor-icons/react@2.1.10(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(date-fns@4.4.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(tailwindcss-animate@1.0.7(tailwindcss@4.3.3))(tailwindcss@4.3.3))(react@19.2.7)
       '@vxturestudio/app-framework-server':
-        specifier: 2.4.0
-        version: 2.4.0(@vxture/design-system@18.1.4(@date-fns/tz@1.5.0)(@phosphor-icons/react@2.1.10(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(date-fns@4.4.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(tailwindcss-animate@1.0.7(tailwindcss@4.3.3))(tailwindcss@4.3.3))(react@19.2.7)
+        specifier: 2.4.1
+        version: 2.4.1(@vxture/design-system@18.1.4(@date-fns/tz@1.5.0)(@phosphor-icons/react@2.1.10(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(date-fns@4.4.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(tailwindcss-animate@1.0.7(tailwindcss@4.3.3))(tailwindcss@4.3.3))(react@19.2.7)
       ioredis:
         specifier: ^5.4.0
         version: 5.11.1
@@ -1184,12 +1184,12 @@ packages:
     resolution: {integrity: sha512-CWvPB6Rua/QLvR9NODSpjJS+Absi7XeuV4+Zr6Uduqa2Xz61CGJ5ku/PRA0CV1jDcZtl20DvS45rnFPSPmZP9A==, tarball: https://npm.pkg.github.com/download/@vxture/shared/1.5.0/7b3aede526045dff4fc91e852343e579548ff420}
     engines: {node: '>=22.0.0'}
 
-  '@vxturestudio/app-framework-server@2.4.0':
-    resolution: {integrity: sha512-ifRohqdQGSS/gBOYOZCB7iONOqipExyfPsTV1JXHmmTdpXYFSYMSd5KwBXx+aQtXDkK6F6reoZNjaTCAc/6duA==, tarball: https://npm.pkg.github.com/download/@vxturestudio/app-framework-server/2.4.0/24588e626d04ae60be2250d49393527f75903f9d}
+  '@vxturestudio/app-framework-server@2.4.1':
+    resolution: {integrity: sha512-KwBqlQpyzLrpuW2Moo+PT51qZWeIBNLh9mrFKX8MN1ClRhgJKyFtpFaaII1JjCr1ZZ5pZhTK5NV792ZzELdYNg==, tarball: https://npm.pkg.github.com/download/@vxturestudio/app-framework-server/2.4.1/c490fa4893cbafcca7ab9b9f6965cbea51241b19}
     engines: {node: '>=24 <25'}
 
-  '@vxturestudio/app-framework@2.4.0':
-    resolution: {integrity: sha512-Z7Dp0OcH3Pzs3DPHWceCuCqM7ETM6qGDgVHwpYkV9ZWqqmvznUtAlfZxX5ZKPGCrnAzNy8BJdCQG7fElvEqkPw==, tarball: https://npm.pkg.github.com/download/@vxturestudio/app-framework/2.4.0/4e3c53434599bf7b1bb054d2effd11295be550fa}
+  '@vxturestudio/app-framework@2.4.1':
+    resolution: {integrity: sha512-ISmIsC/c8bN4lYNlheqU0yyRQ2r0h+M0l2nyXl2c18PNmz6VB9Rz/MnoIROCOscwKqcMs4sU2Nt5OODS3s0rVA==, tarball: https://npm.pkg.github.com/download/@vxturestudio/app-framework/2.4.1/dc347994512f91fe32d85435b24469963f6f000e}
     engines: {node: '>=24 <25'}
     peerDependencies:
       '@vxture/design-system': 18.1.4
@@ -3056,16 +3056,16 @@ snapshots:
 
   '@vxture/shared@1.5.0': {}
 
-  '@vxturestudio/app-framework-server@2.4.0(@vxture/design-system@18.1.4(@date-fns/tz@1.5.0)(@phosphor-icons/react@2.1.10(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(date-fns@4.4.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(tailwindcss-animate@1.0.7(tailwindcss@4.3.3))(tailwindcss@4.3.3))(react@19.2.7)':
+  '@vxturestudio/app-framework-server@2.4.1(@vxture/design-system@18.1.4(@date-fns/tz@1.5.0)(@phosphor-icons/react@2.1.10(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(date-fns@4.4.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(tailwindcss-animate@1.0.7(tailwindcss@4.3.3))(tailwindcss@4.3.3))(react@19.2.7)':
     dependencies:
-      '@vxturestudio/app-framework': 2.4.0(@vxture/design-system@18.1.4(@date-fns/tz@1.5.0)(@phosphor-icons/react@2.1.10(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(date-fns@4.4.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(tailwindcss-animate@1.0.7(tailwindcss@4.3.3))(tailwindcss@4.3.3))(react@19.2.7)
+      '@vxturestudio/app-framework': 2.4.1(@vxture/design-system@18.1.4(@date-fns/tz@1.5.0)(@phosphor-icons/react@2.1.10(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(date-fns@4.4.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(tailwindcss-animate@1.0.7(tailwindcss@4.3.3))(tailwindcss@4.3.3))(react@19.2.7)
       ajv: 8.20.0
       jose: 5.10.0
     transitivePeerDependencies:
       - '@vxture/design-system'
       - react
 
-  '@vxturestudio/app-framework@2.4.0(@vxture/design-system@18.1.4(@date-fns/tz@1.5.0)(@phosphor-icons/react@2.1.10(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(date-fns@4.4.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(tailwindcss-animate@1.0.7(tailwindcss@4.3.3))(tailwindcss@4.3.3))(react@19.2.7)':
+  '@vxturestudio/app-framework@2.4.1(@vxture/design-system@18.1.4(@date-fns/tz@1.5.0)(@phosphor-icons/react@2.1.10(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(date-fns@4.4.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(tailwindcss-animate@1.0.7(tailwindcss@4.3.3))(tailwindcss@4.3.3))(react@19.2.7)':
     optionalDependencies:
       '@vxture/design-system': 18.1.4(@date-fns/tz@1.5.0)(@phosphor-icons/react@2.1.10(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(date-fns@4.4.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(tailwindcss-animate@1.0.7(tailwindcss@4.3.3))(tailwindcss@4.3.3)
       react: 19.2.7
