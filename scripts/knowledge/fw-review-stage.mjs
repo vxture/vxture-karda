@@ -6,7 +6,7 @@ import { isAbsolute, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 
-const FW_SHA = '1330c3c3a88035d2611c8c63b9ca0d987853d737';
+const FW_SHA = '8a8da7321df2f161304a6ea4336e4be43bfb7ad0';
 const PRODUCT_SHA = '2eac7c321b98266171d1f7a23ffab810e8e3fc3d';
 const VERSION = '2.4.0', DS = '18.1.4';
 assert.equal(process.platform, 'linux');

@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 const framework = process.cwd(), temporary = process.env.RUNNER_TEMP;
 const output = resolve(temporary, 'fw-review-output'); await mkdir(output, { recursive: true });
 const sourceSha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-if (sourceSha !== '1330c3c3a88035d2611c8c63b9ca0d987853d737') throw Error('Unexpected source');
+if (sourceSha !== '8a8da7321df2f161304a6ea4336e4be43bfb7ad0') throw Error('Unexpected source');
 const { releaseSourceDigest } = await import(pathToFileURL(resolve(framework, 'scripts/release/evidence.mjs')));
 const artifacts = [];
 async function collect(directory) {
