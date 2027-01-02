@@ -16,7 +16,7 @@ assert.equal(git(['rev-parse','HEAD'],framework),FW_SHA);
 const sourceSha=git(['rev-parse','HEAD']);
 const inputs=['portals/app/package.json','pnpm-lock.yaml','pnpm-workspace.yaml','portals/app/Dockerfile','.dockerignore'].map(file=>({file,sha256:hash(join(source,file))}));
 const archives=join(temporary,'karda-transition-archives');mkdirSync(archives,{recursive:true});
-for(const directory of ['framework','framework-server'])run('corepack',['pnpm','pack','--ignore-scripts','--pack-destination',archives],join(framework,'packages',directory));
+for(const directory of ['framework','framework-server'])run('corepack',['pnpm','--config.ignore-scripts=true','pack','--pack-destination',archives],join(framework,'packages',directory));
 run('git',['worktree','add','--detach',stage,sourceSha]);
 const target=join(stage,'.fw-candidate-packages');mkdirSync(target);
 const manifestFile=join(stage,'portals/app/package.json'),manifest=JSON.parse(readFileSync(manifestFile,'utf8'));
