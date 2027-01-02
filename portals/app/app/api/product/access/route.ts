@@ -1,4 +1,7 @@
-import { userAdmission } from "../../../platform/admission";
+import { productEntryState } from "../../../access/product-entry";
+import { userPlatformContext } from "../../../platform/user-context";
+import { productAssigned } from "../../../platform/access";
+import { resolveProductAccess } from "../../../authz/store";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { getOidcConfig } from "../../../auth/lib/config";
@@ -38,17 +41,10 @@ async function accessResponse(): Promise<Response> {
 
   const jar = await cookies();
 
-  // Preserve the explicitly gated local development mode.
-  // Preserve the explicitly gated local development mode.
-  // Preserve the explicitly gated local development mode.
-  // Preserve the explicitly gated local development mode.
-  // Preserve the explicitly gated local development mode.
   let user: AuthUser | null = null;
   if (devLoginEnabled(cfg.enabled)) {
     user = decodeDevSession(jar.get(DEV_LOGIN_COOKIE)?.value);
   } else if (!cfg.enabled) {
-    // Preserve the explicitly gated local development mode.
-    // Preserve the explicitly gated local development mode.
     const state: AccessState = isDeployedStage()
       ? { status: "unconfigured" }
       : { status: "open", reason: "dev-no-oidc" };
@@ -63,39 +59,19 @@ async function accessResponse(): Promise<Response> {
 
   if (!user) return NextResponse.json({ status: "anonymous" } satisfies AccessState);
 
-  // A suspended or closed account is not a session (080-rp 2.6). Kept distinct
-  // from anonymous: sending this user to sign in again would loop them.
-  if (user.accountStatus && user.accountStatus !== "active") {
-    return NextResponse.json({ status: "inactive-account" } satisfies AccessState);
-  }
+  if (user.accountStatus && user.accountStatus !== "active") return NextResponse.json({status: "inactive-account"} satisfies AccessState);
+  if (!user.activeOrg || !user.activeWorkspace) return NextResponse.json({status: "no-workspace", user} satisfies AccessState);
 
-  // Signed in, but the session carries no workspace to scope entitlement to.
-  // Nothing to resolve, and re-authenticating will not add one.
-  if (!user.activeWorkspace) {
-    return NextResponse.json({ status: "no-workspace", user } satisfies AccessState);
+  if (devLoginEnabled(cfg.enabled)) {
+    const entitlement = await getEntitlementResolver().resolve(user.activeWorkspace ?? '');
+    return NextResponse.json({status: 'authenticated', user, entitlement, gates: {
+      productAccess: hasProductAccess(entitlement), dataAccess: hasDataAccess(entitlement), cta: ctaFor(entitlement),
+    }} satisfies AccessState);
   }
-
-  const admission = devLoginEnabled(cfg.enabled) ? null : await userAdmission(user);
-  if (admission && !admission.entitlement) {
-    return NextResponse.json({ status: "product-unassigned" } satisfies AccessState);
-  }
-  if (admission?.error === "role_required" && !admission.allowed) {
-    return NextResponse.json({ status: "role-required" } satisfies AccessState);
-  }
-  if (admission?.productAccess) {
-    user.productAccess = admission.productAccess;
-    user.canManage = admission.productAccess.permissions.includes("product.manage");
-    user.isWorkspaceOwner = admission.productAccess.roles.includes("owner");
-  }
-  const entitlement = admission?.entitlement ?? await getEntitlementResolver().resolve(user.activeWorkspace);
-  return NextResponse.json({
-    status: "authenticated",
-    user,
-    entitlement,
-    gates: {
-      productAccess: hasProductAccess(entitlement),
-      dataAccess: hasDataAccess(entitlement),
-      cta: ctaFor(entitlement),
-    },
-  } satisfies AccessState);
+  return NextResponse.json(await productEntryState(user, {
+    context: userPlatformContext,
+    entitlement: context => getEntitlementResolver().resolve(context.workspaceId, context),
+    assigned: productAssigned,
+    access: resolveProductAccess,
+  }));
 }
