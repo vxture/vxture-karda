@@ -46,3 +46,5 @@ FW2.4.0尚未进入registry，当前设计对照和整套FW人工视觉记录未
 ## 2027-01-02 正式registry已可用
 
 上游publish-stable53281422134完成四包2.4.0正式发布和回执核验，当前发包前置已由上游流程完成。KARDA已获取实际registry四包并核验SHA512/SHA1，App README/shell.css仅换行差异，其余373发布文件内容一致。正式锁已改用registry实际摘要/下载地址，不用本地候选摘要冒充正式安装。后续执行原必需PR/mainCI、0065固定SHA迁移、正式tag与production审阅及线上验收；本次不再向用户重复索取已发布包的上游记录。
+
+正式PR首次CI53284419116的静态/安全通过，build/test在frozen安装的pnpm11默认24小时冷静期被拦（仅刚发布的DS18.1.4/App及Server2.4.0三项）。已将用户明确批准、经上游原生发布及实际registry完整性核验的这三个精确版本加入现有minimumReleaseAgeExclude；不加scope通配、不关闭默认冷静期或修改第三方策略。随后重新执行原必需CI。
