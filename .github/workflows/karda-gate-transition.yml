@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: VXTURESTUDIO/vxture-framework
-          ref: 5f3511f5cc7bb3344b46d232f2404a7f256e2f11
+          ref: c860a890c5ff7567091f706af56fe29ad1c985fd
           path: temp/fw-transition-source
           persist-credentials: false
       - name: Exact FW candidates and same-hash product staging
@@ -46,6 +46,7 @@ jobs:
         working-directory: ${{ runner.temp }}/karda-transition-consumer
         run: |
           corepack pnpm --filter @karda/app exec tsx --test app/access/customer-gate.test.ts app/events/protocol.test.ts app/events/access-state.test.ts app/access/gate.test.ts
+          corepack pnpm --filter @karda/app prisma:generate
           corepack pnpm --filter @karda/app type-check
           node scripts/guardrails/check-i18n-seam.mjs
       - name: Build actual product image

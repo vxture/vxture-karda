@@ -5,7 +5,7 @@ import {readFileSync,writeFileSync,mkdirSync,realpathSync,copyFileSync} from 'no
 import {resolve,relative,isAbsolute,join} from 'node:path';
 import {createHash} from 'node:crypto';
 assert.equal(process.platform,'linux'); assert.equal(process.env.GITHUB_ACTIONS,'true');
-const FW_SHA='5f3511f5cc7bb3344b46d232f2404a7f256e2f11',version='2.4.1',designSystem='18.1.4';
+const FW_SHA='c860a890c5ff7567091f706af56fe29ad1c985fd',version='2.4.1',designSystem='18.1.4';
 const source=realpathSync(process.cwd()),framework=realpathSync(process.argv[2]),temporary=realpathSync(process.env.RUNNER_TEMP);
 const stage=resolve(temporary,'karda-transition-consumer');
 assert.ok(relative(temporary,stage)&&!relative(temporary,stage).startsWith('..')&&!isAbsolute(relative(temporary,stage)));
