@@ -1,12 +1,11 @@
 "use client";
-import { permits } from "../authz/policy";
+import {eventAccessState} from "./access-state";
 import { useEffect, useState } from "react";
-import { isThrough, type AccessState } from "../access/types";
 import { parseAccessEvent } from "./protocol";
 
 // Reconnect retries repair a transport, not a permission-polling schedule.
 // Only a changed durable version/context causes an access request.
-export function useAccessEvents() {
+export function useAccessEvents(publicKnowledge=false) {
   const [context, setContext] = useState("initial");
   const [recovering, setRecovering] = useState(false);
   const [blocked, setBlocked] = useState(false);
@@ -20,7 +19,7 @@ export function useAccessEvents() {
     const leave = () => {
       if (terminal || lifetime.signal.aborted) return;
       terminal = true; setBlocked(true); connection?.abort();
-      window.location.replace(`/gate?from=${encodeURIComponent(location.pathname + location.search)}`);
+      window.location.replace(publicKnowledge?location.pathname+location.search:`/gate?from=${encodeURIComponent(location.pathname + location.search)}`);
     };
     const check = async () => {
       dirty = true;
@@ -29,12 +28,12 @@ export function useAccessEvents() {
       try {
         while (dirty && !lifetime.signal.aborted && !terminal) {
           dirty = false;
-          const response = await fetch("/api/access", { cache: "no-store", signal: AbortSignal.any([lifetime.signal, AbortSignal.timeout(15000)]) });
+          const response = await fetch(publicKnowledge?"/api/knowledge/access":"/api/product/access", { cache: "no-store", signal: AbortSignal.any([lifetime.signal, AbortSignal.timeout(15000)]) });
           if (!response.ok) throw new Error("access_unavailable");
-          const state = await response.json() as AccessState;
+          const state = eventAccessState(await response.json(),publicKnowledge);
           if (lifetime.signal.aborted || terminal) return;
-          if (!isThrough(state)) { leave(); return; }
-          setCanRead(state.status === "open" || state.status === "authenticated" && permits(state.user.productAccess,"data.read"));
+          if (!state.through) { leave(); return; }
+          setCanRead(state.canRead);
           setContext(JSON.stringify([scope,revision]));
           setRecovering(false);
         }
@@ -78,6 +77,6 @@ export function useAccessEvents() {
     };
     void connect();
     return () => { lifetime.abort(); connection?.abort(); clearTimeout(retry); };
-  }, []);
+  }, [publicKnowledge]);
   return { context, recovering, blocked, canRead };
 }

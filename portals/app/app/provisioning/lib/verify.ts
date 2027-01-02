@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { verifyProvisioningSignature } from '@vxturestudio/app-framework-server';
 
 // Provisioning webhook signature verification (product_200 section 4, 080-rp
 // section 4). Stripe-style, over the RAW request bytes (never re-serialize):
@@ -35,15 +35,6 @@ export function parseSignatureHeader(header: string | null): ParsedSignature | n
   return { t, v1 };
 }
 
-function hexEqual(a: string, b: string): boolean {
-  if (!/^[0-9a-f]{64}$/i.test(a) || !/^[0-9a-f]{64}$/i.test(b)) return false;
-  try {
-    return timingSafeEqual(Buffer.from(a, "hex"), Buffer.from(b, "hex"));
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Verify a raw-body webhook signature against one or more secrets (rotation).
  * `nowSeconds` is injectable for tests.
@@ -54,17 +45,7 @@ export function verifySignature(
   secrets: string[],
   nowSeconds: number = Math.floor(Date.now() / 1000),
 ): boolean {
-  const parsed = parseSignatureHeader(header);
-  if (!parsed) return false;
-  if (Math.abs(nowSeconds - parsed.t) > TOLERANCE_SECONDS) return false;
-
-  const payload = `${parsed.t}.${rawBody}`;
-  for (const secret of secrets) {
-    if (!secret) continue;
-    const expected = createHmac("sha256", secret).update(payload).digest("hex");
-    if (parsed.v1.some((v) => hexEqual(v, expected))) return true;
-  }
-  return false;
+  return verifyProvisioningSignature(Buffer.from(rawBody, 'utf8'), header, secrets.filter(Boolean), nowSeconds);
 }
 
 /** Secrets for verification: current PROVISION_WEBHOOK_SECRET + optional _NEXT (rotation). */

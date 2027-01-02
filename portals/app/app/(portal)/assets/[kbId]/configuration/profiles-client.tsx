@@ -61,8 +61,8 @@ export function ProfilesClient({kbId}:{kbId:string}){
   return <div className="flex min-w-0 flex-col gap-md" aria-busy={busy}>
     <PageHead title={m.title}/><p>{m.hint}</p><p>{im.semanticHint}</p>
     <div className="flex flex-wrap gap-sm"><Button variant="outline" disabled={busy} onClick={()=>void load()}>{m.refresh}</Button>
-      <Button variant="outline" asChild><Link href={`/assets/${kbId}/semantic`}>{m.compile}</Link></Button>
-      <Button variant="outline" asChild><Link href={`/assets/${kbId}/graph`}>{m.graph}</Link></Button></div>
+      <Button variant="outline" nativeButton={false} render={<Link href={`/assets/${kbId}/semantic`} />}>{m.compile}</Button>
+      <Button variant="outline" nativeButton={false} render={<Link href={`/assets/${kbId}/graph`} />}>{m.graph}</Button></div>
     {error!==0&&<Banner tone="danger" title={error===403?m.denied:error===409?m.conflict:error===400?m.invalid:m.unavailable}/>}
     {saved&&<Banner tone="success" title={m.saved}/>}{invalid&&<Banner tone="danger" title={m.invalid}/>}
     {error>=500&&pending.current&&<Button disabled={busy} onClick={()=>void(pending.current?.action==="save"?save():activate(pending.current!.action==="activate"?pending.current!.profileId:null))}>{m.retry}</Button>}

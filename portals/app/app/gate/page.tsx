@@ -32,7 +32,6 @@ export default async function GatePage({
     <ProductGate
       productName={BRAND.displayName}
       destination={destination}
-      tagline="验证通过后将自动进入产品"
     />
   );
 }

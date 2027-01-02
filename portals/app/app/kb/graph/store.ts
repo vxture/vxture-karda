@@ -1,4 +1,5 @@
-import {semanticValueHash,PostgresFormalSemanticLoader} from "../semantic/store-postgres";
+import { semanticValueHash } from "../semantic/value-hash";
+import { PostgresFormalSemanticLoader } from "../semantic/store-postgres";
 import {randomUUID} from 'node:crypto';
 import type {Pool,PoolClient} from 'pg';
 import {readProductAccess} from '../../authz/store';

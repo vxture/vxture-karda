@@ -413,3 +413,8 @@ knowledge_contribution：id/kb_id/workspace_id/created_by/product_code，payload
 ## 自动连接器（0046）
 
 automatic_connector保存kb/workspace/creator/binding、当前config/config_version、加密credential_cipher、revision/state/confirmed、interval_minutes/next_due和增量cursor。automatic_connector_version不可变配置版本；automatic_connector_run保存mode/full_scan/state/revision、scan分页检查点、apply_offset/current_batch、heads_hash、deletions/deletion_state、租约/尝试/错误/时间。automatic_connector_head保存source_key/url/title/hash/ETag/Last-Modified/deleted/source_version/document/last_run。automatic_connector_event保存revision/request_id/fingerprint/action/note/result/actor追加式操作历史。baseline/Prisma/98锁步102表。
+
+
+## FW重构：PDF解析版本兼容（0065，2026-12-31）
+
+仅扩展document_text_snapshot的mime/parser_version CHECK，同时接受pypdf-7.2.0-v1、历史pypdf-6.21.4-v1、atlas-ocr-v1和既有Office版本。新记录保留真实解析器版本，旧记录和精确证据不重写；未知版本仍拒绝。baseline和0065同步，0031加前向重放保护，避免已有新解析行在重复db-init时被旧约束拒绝。无表、列、Prisma字段或权限变化，保持155表。迁移只在隔离CI执行；生产须在应用切换前经正式db-init完成，不由应用启动执行。

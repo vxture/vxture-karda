@@ -1,11 +1,10 @@
 import { scoped } from '../core/repository';
 import { NextResponse } from 'next/server';
 import { publicCustomer } from './identity';
-import { catalog } from './resolve';
-import { browse, consumerCommand, manageCommand, policyLibraries } from './management';
-import { executeSupply, supplyOriginal } from './execute';
+import { browse, manageCommand, policyLibraries } from './management';
+import {executeConsumerAction} from './application';
 import { failure, type ConsumerActor } from './contract';
-import { customerActor } from '../core/http';
+import { customerActor } from '../core/customer-actor';
 import { workforceActor } from '../core/actors';
 import { fingerprint, permitted } from '../core/contract';
 import { operatorContext, withOperatorAuthority } from '../../operations/lib/access';
@@ -50,7 +49,7 @@ export async function supplyHttp(req: Request, realm: 'customer' | 'workforce' =
                         return { items: (await db.query('SELECT * FROM karda_kb.supply_policy WHERE kb_id=$1 ORDER BY created_at DESC', [u.searchParams.get('kb')])).rows };
                     }), { headers });
                 if (u.searchParams.get('view') === 'catalog')
-                    return NextResponse.json(await catalog(actor), { headers });
+                    { const result=await executeConsumerAction(actor,{action:'catalog'}); return NextResponse.json(result.kind==='json'?result.body:null,{status:result.status,headers}); }
                 let canManage = false, ownerConfirmationAllowed=false;
                 try {
                     const authority=await manager.resolve();canManage=permitted(authority,'create');ownerConfirmationAllowed=authority.productOwner===true;
@@ -63,15 +62,11 @@ export async function supplyHttp(req: Request, realm: 'customer' | 'workforce' =
                 return NextResponse.json({...view,bundles,policyLibraries:libraries,canCreate:canManage,ownerConfirmationAllowed}, { headers });
             }
             const c = await body(req);
-            if (c.action === 'invoke') {
-                const result = await executeSupply(actor, c.invocation);
-                return NextResponse.json(result.body, { status: result.status, headers });
+            if(['invoke','original','preview','preferenceSave','feedback'].includes(c.action)){
+                const result=await executeConsumerAction(actor,c);
+                return result.kind==='original'?new Response(new Uint8Array(result.bytes),{status:result.status,headers:{...headers,'Content-Type':result.mime,'Content-Disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(result.filename)}}):NextResponse.json(result.body,{status:result.status,headers});
             }
-            if (c.action === 'original' || c.action === 'preview') {
-                const result = await supplyOriginal(actor, c.invocation, undefined, undefined, c.action === 'preview' ? String(c.key ?? '') : undefined);
-                return new Response(new Uint8Array(result.bytes), { headers: { ...headers, 'Content-Type': result.mime, 'Content-Disposition': "attachment; filename*=UTF-8''" + encodeURIComponent(result.filename) } });
-            }
-            return NextResponse.json(await (['preferenceSave', 'feedback'].includes(c.action) ? consumerCommand(actor, c) : manageCommand(manager, { resolve: async () => ({ ...await actor.resolve(), manage: permitted(await manager.resolve(), 'create') }) }, c)), { headers });
+            return NextResponse.json(await manageCommand(manager, { resolve: async () => ({ ...await actor.resolve(), manage: permitted(await manager.resolve(), 'create') }) }, c), { headers });
         };
         if (realm === 'workforce') {
             const op = await operatorContext();

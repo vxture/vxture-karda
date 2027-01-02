@@ -91,16 +91,12 @@ function EvaluationClientContent() {
         meta={m.pageMeta(v.coveragePct, v.stale, baselineLine)}
         actions={
           <>
-            <Button variant="outline" asChild><Link href="/evaluation/pilots">{m.pilotComparison}</Link></Button>
-            <Button variant="outline" asChild>
-              <a href="/bench">{sh.subBench}</a>
-            </Button>
+            <Button variant="outline" nativeButton={false} render={<Link href="/evaluation/pilots" />}>{m.pilotComparison}</Button>
+            <Button variant="outline" nativeButton={false} render={<a href="/bench" />}>{sh.subBench}</Button>
             {/* The page's primary act is now WORKING the queue, not running an
                 evaluation - the runner does not exist yet (batch 14), and this
                 does. */}
-            <Button asChild>
-              <Link href="/evaluation/queue">{m.handleStale}</Link>
-            </Button>
+            <Button nativeButton={false} render={<Link href="/evaluation/queue" />}>{m.handleStale}</Button>
           </>
         }
       />

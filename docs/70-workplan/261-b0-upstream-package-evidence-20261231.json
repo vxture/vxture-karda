@@ -1,0 +1,379 @@
+{
+  "schemaVersion": 1,
+  "recordedDate": "2026-12-31",
+  "framework": {
+    "repository": "https://github.com/VXTURESTUDIO/vxture-framework",
+    "commit": "4cb8a8601893c6aa17b11418754cf12c5e775ce8",
+    "policy": {
+      "repository": "VXTURESTUDIO/vxture-framework",
+      "visibility": "public",
+      "packageVisibility": "private",
+      "stage": "ready",
+      "stableCandidate": {
+        "version": "2.2.4",
+        "designSystem": "18.1.3"
+      },
+      "environment": "package-release",
+      "allowedRef": "refs/heads/main",
+      "reviewerIds": [
+        163819449
+      ],
+      "approvalMode": "single-maintainer",
+      "requiredChecks": [
+        "quality-gate"
+      ],
+      "packages": [
+        {
+          "directory": "packages/framework",
+          "name": "@vxturestudio/app-framework"
+        },
+        {
+          "directory": "packages/framework-server",
+          "name": "@vxturestudio/app-framework-server"
+        },
+        {
+          "directory": "packages/ai-framework",
+          "name": "@vxturestudio/ai-framework"
+        },
+        {
+          "directory": "packages/ai-framework-server",
+          "name": "@vxturestudio/ai-framework-server"
+        }
+      ],
+      "prerelease": {
+        "stage": "planned",
+        "readiness": {
+          "frameworkImplementation": false,
+          "packedConsumers": false,
+          "productIsolation": false,
+          "browserServerBoundary": false,
+          "candidateHostAcceptance": false
+        }
+      },
+      "readiness": {
+        "frameworkImplementation": true,
+        "packedConsumers": true,
+        "productIsolation": true,
+        "browserServerBoundary": true,
+        "figmaParity": true,
+        "vxtplAcceptance": true,
+        "userVisualAcceptance": true
+      }
+    },
+    "packages": [
+      {
+        "file": "packages/framework/package.json",
+        "sourceSha256": "ca71feda05a7d3618fa5c4817b50b9bd95da51ed18e0db1d03f42a5ee4a18565",
+        "name": "@vxturestudio/app-framework",
+        "version": "2.2.4",
+        "private": false,
+        "engines": {
+          "node": ">=24 <25"
+        },
+        "dependencies": {},
+        "peerDependencies": {
+          "react": "^19.0.0",
+          "@vxture/design-system": "18.1.3"
+        },
+        "exports": [
+          "./pages",
+          "./shell/tools",
+          "./shell/preferences",
+          ".",
+          "./contracts",
+          "./client",
+          "./gates",
+          "./gates/react",
+          "./styles/gates.css",
+          "./shell",
+          "./shell/react",
+          "./styles/shell.css",
+          "./react",
+          "./resources",
+          "./resources/react",
+          "./mutations",
+          "./auxiliary/react",
+          "./styles/auxiliary.css",
+          "./pages/react",
+          "./shell/tools/react",
+          "./shell/preferences/react",
+          "./shell/preferences/bootstrap",
+          "./shell/sidebar/react",
+          "./actions",
+          "./actions/react"
+        ]
+      },
+      {
+        "file": "packages/framework-server/package.json",
+        "sourceSha256": "dd5eef183ee0d402185154b1ee8c6a9462b7147072055e4e1dcb7e51064b5ba2",
+        "name": "@vxturestudio/app-framework-server",
+        "version": "2.2.4",
+        "private": false,
+        "engines": {
+          "node": ">=24 <25"
+        },
+        "dependencies": {
+          "@vxturestudio/app-framework": "workspace:*",
+          "ajv": "8.20.0",
+          "jose": "5.10.0"
+        },
+        "peerDependencies": {},
+        "exports": [
+          ".",
+          "./platform",
+          "./operations",
+          "./integration"
+        ]
+      },
+      {
+        "file": "packages/ai-framework/package.json",
+        "sourceSha256": "4c480f0669555c1e4c7c726966121e00403017f096f713f4773df79a95d3edff",
+        "name": "@vxturestudio/ai-framework",
+        "version": "2.2.4",
+        "private": false,
+        "engines": null,
+        "dependencies": {},
+        "peerDependencies": {
+          "react": "^19.0.0",
+          "@vxture/design-system": "18.1.3"
+        },
+        "exports": [
+          ".",
+          "./contracts",
+          "./controller",
+          "./react",
+          "./styles/panel.css"
+        ]
+      },
+      {
+        "file": "packages/ai-framework-server/package.json",
+        "sourceSha256": "e834c2b1dd0cb19a1f45bbc28e9b541642cf334e13280df95e3cd56dc542a32d",
+        "name": "@vxturestudio/ai-framework-server",
+        "version": "2.2.4",
+        "private": false,
+        "engines": {
+          "node": ">=24 <25"
+        },
+        "dependencies": {
+          "@vxturestudio/ai-framework": "workspace:*"
+        },
+        "peerDependencies": {},
+        "exports": [
+          ".",
+          "./sqlite"
+        ]
+      }
+    ],
+    "scaffoldExports": {
+      "pages": [
+        "DashboardTemplate",
+        "WorkspaceHomePage",
+        "DetailPageTemplate",
+        "FormPageTemplate",
+        "ListPageTemplate",
+        "ResultPageTemplate",
+        "SettingsPageTemplate",
+        "OperationsDiagnosticsPage",
+        "OperationsWorkspacePage",
+        "CapabilityVerificationWorkspace",
+        "ConfigurationWorkspace",
+        "RoleWorkspace",
+        "OperationsOverviewPage",
+        "ProductCapabilitiesPage",
+        "ProductContentWorkspace",
+        "ProductAuditWorkspace",
+        "ProductRuntimePage",
+        "ProductSupportPages"
+      ],
+      "operations": [
+        "configuration",
+        "configuration-postgres",
+        "http",
+        "permissions",
+        "audit",
+        "audit-postgres",
+        "http-security",
+        "audit-http",
+        "roles",
+        "roles-postgres",
+        "role-permissions",
+        "roles-http",
+        "member-snapshot",
+        "runtime",
+        "content"
+      ]
+    },
+    "sourceOnly": true,
+    "registryArtifactVerified": false
+  },
+  "local": {
+    "node": "v24.20.0",
+    "ciNode": "24",
+    "containerNode": "24-alpine",
+    "packageManager": "pnpm@11.21.0",
+    "designSystem": "9.0.7",
+    "shared": "^1.5.0",
+    "frameworkPackagesDeclared": [],
+    "registryScopeConfigured": [
+      "@vxture"
+    ],
+    "missingRegistryScope": "@vxturestudio"
+  },
+  "registryObservation": {
+    "host": "npm.pkg.github.com",
+    "package": "@vxturestudio/app-framework",
+    "method": "GET",
+    "anonymousMetadataStatus": 401,
+    "githubPackageTokenEnvironmentPresent": false,
+    "userNpmrcPresent": false,
+    "installationAttempted": false,
+    "result": "four-published-framework-artifacts-verified; DS-artifact-download-and-product-install-remain",
+    "credentialSource": "existing-system-git-credential; values neither logged nor persisted",
+    "authenticatedMetadataStatus": 200,
+    "sourceCandidateVersion": "2.2.4",
+    "sourceCandidatePublished": false,
+    "publishedFrameworkVersion": "2.2.3"
+  },
+  "ownerPolicy": {
+    "supersedingCommit": "c95ec726cd5fcf2e5cc8c0cf4b72209ac44342ab",
+    "pr": 431,
+    "subject": "fix: restore Owner knowledge production and personal review",
+    "currentBehavior": "live workforce product Owner can produce, configure, export and explicitly confirm own work in its home platform space; label owner_confirmation; independent review remains the default",
+    "notAuthorized": "No restoration after platform revocation, no customer or cross-space bypass, no personnel management for ordinary member.",
+    "earlierDesignRequiresCorrection": true
+  },
+  "ownerConfirmation": {
+    "date": "2026-12-31",
+    "frameworkPlatformSynchronizationVerifiedByOwner": true,
+    "adoption": "FW-first, including the complete application and platform integration base where applicable",
+    "genericDefects": "Fix, validate and release in FW before consuming in KARDA",
+    "independentProductRuntimeAcceptancePerformed": false
+  },
+  "publishedCohort": {
+    "frameworkVersion": "2.2.3",
+    "designSystemVersion": "18.1.3",
+    "frameworkArtifacts": [
+      {
+        "name": "@vxturestudio/app-framework",
+        "version": "2.2.3",
+        "verified": true,
+        "compressedBytes": 160688,
+        "integrity": "sha512-LYsX0siTBgD3pRjkhzFd2VG043FWwHNVwhvT1imIxk98D7hfa9d0KBAskRNIiRfdwfpEDtu9UwTAV6E5s4a9ng==",
+        "sha256": "020a9df97a8c30acbf970f63fd33b9df32b88befb11d802fe05d308c414860cb",
+        "gitHead": null,
+        "dependencies": {},
+        "peerDependencies": {
+          "react": "^19.0.0",
+          "@vxture/design-system": "18.1.3"
+        },
+        "engines": {
+          "node": ">=24 <25"
+        },
+        "exports": [
+          "./pages",
+          "./shell/tools",
+          "./shell/preferences",
+          ".",
+          "./contracts",
+          "./client",
+          "./gates",
+          "./gates/react",
+          "./styles/gates.css",
+          "./shell",
+          "./shell/react",
+          "./styles/shell.css",
+          "./react",
+          "./resources",
+          "./resources/react",
+          "./mutations",
+          "./auxiliary/react",
+          "./styles/auxiliary.css",
+          "./pages/react",
+          "./shell/tools/react",
+          "./shell/preferences/react",
+          "./shell/preferences/bootstrap",
+          "./shell/sidebar/react",
+          "./actions",
+          "./actions/react"
+        ],
+        "allStaticExportTargetsPresent": true
+      },
+      {
+        "name": "@vxturestudio/app-framework-server",
+        "version": "2.2.3",
+        "verified": true,
+        "compressedBytes": 158148,
+        "integrity": "sha512-8Fp4DosHdHsz8FhgSdYTgLKAV/nmN3OIne9zFp2qe554rF0K+po6t1Ur9nDnYLzUcx39T0KYSl3Qa9Cwxe+Hhg==",
+        "sha256": "220d2dd1049e36499bbc280eccd8ffaf8eb75699aed36196e86e59c55e4ad214",
+        "gitHead": null,
+        "dependencies": {
+          "ajv": "8.20.0",
+          "jose": "5.10.0",
+          "@vxturestudio/app-framework": "2.2.3"
+        },
+        "peerDependencies": {},
+        "engines": {
+          "node": ">=24 <25"
+        },
+        "exports": [
+          ".",
+          "./platform",
+          "./operations",
+          "./integration"
+        ],
+        "allStaticExportTargetsPresent": true,
+        "registeredPlaneAppExport": true
+      },
+      {
+        "name": "@vxturestudio/ai-framework",
+        "version": "2.2.3",
+        "verified": true,
+        "compressedBytes": 31840,
+        "integrity": "sha512-VlxsAjzlDh+Aj4C8Zpqiszx8YQVzz7l3bOIySw3NWQmayfFnY7QcExfVLZaKtumRQj4Smldx7lIQUjXdikElPA==",
+        "sha256": "2fe4047118ef09dcd671dd6d899b3814ce425d7ef1213fb4a8d373d3f2208a31",
+        "gitHead": null,
+        "dependencies": {},
+        "peerDependencies": {
+          "react": "^19.0.0",
+          "@vxture/design-system": "18.1.3"
+        },
+        "engines": null,
+        "exports": [
+          ".",
+          "./contracts",
+          "./controller",
+          "./react",
+          "./styles/panel.css"
+        ],
+        "allStaticExportTargetsPresent": true
+      },
+      {
+        "name": "@vxturestudio/ai-framework-server",
+        "version": "2.2.3",
+        "verified": true,
+        "compressedBytes": 11559,
+        "integrity": "sha512-hDxXR73ZR2+Xx6SCInXWALldX5a8Fh6bBrGBFjIXPkB1nEQhXvmYhdh0Jg5rFZw+szP5gAbmfo1LaC3cMznS6A==",
+        "sha256": "501f26147614ec95067d6f9a3b3497da98ac43d6f848ab05bec68898a6908548",
+        "gitHead": null,
+        "dependencies": {
+          "@vxturestudio/ai-framework": "2.2.3"
+        },
+        "peerDependencies": {},
+        "engines": {
+          "node": ">=24 <25"
+        },
+        "exports": [
+          ".",
+          "./sqlite"
+        ],
+        "allStaticExportTargetsPresent": true
+      }
+    ],
+    "allFourFrameworkArtifactsVerified": true,
+    "designSystemMetadataVerified": true,
+    "designSystemArtifactVerified": false,
+    "designSystemDownloadAttempts": 2,
+    "designSystemDownloadResult": "timeout",
+    "productInstallationPerformed": false
+  }
+}

@@ -1,3 +1,5 @@
+import { semanticValueHash } from "./value-hash";
+export { semanticValueHash } from "./value-hash";
 import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { permits, type ProductPermission } from "../../authz/policy";
@@ -38,11 +40,7 @@ interface ClaimedCompileTask extends CompileTaskRow { snapshot:CompilerSnapshot;
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 const HASH = /^[a-f0-9]{64}$/;
 const ZERO = "00000000-0000-0000-0000-000000000000";
-/** Bounded canonical hash; the fixed envelope is only a hash domain separator. */
-export function semanticValueHash(payload: unknown): string {
-  return preparePublication({ kbId: ZERO, eventId: ZERO, expectedGeneration: 0,
-    sourceRevision: "value-v1", reviewRevision: "value-v1", schemaRevision: "value-v1", payload }).fingerprint;
-}
+
 function decode(kbId: string, payload: unknown): PublishedRelationInput {
   return decodeSemanticRelease({ kbId, eventId: ZERO, expectedGeneration: 0,
     sourceRevision: "decode", reviewRevision: "decode", schemaRevision: "decode", payload });

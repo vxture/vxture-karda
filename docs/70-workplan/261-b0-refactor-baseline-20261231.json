@@ -1,0 +1,3154 @@
+{
+  "schemaVersion": 1,
+  "kind": "karda-b0-static-and-pure-contract-baseline",
+  "evidence": {
+    "baselineCommit": "0caa38de09f2e3b00cc2636f99d125ea80145cee",
+    "productionDataRead": false,
+    "applicationTestsRun": false,
+    "databaseTestsRun": false,
+    "installedPackagesVerified": false,
+    "inventoryIsNotDeadCodeProof": true
+  },
+  "counts": {
+    "navigationGroups": 4,
+    "navigationItems": 20,
+    "capabilities": 20,
+    "appSourceFiles": 693,
+    "testFiles": 272,
+    "apiRouteFiles": 101,
+    "allRouteFiles": 113,
+    "baselineTables": 155,
+    "prismaModels": 155,
+    "incrementalSql": 64
+  },
+  "dependencies": {
+    "designSystem": "9.0.7",
+    "designSystemLockSpecifier": "9.0.7",
+    "shared": "^1.5.0",
+    "frameworkInstalledInManifest": [],
+    "frameworkCandidate": {
+      "repository": "VXTURESTUDIO/vxture-framework",
+      "commit": "4cb8a8601893c6aa17b11418754cf12c5e775ce8",
+      "version": "2.2.3",
+      "designSystem": "18.1.3",
+      "preferred": [
+        "@vxturestudio/app-framework",
+        "@vxturestudio/app-framework-server"
+      ],
+      "optional": [
+        "@vxturestudio/ai-framework",
+        "@vxturestudio/ai-framework-server"
+      ],
+      "installation": "published-fw-artifacts-verified-product-install-not-run",
+      "sourceVersion": "2.2.4",
+      "designSystemArtifact": "metadata-verified-download-timeout"
+    }
+  },
+  "navigation": [
+    {
+      "titleKey": "navGroupOverview",
+      "items": [
+        {
+          "key": "home",
+          "labelKey": "navHome",
+          "legacyHref": "/",
+          "customer": "/knowledge?as=customer&id=11111111-1111-4111-8111-111111111111",
+          "workforce": "/knowledge?as=workforce&id=11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "key": "assets",
+          "labelKey": "navAssets",
+          "legacyHref": "/assets",
+          "customer": "/knowledge/libraries?as=customer&id=11111111-1111-4111-8111-111111111111",
+          "workforce": "/knowledge/libraries?as=workforce&id=11111111-1111-4111-8111-111111111111"
+        }
+      ]
+    },
+    {
+      "titleKey": "navChannels",
+      "items": [
+        {
+          "key": "channels",
+          "labelKey": "subChannelsOverview",
+          "legacyHref": "/channels",
+          "customer": "/knowledge/services?as=customer&id=11111111-1111-4111-8111-111111111111&supply=catalog&entry=channels",
+          "workforce": "/knowledge/services?as=workforce&id=11111111-1111-4111-8111-111111111111&supply=catalog&entry=channels"
+        },
+        {
+          "key": "tools",
+          "labelKey": "subTools",
+          "legacyHref": "/tools",
+          "customer": "/knowledge/tools?as=customer&id=11111111-1111-4111-8111-111111111111&entry=tools",
+          "workforce": "/knowledge/tools?as=workforce&id=11111111-1111-4111-8111-111111111111&entry=tools"
+        },
+        {
+          "key": "public",
+          "labelKey": "subPublicKnowledge",
+          "legacyHref": "/channels/public",
+          "customer": "/knowledge/services?as=customer&id=11111111-1111-4111-8111-111111111111&supply=catalog&entry=public",
+          "workforce": "/knowledge/services?as=workforce&id=11111111-1111-4111-8111-111111111111&supply=catalog&entry=public"
+        },
+        {
+          "key": "services",
+          "labelKey": "subKnowledgeServices",
+          "legacyHref": "/channels/services",
+          "customer": "/knowledge/services?as=customer&id=11111111-1111-4111-8111-111111111111&supply=bundles&entry=services",
+          "workforce": "/knowledge/services?as=workforce&id=11111111-1111-4111-8111-111111111111&supply=bundles&entry=services"
+        },
+        {
+          "key": "context",
+          "labelKey": "subTaskContext",
+          "legacyHref": "/channels/context",
+          "customer": "/knowledge/services?as=customer&id=11111111-1111-4111-8111-111111111111&supply=catalog&mode=context&entry=context",
+          "workforce": "/knowledge/services?as=workforce&id=11111111-1111-4111-8111-111111111111&supply=catalog&mode=context&entry=context"
+        },
+        {
+          "key": "visual",
+          "labelKey": "subVisualKnowledge",
+          "legacyHref": "/channels/visual",
+          "customer": "/knowledge/services?as=customer&id=11111111-1111-4111-8111-111111111111&supply=catalog&mode=search&entry=visual",
+          "workforce": "/knowledge/services?as=workforce&id=11111111-1111-4111-8111-111111111111&supply=catalog&mode=search&entry=visual"
+        },
+        {
+          "key": "push",
+          "labelKey": "subPush",
+          "legacyHref": "/channels/push",
+          "customer": "/knowledge/libraries?as=customer&id=11111111-1111-4111-8111-111111111111&semantic=push&section=push&entry=push",
+          "workforce": "/knowledge/libraries?as=workforce&id=11111111-1111-4111-8111-111111111111&semantic=push&section=push&entry=push"
+        },
+        {
+          "key": "subscriptions",
+          "labelKey": "subSubscriptions",
+          "legacyHref": "/channels/subscriptions",
+          "customer": "/knowledge/libraries?as=customer&id=11111111-1111-4111-8111-111111111111&semantic=subscriptions&section=subscriptions&entry=subscriptions",
+          "workforce": "/knowledge/libraries?as=workforce&id=11111111-1111-4111-8111-111111111111&semantic=subscriptions&section=subscriptions&entry=subscriptions"
+        },
+        {
+          "key": "bench",
+          "labelKey": "subBench",
+          "legacyHref": "/bench",
+          "customer": "/knowledge/services?as=customer&id=11111111-1111-4111-8111-111111111111&supply=catalog&entry=bench",
+          "workforce": "/knowledge/services?as=workforce&id=11111111-1111-4111-8111-111111111111&supply=catalog&entry=bench"
+        }
+      ]
+    },
+    {
+      "titleKey": "navPipeline",
+      "items": [
+        {
+          "key": "pipeline",
+          "labelKey": "subFlow",
+          "legacyHref": "/pipeline",
+          "customer": "/knowledge/production?as=customer&id=11111111-1111-4111-8111-111111111111&production=sources&section=production&entry=pipeline",
+          "workforce": "/knowledge/production?as=workforce&id=11111111-1111-4111-8111-111111111111&production=sources&section=production&entry=pipeline"
+        },
+        {
+          "key": "tasks",
+          "labelKey": "subTasks",
+          "legacyHref": "/pipeline/tasks",
+          "customer": "/knowledge/production?as=customer&id=11111111-1111-4111-8111-111111111111&production=tasks&section=production&entry=tasks",
+          "workforce": "/knowledge/production?as=workforce&id=11111111-1111-4111-8111-111111111111&production=tasks&section=production&entry=tasks"
+        },
+        {
+          "key": "rebuild",
+          "labelKey": "subRebuild",
+          "legacyHref": "/pipeline/rebuild",
+          "customer": "/knowledge/production?as=customer&id=11111111-1111-4111-8111-111111111111&production=explore&section=production&entry=rebuild",
+          "workforce": "/knowledge/production?as=workforce&id=11111111-1111-4111-8111-111111111111&production=explore&section=production&entry=rebuild"
+        },
+        {
+          "key": "production",
+          "labelKey": "subProduction",
+          "legacyHref": "/pipeline/production",
+          "customer": "/knowledge/production?as=customer&id=11111111-1111-4111-8111-111111111111&production=quality&section=publication&entry=production",
+          "workforce": "/knowledge/production?as=workforce&id=11111111-1111-4111-8111-111111111111&production=quality&section=publication&entry=production"
+        },
+        {
+          "key": "multimodal",
+          "labelKey": "subMultimodal",
+          "legacyHref": "/pipeline/multimodal",
+          "customer": "/knowledge/production?as=customer&id=11111111-1111-4111-8111-111111111111&production=sources&section=multimodal&entry=multimodal",
+          "workforce": "/knowledge/production?as=workforce&id=11111111-1111-4111-8111-111111111111&production=sources&section=multimodal&entry=multimodal"
+        },
+        {
+          "key": "operations",
+          "labelKey": "subOperations",
+          "legacyHref": "/pipeline/operations",
+          "customer": "/knowledge/production?as=customer&id=11111111-1111-4111-8111-111111111111&production=tasks&section=production&entry=operations",
+          "workforce": "/knowledge/production?as=workforce&id=11111111-1111-4111-8111-111111111111&production=tasks&section=production&entry=operations"
+        }
+      ]
+    },
+    {
+      "titleKey": "navEvaluation",
+      "items": [
+        {
+          "key": "evaluation",
+          "labelKey": "subEvaluation",
+          "legacyHref": "/evaluation",
+          "customer": "/evaluation",
+          "workforce": "/knowledge/evaluation?as=workforce&id=11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "key": "queue",
+          "labelKey": "subQueue",
+          "legacyHref": "/evaluation/queue",
+          "customer": "/evaluation/queue",
+          "workforce": "/knowledge/evaluation/queue?as=workforce&id=11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "key": "sets",
+          "labelKey": "subSets",
+          "legacyHref": "/evaluation/sets",
+          "customer": "/evaluation/sets",
+          "workforce": "/knowledge/evaluation/sets?as=workforce&id=11111111-1111-4111-8111-111111111111"
+        }
+      ]
+    }
+  ],
+  "contracts": {
+    "core": {
+      "kinds": [
+        "source",
+        "document",
+        "fact",
+        "evidence",
+        "entity",
+        "relation"
+      ],
+      "platformSpace": "6b617264-6100-4000-8000-000000000001",
+      "stableId": "bf3ecf51-bef5-43bf-8a3e-fd85a29b5429",
+      "canonicalFingerprint": "575316e46253b1b0b633c9240b47117a0133bf7d3bfc816aa552c4eba824841b",
+      "source": {
+        "kind": "source",
+        "title": "Baseline source",
+        "body": "Source text",
+        "uri": "https://example.invalid/source",
+        "rights": "synthetic fixture",
+        "validity": "current",
+        "sourceRevisionId": null,
+        "startOffset": null,
+        "endOffset": null,
+        "subjectId": null,
+        "objectId": null,
+        "predicate": null
+      },
+      "rejectedSource": {
+        "ok": false,
+        "error": "core_invalid_source"
+      },
+      "rejectedLocator": {
+        "ok": false,
+        "error": "core_invalid_locator"
+      }
+    },
+    "supply": {
+      "actions": [
+        "discover",
+        "search",
+        "fact",
+        "evidence",
+        "graph",
+        "context",
+        "original",
+        "export",
+        "feedback",
+        "trace"
+      ],
+      "request": {
+        "requestId": "11111111-1111-4111-8111-111111111111",
+        "action": "search",
+        "refs": [],
+        "query": "baseline query",
+        "topK": 20,
+        "fields": []
+      },
+      "budgetDenied": {
+        "ok": false,
+        "error": "supply_budget"
+      },
+      "forgedIdentityDenied": {
+        "ok": false,
+        "error": "supply_invalid_input"
+      }
+    },
+    "configuration": {
+      "schema": "karda-config/v2",
+      "keys": [
+        "graph.layout",
+        "graph.maxNodes",
+        "operations.announcement",
+        "operations.description",
+        "operations.displayName",
+        "operations.supportUrl",
+        "production.automaticEnabled",
+        "production.enabled",
+        "production.maxAttempts",
+        "publication.blockWarnings",
+        "source.formats",
+        "source.maxBytes",
+        "supply.actions",
+        "supply.contextBytes",
+        "supply.defaultService",
+        "supply.kbIds",
+        "supply.maxDepth",
+        "supply.maxLibraries",
+        "supply.topK",
+        "sync.minIntervalMinutes"
+      ],
+      "openKeys": {
+        "tenant": [
+          "production.automaticEnabled",
+          "publication.blockWarnings",
+          "supply.defaultService",
+          "supply.kbIds"
+        ],
+        "library": [
+          "production.automaticEnabled",
+          "publication.blockWarnings"
+        ]
+      },
+      "defaults": {
+        "operations.displayName": "Karda",
+        "operations.description": "",
+        "operations.announcement": "",
+        "operations.supportUrl": "",
+        "production.enabled": true,
+        "production.automaticEnabled": true,
+        "production.maxAttempts": 5,
+        "sync.minIntervalMinutes": 0,
+        "source.maxBytes": 8388608,
+        "source.formats": [
+          "text/plain",
+          "text/markdown",
+          "text/csv",
+          "application/pdf",
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+        ],
+        "publication.blockWarnings": false,
+        "supply.topK": 100,
+        "supply.contextBytes": 262144,
+        "supply.maxLibraries": 20,
+        "supply.maxDepth": 4,
+        "supply.actions": [
+          "discover",
+          "search",
+          "fact",
+          "evidence",
+          "graph",
+          "context",
+          "original",
+          "export",
+          "feedback",
+          "trace"
+        ],
+        "supply.defaultService": "",
+        "supply.kbIds": [],
+        "graph.maxNodes": 100,
+        "graph.layout": "force"
+      },
+      "personalWritable": false,
+      "personalExcluded": {
+        "operations.displayName": "Karda",
+        "operations.description": "",
+        "operations.announcement": "",
+        "operations.supportUrl": "",
+        "production.enabled": true,
+        "production.automaticEnabled": true,
+        "production.maxAttempts": 5,
+        "sync.minIntervalMinutes": 0,
+        "source.maxBytes": 8388608,
+        "source.formats": [
+          "text/plain",
+          "text/markdown",
+          "text/csv",
+          "application/pdf",
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+        ],
+        "publication.blockWarnings": false,
+        "supply.topK": 100,
+        "supply.contextBytes": 262144,
+        "supply.maxLibraries": 20,
+        "supply.maxDepth": 4,
+        "supply.actions": [
+          "discover",
+          "search",
+          "fact",
+          "evidence",
+          "graph",
+          "context",
+          "original",
+          "export",
+          "feedback",
+          "trace"
+        ],
+        "supply.defaultService": "",
+        "supply.kbIds": [],
+        "graph.maxNodes": 100,
+        "graph.layout": "force"
+      }
+    },
+    "review": {
+      "ownerConfirmation": {
+        "reviewMode": "owner_confirmation",
+        "reviewer": "workforce:baseline-owner"
+      },
+      "implicitSelfReview": {
+        "ok": false,
+        "error": "core_independent_review_required"
+      },
+      "customerOwner": {
+        "ok": false,
+        "error": "core_forbidden"
+      },
+      "collaborativeOwner": {
+        "ok": false,
+        "error": "core_forbidden"
+      }
+    },
+    "context": {
+      "realms": [
+        "customer",
+        "workforce"
+      ],
+      "rejectedRealm": null,
+      "customerHref": "/knowledge/libraries?id=11111111-1111-4111-8111-111111111111&as=customer",
+      "workforceEndpoint": "/api/knowledge/workbench/workforce/baseline-stamp/core"
+    }
+  },
+  "capabilities": [
+    {
+      "id": "C01",
+      "label": "Knowledge spaces, libraries and overview",
+      "navigationKeys": [
+        "home",
+        "assets"
+      ],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B1",
+      "preservation": "Preserve stable identifiers, current authorization, history and existing behavior.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/core/service.ts",
+        "portals/app/app/kb/core/repository.ts",
+        "portals/app/app/kb/core/workspace.tsx",
+        "portals/app/app/kb/workbench/dashboard.tsx",
+        "portals/app/app/kb/core/legacy.ts"
+      ],
+      "workers": [],
+      "tables": [
+        "karda_kb.knowledge_space",
+        "karda_kb.knowledge_team",
+        "karda_kb.knowledge_base",
+        "karda_kb.knowledge_content",
+        "karda_kb.knowledge_revision"
+      ],
+      "tests": [
+        "portals/app/app/kb/core/core-postgres.test.ts",
+        "portals/app/app/kb/core/workbench-selection.test.ts"
+      ]
+    },
+    {
+      "id": "C02",
+      "label": "Sources and automatic connectors",
+      "navigationKeys": [
+        "pipeline"
+      ],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B4",
+      "preservation": "Preserve stable identifiers, current authorization, history and existing behavior.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/core/production.ts",
+        "portals/app/app/kb/core/production-store.ts",
+        "portals/app/app/kb/core/connector-form.tsx",
+        "portals/app/app/kb/connectors/automatic/scanner.ts"
+      ],
+      "workers": [
+        "portals/app/app/kb/core/runtime.ts",
+        "portals/app/app/kb/core/production-worker.ts"
+      ],
+      "tables": [
+        "karda_kb.knowledge_source_asset",
+        "karda_kb.knowledge_source_snapshot",
+        "karda_kb.knowledge_source_connection"
+      ],
+      "tests": [
+        "portals/app/app/kb/core/production-postgres.test.ts",
+        "portals/app/app/kb/core/native-candidates.test.ts"
+      ]
+    },
+    {
+      "id": "C03",
+      "label": "Production, extraction, embeddings and task recovery",
+      "navigationKeys": [
+        "tasks",
+        "operations"
+      ],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B4",
+      "preservation": "Preserve stable identifiers, current authorization, history and existing behavior.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/core/production-worker.ts",
+        "portals/app/app/kb/core/execution.ts",
+        "portals/app/app/kb/core/operations-model.ts",
+        "portals/app/app/kb/core/operations-runos.ts"
+      ],
+      "workers": [
+        "portals/app/app/kb/core/runtime.ts"
+      ],
+      "tables": [
+        "karda_kb.knowledge_production_task",
+        "karda_kb.knowledge_task_event",
+        "karda_kb.knowledge_command_receipt"
+      ],
+      "tests": [
+        "portals/app/app/kb/core/production-postgres.test.ts",
+        "portals/app/app/kb/core/operations-model.test.ts",
+        "portals/app/app/kb/core/operations-runos.test.ts"
+      ],
+      "externalGates": [
+        "X01",
+        "X02",
+        "X07"
+      ]
+    },
+    {
+      "id": "C04",
+      "label": "Review, release, withdrawal and licensing",
+      "navigationKeys": [
+        "production"
+      ],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B4",
+      "preservation": "Preserve stable identifiers, current authorization, history and existing behavior.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/core/service.ts",
+        "portals/app/app/kb/core/publication.ts",
+        "portals/app/app/kb/core/review-policy.ts",
+        "portals/app/app/kb/core/provenance.ts"
+      ],
+      "workers": [],
+      "tables": [
+        "karda_kb.knowledge_review",
+        "karda_kb.knowledge_release",
+        "karda_kb.knowledge_release_member",
+        "karda_kb.knowledge_release_head",
+        "karda_kb.knowledge_disclosure",
+        "karda_kb.knowledge_source_license"
+      ],
+      "tests": [
+        "portals/app/app/kb/core/core-postgres.test.ts",
+        "portals/app/app/kb/core/governance-postgres.test.ts",
+        "portals/app/app/kb/core/review-policy.test.ts"
+      ]
+    },
+    {
+      "id": "C05",
+      "label": "Teams, stewardship and contributions",
+      "navigationKeys": [],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B4",
+      "preservation": "Preserve stable identifiers, current authorization, history and existing behavior.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/core/collaboration.ts",
+        "portals/app/app/kb/core/contributions.ts",
+        "portals/app/app/kb/core/proposal-input.ts"
+      ],
+      "workers": [],
+      "tables": [
+        "karda_kb.knowledge_membership",
+        "karda_kb.knowledge_stewardship",
+        "karda_kb.knowledge_collaboration_invitation",
+        "karda_kb.knowledge_change_proposal",
+        "karda_kb.knowledge_revision_provenance"
+      ],
+      "tests": [
+        "portals/app/app/kb/core/governance-postgres.test.ts"
+      ],
+      "externalGates": [
+        "X03"
+      ]
+    },
+    {
+      "id": "C06",
+      "label": "Multimodal source evidence and visual representation",
+      "navigationKeys": [
+        "visual",
+        "multimodal"
+      ],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B4",
+      "preservation": "Preserve original binary references, page and region locators, representation revisions and explicit review.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/core/visual.ts",
+        "portals/app/app/kb/core/visual-panel.tsx",
+        "portals/app/app/kb/visual/source.ts"
+      ],
+      "workers": [
+        "portals/app/app/kb/core/production-worker.ts"
+      ],
+      "tables": [
+        "karda_kb.knowledge_source_asset",
+        "karda_kb.knowledge_source_snapshot",
+        "karda_kb.knowledge_task_event"
+      ],
+      "tests": [
+        "portals/app/app/kb/core/production-postgres.test.ts",
+        "portals/app/app/kb/core/core-postgres.test.ts"
+      ]
+    },
+    {
+      "id": "C07",
+      "label": "Graph indexing, rules and projection recovery",
+      "navigationKeys": [
+        "rebuild"
+      ],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B4",
+      "preservation": "Preserve stable identifiers, current authorization, history and existing behavior.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/core/semantic-index.ts",
+        "portals/app/app/kb/core/semantic-snapshot.ts",
+        "portals/app/app/kb/core/semantic-adapters.ts",
+        "portals/app/app/kb/graph/client.ts",
+        "portals/app/app/kb/semantic/compiler.ts"
+      ],
+      "workers": [
+        "portals/app/app/kb/graph/runtime.ts"
+      ],
+      "tables": [
+        "karda_kb.graph_index",
+        "karda_kb.graph_asset",
+        "karda_kb.graph_asset_version",
+        "karda_kb.graph_control",
+        "karda_kb.knowledge_release_projection"
+      ],
+      "tests": [
+        "portals/app/app/kb/core/core-postgres.test.ts",
+        "portals/app/app/kb/semantic/compiler.test.ts",
+        "portals/app/app/kb/semantic/rdf-projection.test.ts"
+      ]
+    },
+    {
+      "id": "C08",
+      "label": "Entity identity and conflict handling",
+      "navigationKeys": [],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B4",
+      "preservation": "Preserve stable identifiers, current authorization, history and existing behavior.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/core/semantic.ts",
+        "portals/app/app/kb/core/semantic-services.ts",
+        "portals/app/app/kb/identity/engine.ts",
+        "portals/app/app/kb/identity/store.ts"
+      ],
+      "workers": [],
+      "tables": [
+        "karda_kb.identity_head",
+        "karda_kb.identity_version",
+        "karda_kb.identity_control"
+      ],
+      "tests": [
+        "portals/app/app/kb/identity/identity.test.ts",
+        "portals/app/app/kb/core/core-postgres.test.ts"
+      ]
+    },
+    {
+      "id": "C09",
+      "label": "Topic dossiers, summaries and exports",
+      "navigationKeys": [],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B4",
+      "preservation": "Preserve stable identifiers, current authorization, history and existing behavior.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/core/semantic.ts",
+        "portals/app/app/kb/core/semantic-services.ts",
+        "portals/app/app/kb/semantic/topic-dossier.ts",
+        "portals/app/app/kb/semantic/topic-summary.ts"
+      ],
+      "workers": [],
+      "tables": [
+        "karda_kb.topic_dossier",
+        "karda_kb.topic_summary"
+      ],
+      "tests": [
+        "portals/app/app/kb/semantic/topic-dossier.test.ts",
+        "portals/app/app/kb/semantic/topic-summary.test.ts",
+        "portals/app/app/kb/semantic/topic-export.test.ts"
+      ]
+    },
+    {
+      "id": "C10",
+      "label": "Published catalog and knowledge consumption",
+      "navigationKeys": [
+        "channels",
+        "public",
+        "bench"
+      ],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B5",
+      "preservation": "Preserve stable identifiers, current authorization, history and existing behavior.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts",
+        "portals/app/app/api/knowledge/supply/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/supply/resolve.ts",
+        "portals/app/app/kb/supply/execute.ts",
+        "portals/app/app/kb/supply/panel.tsx"
+      ],
+      "workers": [],
+      "tables": [
+        "karda_kb.knowledge_release",
+        "karda_kb.knowledge_release_head",
+        "karda_kb.supply_execution",
+        "karda_kb.supply_policy"
+      ],
+      "tests": [
+        "portals/app/app/kb/supply/supply-postgres.test.ts",
+        "portals/app/app/kb/supply/contract.test.ts"
+      ]
+    },
+    {
+      "id": "C11",
+      "label": "Versioned multi-library service bundles",
+      "navigationKeys": [
+        "services"
+      ],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B5",
+      "preservation": "Preserve stable identifiers, current authorization, history and existing behavior.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/supply/management.ts",
+        "portals/app/app/kb/supply/resolve.ts",
+        "portals/app/app/kb/supply/contract.ts"
+      ],
+      "workers": [],
+      "tables": [
+        "karda_kb.supply_bundle",
+        "karda_kb.supply_bundle_version",
+        "karda_kb.supply_entity_mapping",
+        "karda_kb.supply_feedback",
+        "karda_kb.supply_preference"
+      ],
+      "tests": [
+        "portals/app/app/kb/supply/supply-postgres.test.ts"
+      ]
+    },
+    {
+      "id": "C12",
+      "label": "Task-context recipe engine and supply adaptation",
+      "navigationKeys": [
+        "context"
+      ],
+      "status": "existing-engine-unified-recipe-adaptation-pending-W04",
+      "targetBatch": "B5",
+      "preservation": "Retain the existing context recipe engine; W01/W02/W04 are feature backlog, not completed by framework adoption.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/services/context-engine.ts",
+        "portals/app/app/kb/supply/execute.ts",
+        "portals/app/app/kb/semantic/knowledge-package.ts"
+      ],
+      "workers": [],
+      "tables": [
+        "karda_kb.knowledge_service",
+        "karda_kb.knowledge_service_version",
+        "karda_kb.knowledge_service_call",
+        "karda_kb.supply_execution"
+      ],
+      "tests": [
+        "portals/app/app/kb/services/context.test.ts",
+        "portals/app/app/kb/semantic/knowledge-package.test.ts"
+      ]
+    },
+    {
+      "id": "C13",
+      "label": "Change events and signed push",
+      "navigationKeys": [
+        "push"
+      ],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B4",
+      "preservation": "Preserve stable identifiers, current authorization, history and existing behavior.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/core/push.ts",
+        "portals/app/app/kb/core/push-panel.tsx",
+        "portals/app/app/kb/push/store.ts",
+        "portals/app/app/kb/push/worker.ts"
+      ],
+      "workers": [
+        "portals/app/app/kb/push/runtime.ts"
+      ],
+      "tables": [
+        "karda_kb.knowledge_change_event",
+        "karda_kb.knowledge_push_consumer",
+        "karda_kb.knowledge_push_delivery",
+        "karda_kb.knowledge_push_attempt"
+      ],
+      "tests": [
+        "portals/app/app/kb/core/core-postgres.test.ts",
+        "portals/app/app/kb/push/push.test.ts"
+      ],
+      "externalGates": [
+        "X05"
+      ]
+    },
+    {
+      "id": "C14",
+      "label": "Knowledge subscriptions and delivery",
+      "navigationKeys": [
+        "subscriptions"
+      ],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B4",
+      "preservation": "Preserve stable identifiers, current authorization, history and existing behavior.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/core/semantic.ts",
+        "portals/app/app/kb/semantic/subscription.ts",
+        "portals/app/app/kb/semantic/subscription-delivery.ts"
+      ],
+      "workers": [],
+      "tables": [
+        "karda_kb.knowledge_subscription",
+        "karda_kb.knowledge_subscription_event",
+        "karda_kb.knowledge_delivery_event"
+      ],
+      "tests": [
+        "portals/app/app/kb/semantic/subscription.test.ts",
+        "portals/app/app/kb/semantic/subscription-delivery.test.ts"
+      ]
+    },
+    {
+      "id": "C15",
+      "label": "HTTP, MCP and trusted tool gateway",
+      "navigationKeys": [
+        "tools"
+      ],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B5",
+      "preservation": "Preserve stable identifiers, current authorization, history and existing behavior.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/mcp/route.ts",
+        "portals/app/app/api/tools/[tool]/route.ts",
+        "portals/app/app/.well-known/vxture-tools/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/supply/tool.ts",
+        "portals/app/app/kb/supply/identity.ts",
+        "portals/app/app/kb/mcp/supply-request.ts",
+        "portals/app/app/kb/tools/gateway.ts"
+      ],
+      "workers": [],
+      "tables": [
+        "karda_kb.supply_execution",
+        "karda_kb.supply_feedback",
+        "karda_kb.supply_call"
+      ],
+      "tests": [
+        "portals/app/app/kb/workbench/mcp-auth.test.ts",
+        "portals/app/app/kb/workbench/s2s-tenant.test.ts",
+        "portals/app/app/kb/tools/supply-ledger.test.ts"
+      ],
+      "externalGates": [
+        "X04"
+      ]
+    },
+    {
+      "id": "C16",
+      "label": "Evaluation sets, runs and governance queue",
+      "navigationKeys": [
+        "evaluation",
+        "queue",
+        "sets"
+      ],
+      "status": "customer-legacy-supported-workforce-adaptation-pending-W11",
+      "targetBatch": "B4",
+      "preservation": "Keep customer evaluation/queue/sets routes and engines. Workforce currently reports unsupported and must not borrow customer identity.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx",
+        "portals/app/app/(portal)/evaluation/page.tsx",
+        "portals/app/app/(portal)/evaluation/queue/page.tsx",
+        "portals/app/app/(portal)/evaluation/sets/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/evaluation/route.ts",
+        "portals/app/app/api/evaluation/sets/route.ts",
+        "portals/app/app/api/kb/governance/queue/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/(portal)/evaluation/evaluation-client.tsx",
+        "portals/app/app/(portal)/evaluation/queue/queue-client.tsx",
+        "portals/app/app/(portal)/evaluation/sets/sets-client.tsx",
+        "portals/app/app/kb/evaluation/runner.ts"
+      ],
+      "workers": [],
+      "tables": [
+        "karda_kb.eval_set",
+        "karda_kb.eval_question",
+        "karda_kb.eval_run",
+        "karda_kb.eval_run_result"
+      ],
+      "tests": [
+        "portals/app/app/kb/evaluation/runner.test.ts",
+        "portals/app/app/kb/governance/queue-read.test.ts"
+      ]
+    },
+    {
+      "id": "C17",
+      "label": "Product, organization and library configuration",
+      "navigationKeys": [],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B3",
+      "preservation": "Preserve the existing product/organization/library evaluator and records; personal execution policy remains retired.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx",
+        "portals/app/app/operations/settings/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/configuration/route.ts",
+        "portals/app/app/api/operations/configuration/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/configuration/contract.ts",
+        "portals/app/app/kb/configuration/runtime.ts",
+        "portals/app/app/kb/configuration/service.ts",
+        "portals/app/app/kb/configuration/panel.tsx"
+      ],
+      "workers": [],
+      "tables": [
+        "karda_kb.config_profile",
+        "karda_kb.config_version"
+      ],
+      "tests": [
+        "portals/app/app/kb/configuration/configuration-postgres.test.ts",
+        "portals/app/app/kb/configuration/contract.test.ts"
+      ],
+      "integrationPolicy": "Use FW current platform/client/governance mechanisms directly; retain product knowledge policy, durable facts and necessary host adapters, not legacy platform wire code."
+    },
+    {
+      "id": "C18",
+      "label": "Customer and workforce authorization, roles and audit",
+      "navigationKeys": [],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B3",
+      "preservation": "Preserve the later c95ec726 Owner production/product settings/export policy and explicit owner_confirmation. Local member roles do not grant personnel management.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx",
+        "portals/app/app/operations/members/page.tsx",
+        "portals/app/app/operations/audit/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/operations/management/route.ts",
+        "portals/app/app/api/platform/members/route.ts",
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/core/actors.ts",
+        "portals/app/app/kb/core/repository.ts",
+        "portals/app/app/operations/lib/access.ts",
+        "portals/app/app/operations/lib/roles.ts",
+        "portals/app/app/authz/store.ts"
+      ],
+      "workers": [],
+      "tables": [
+        "local_authz.member",
+        "local_authz.role",
+        "local_authz.member_role",
+        "karda_kb.ops_platform_member",
+        "karda_kb.ops_role",
+        "karda_kb.ops_role_assignment",
+        "karda_kb.knowledge_audit",
+        "karda_kb.ops_audit"
+      ],
+      "tests": [
+        "portals/app/app/operations/lib/authority.test.ts",
+        "portals/app/app/operations/lib/roles-postgres.test.ts",
+        "portals/app/app/kb/core/review-policy.test.ts"
+      ],
+      "integrationPolicy": "Use FW current platform/client/governance mechanisms directly; retain product knowledge policy, durable facts and necessary host adapters, not legacy platform wire code."
+    },
+    {
+      "id": "C19",
+      "label": "Platform provisioning, entitlements, usage and operations execution",
+      "navigationKeys": [],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B3",
+      "preservation": "Preserve stable identifiers, current authorization, history and existing behavior.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx",
+        "portals/app/app/operations/execution/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/operations/execution/route.ts",
+        "portals/app/app/api/access/route.ts",
+        "portals/app/app/api/entitlement/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/platform/admission.ts",
+        "portals/app/app/entitlement/resolver.ts",
+        "portals/app/app/provisioning/lib/reconcile.ts",
+        "portals/app/app/usage/lib/worker.ts",
+        "portals/app/app/kb/core/execution.ts",
+        "portals/app/app/operations/lib/execution-client.ts"
+      ],
+      "workers": [
+        "portals/app/app/usage/lib/worker.ts",
+        "portals/app/app/provisioning/lib/reconcile.ts"
+      ],
+      "tables": [
+        "vx_provision.app_instance",
+        "vx_provision.webhook_delivery",
+        "local_usage.raw",
+        "local_usage.checkpoint",
+        "karda_kb.knowledge_command_receipt"
+      ],
+      "tests": [
+        "portals/app/app/platform/admission.test.ts",
+        "portals/app/app/usage/lib/flush.test.ts",
+        "portals/app/app/operations/lib/execution-client.test.ts"
+      ],
+      "externalGates": [
+        "X07"
+      ],
+      "integrationPolicy": "Use FW current platform/client/governance mechanisms directly; retain product knowledge policy, durable facts and necessary host adapters, not legacy platform wire code."
+    },
+    {
+      "id": "C20",
+      "label": "Object storage, inventory and recovery",
+      "navigationKeys": [],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B3",
+      "preservation": "Keep binary keys, hash and size, reservations, watermark/outbox and unknown-result recovery; do not delete referenced originals.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/operations/execution/route.ts",
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/core/storage.ts",
+        "portals/app/app/kb/storage/objectstore.ts",
+        "portals/app/app/kb/storage/gauge.ts",
+        "portals/app/app/kb/storage/inventory-recovery.ts"
+      ],
+      "workers": [
+        "portals/app/app/kb/storage/worker.ts"
+      ],
+      "tables": [
+        "karda_kb.stored_object",
+        "karda_kb.storage_watermark",
+        "karda_kb.knowledge_source_asset"
+      ],
+      "tests": [
+        "portals/app/app/kb/storage/reservations-postgres.test.ts",
+        "portals/app/app/kb/storage/inventory-recovery.test.ts"
+      ],
+      "integrationPolicy": "Use FW current platform/client/governance mechanisms directly; retain product knowledge policy, durable facts and necessary host adapters, not legacy platform wire code."
+    }
+  ],
+  "surfaces": [
+    {
+      "id": "customer",
+      "plane": "customer",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx",
+        "portals/app/app/access/product-gate.tsx",
+        "portals/app/app/(portal)/evaluation/page.tsx"
+      ],
+      "frameworkEntries": [
+        "@vxturestudio/app-framework/shell/react",
+        "@vxturestudio/app-framework/gates/react",
+        "@vxturestudio/app-framework/pages/react",
+        "@vxturestudio/app-framework-server"
+      ],
+      "reuse": [
+        "ProductShellPage",
+        "CustomerGatePage",
+        "SettingsPageTemplate",
+        "ListPageTemplate",
+        "DetailPageTemplate",
+        "FormPageTemplate",
+        "ResultPageTemplate"
+      ],
+      "retained": "Knowledge pages, routes, customer policy and current workspace-derived resource scope.",
+      "integrationPolicy": "FW owns application scaffolding and platform mechanisms; product supplies knowledge business and verified host bindings."
+    },
+    {
+      "id": "operations",
+      "plane": "workforce",
+      "pages": [
+        "portals/app/app/operations/audit/page.tsx",
+        "portals/app/app/operations/diagnostics/page.tsx",
+        "portals/app/app/operations/execution/page.tsx",
+        "portals/app/app/operations/gate/page.tsx",
+        "portals/app/app/operations/knowledge/page.tsx",
+        "portals/app/app/operations/members/page.tsx",
+        "portals/app/app/operations/page.tsx",
+        "portals/app/app/operations/settings/page.tsx"
+      ],
+      "frameworkEntries": [
+        "@vxturestudio/app-framework/pages/react",
+        "@vxturestudio/app-framework-server/operations",
+        "@vxturestudio/app-framework-server/integration"
+      ],
+      "reuse": [
+        "OperationsOverviewPage",
+        "RoleWorkspace",
+        "ConfigurationWorkspace",
+        "ProductAuditWorkspace",
+        "ProductRuntimePage",
+        "OperationsDiagnosticsPage"
+      ],
+      "retained": "Product workforce registration and policy; existing knowledge release and three-layer configuration are authoritative. Generic FW CMS or configuration SQL is not a replacement by default.",
+      "integrationPolicy": "FW owns application scaffolding and platform mechanisms; product supplies knowledge business and verified host bindings."
+    }
+  ],
+  "legacyDisposition": [
+    {
+      "file": "portals/app/app/operations/lib/worker.ts",
+      "classification": "mixed-retired-entry-and-active-helper",
+      "retiredSymbols": [
+        "startPublicJobDispatch",
+        "dispatchPublicJobs",
+        "publicJobPass"
+      ],
+      "retain": [
+        "jobSessionDeps"
+      ],
+      "reason": "core/actors.ts still imports jobSessionDeps; empty dispatcher is not proof that the entire file can be deleted.",
+      "targetBatch": "B4"
+    },
+    {
+      "file": "portals/app/app/kb/services/context-engine.ts",
+      "classification": "retained-engine-pending-unified-adaptation",
+      "retain": [
+        "context recipe semantics and budgets"
+      ],
+      "reason": "W04 remains a software adaptation task in S2.",
+      "targetBatch": "B5"
+    },
+    {
+      "file": "portals/app/app/kb/semantic/store-postgres.ts",
+      "classification": "retained-engine-with-reverse-dependency",
+      "retain": [
+        "semanticValueHash compatibility export",
+        "semantic publication and compile behavior"
+      ],
+      "reason": "The compiler and multiple current graph/identity adapters still depend on it.",
+      "targetBatch": "B1"
+    },
+    {
+      "file": "portals/app/app/(portal)/evaluation/evaluation-client.tsx",
+      "classification": "active-customer-legacy-ui",
+      "retain": [
+        "customer evaluation routes and engine"
+      ],
+      "reason": "Customer navigation still routes to /evaluation; workforce W11 remains unsupported.",
+      "targetBatch": "B4"
+    },
+    {
+      "file": "portals/app/app/kb/core/legacy.ts",
+      "classification": "explicit-verified-adoption-adapter",
+      "retain": [
+        "legacyInventory",
+        "adoptLegacy"
+      ],
+      "reason": "Ownership verification and history-preserving adoption are current commands, not silent automatic migration.",
+      "targetBatch": "B4"
+    },
+    {
+      "file": "portals/app/app/api/knowledge-services/invoke/route.ts",
+      "classification": "retired-protocol-compatibility-response",
+      "retain": [
+        "authenticated response and unified-service destination"
+      ],
+      "reason": "Retire only after the old route contract has an explicit replacement and compatibility decision.",
+      "targetBatch": "B6"
+    }
+  ],
+  "startupHooks": [
+    {
+      "symbol": "startUnifiedProduction",
+      "file": "portals/app/app/kb/core/runtime.ts",
+      "kind": "startup-wiring-runtime-not-reaccepted"
+    },
+    {
+      "symbol": "startPublicJobDispatch",
+      "file": "portals/app/app/operations/lib/worker.ts",
+      "kind": "retired-noop-entry-with-retained-helpers"
+    },
+    {
+      "symbol": "startProvisioningReconciliation",
+      "file": "portals/app/app/provisioning/lib/reconcile.ts",
+      "kind": "startup-wiring-runtime-not-reaccepted"
+    },
+    {
+      "symbol": "startUsageWorker",
+      "file": "portals/app/app/usage/lib/worker.ts",
+      "kind": "startup-wiring-runtime-not-reaccepted"
+    },
+    {
+      "symbol": "startAccessOutbox",
+      "file": "portals/app/app/events/outbox.ts",
+      "kind": "startup-wiring-runtime-not-reaccepted"
+    },
+    {
+      "symbol": "startStorageRecovery",
+      "file": "portals/app/app/kb/storage/worker.ts",
+      "kind": "startup-wiring-runtime-not-reaccepted"
+    },
+    {
+      "symbol": "startPushDispatch",
+      "file": "portals/app/app/kb/push/runtime.ts",
+      "kind": "startup-wiring-runtime-not-reaccepted"
+    },
+    {
+      "symbol": "startGraphDispatch",
+      "file": "portals/app/app/kb/graph/runtime.ts",
+      "kind": "startup-wiring-runtime-not-reaccepted"
+    }
+  ],
+  "database": {
+    "tables": [
+      "karda_kb.assertion",
+      "karda_kb.assertion_mention",
+      "karda_kb.automatic_connector",
+      "karda_kb.automatic_connector_event",
+      "karda_kb.automatic_connector_head",
+      "karda_kb.automatic_connector_run",
+      "karda_kb.automatic_connector_version",
+      "karda_kb.binding",
+      "karda_kb.chunk",
+      "karda_kb.chunk_embedding",
+      "karda_kb.compile_profile_activation",
+      "karda_kb.compile_profile_version",
+      "karda_kb.config_profile",
+      "karda_kb.config_version",
+      "karda_kb.content_template",
+      "karda_kb.content_template_field",
+      "karda_kb.document",
+      "karda_kb.document_ocr_draft",
+      "karda_kb.document_text_snapshot",
+      "karda_kb.entity",
+      "karda_kb.entry",
+      "karda_kb.eval_question",
+      "karda_kb.eval_run",
+      "karda_kb.eval_run_result",
+      "karda_kb.eval_set",
+      "karda_kb.evidence",
+      "karda_kb.folder",
+      "karda_kb.graph_asset",
+      "karda_kb.graph_asset_version",
+      "karda_kb.graph_control",
+      "karda_kb.graph_index",
+      "karda_kb.identity_control",
+      "karda_kb.identity_head",
+      "karda_kb.identity_version",
+      "karda_kb.index_rebuild",
+      "karda_kb.index_rebuild_event",
+      "karda_kb.index_rebuild_item",
+      "karda_kb.kb_attachment",
+      "karda_kb.kb_metadata_field",
+      "karda_kb.knowledge_audit",
+      "karda_kb.knowledge_base",
+      "karda_kb.knowledge_change_event",
+      "karda_kb.knowledge_change_proposal",
+      "karda_kb.knowledge_collaboration_invitation",
+      "karda_kb.knowledge_command_receipt",
+      "karda_kb.knowledge_content",
+      "karda_kb.knowledge_contribution",
+      "karda_kb.knowledge_contribution_event",
+      "karda_kb.knowledge_contribution_version",
+      "karda_kb.knowledge_delivery_event",
+      "karda_kb.knowledge_disclosure",
+      "karda_kb.knowledge_membership",
+      "karda_kb.knowledge_production_task",
+      "karda_kb.knowledge_push_attempt",
+      "karda_kb.knowledge_push_consumer",
+      "karda_kb.knowledge_push_control",
+      "karda_kb.knowledge_push_delivery",
+      "karda_kb.knowledge_release",
+      "karda_kb.knowledge_release_head",
+      "karda_kb.knowledge_release_member",
+      "karda_kb.knowledge_release_projection",
+      "karda_kb.knowledge_review",
+      "karda_kb.knowledge_revision",
+      "karda_kb.knowledge_revision_provenance",
+      "karda_kb.knowledge_rollout_event",
+      "karda_kb.knowledge_service",
+      "karda_kb.knowledge_service_call",
+      "karda_kb.knowledge_service_event",
+      "karda_kb.knowledge_service_version",
+      "karda_kb.knowledge_source_asset",
+      "karda_kb.knowledge_source_connection",
+      "karda_kb.knowledge_source_license",
+      "karda_kb.knowledge_source_snapshot",
+      "karda_kb.knowledge_space",
+      "karda_kb.knowledge_stewardship",
+      "karda_kb.knowledge_subscription",
+      "karda_kb.knowledge_subscription_event",
+      "karda_kb.knowledge_task_event",
+      "karda_kb.knowledge_team",
+      "karda_kb.library_sharing_event",
+      "karda_kb.maintenance_task_event",
+      "karda_kb.ops_audit",
+      "karda_kb.ops_authorization_receipt",
+      "karda_kb.ops_member",
+      "karda_kb.ops_platform_member",
+      "karda_kb.ops_product_settings",
+      "karda_kb.ops_product_settings_version",
+      "karda_kb.ops_role",
+      "karda_kb.ops_role_assignment",
+      "karda_kb.ops_role_version",
+      "karda_kb.pilot_case",
+      "karda_kb.pilot_event",
+      "karda_kb.pilot_observation",
+      "karda_kb.processing_task",
+      "karda_kb.processing_task_stage",
+      "karda_kb.processing_template",
+      "karda_kb.production_event",
+      "karda_kb.production_plan",
+      "karda_kb.production_step",
+      "karda_kb.production_unit",
+      "karda_kb.public_artifact",
+      "karda_kb.public_binding",
+      "karda_kb.public_binding_event",
+      "karda_kb.public_delivery",
+      "karda_kb.public_feedback",
+      "karda_kb.public_job",
+      "karda_kb.public_library",
+      "karda_kb.public_release",
+      "karda_kb.semantic_compile_run",
+      "karda_kb.semantic_compile_task",
+      "karda_kb.semantic_event_receipt",
+      "karda_kb.semantic_relation",
+      "karda_kb.semantic_relation_assertion",
+      "karda_kb.semantic_release",
+      "karda_kb.semantic_release_head",
+      "karda_kb.semantic_release_review",
+      "karda_kb.semantic_release_source",
+      "karda_kb.semantic_review",
+      "karda_kb.semantic_schema_version",
+      "karda_kb.source_control_event",
+      "karda_kb.source_document_head",
+      "karda_kb.source_sync_item",
+      "karda_kb.source_sync_run",
+      "karda_kb.span",
+      "karda_kb.storage_watermark",
+      "karda_kb.stored_object",
+      "karda_kb.supply_bundle",
+      "karda_kb.supply_bundle_version",
+      "karda_kb.supply_call",
+      "karda_kb.supply_call_asset",
+      "karda_kb.supply_entity_mapping",
+      "karda_kb.supply_execution",
+      "karda_kb.supply_feedback",
+      "karda_kb.supply_policy",
+      "karda_kb.supply_preference",
+      "karda_kb.topic_dossier",
+      "karda_kb.topic_summary",
+      "karda_kb.visual_asset",
+      "karda_kb.visual_event",
+      "karda_kb.visual_revision",
+      "karda_kb.visual_run",
+      "local_authz.member",
+      "local_authz.member_role",
+      "local_authz.owner_anchor",
+      "local_authz.permission",
+      "local_authz.role",
+      "local_authz.role_audit",
+      "local_authz.role_permission",
+      "local_usage.checkpoint",
+      "local_usage.raw",
+      "vx_provision.access_revision",
+      "vx_provision.app_instance",
+      "vx_provision.provision_anchor",
+      "vx_provision.provision_seq",
+      "vx_provision.webhook_delivery"
+    ],
+    "schemas": [
+      "karda_kb",
+      "local_authz",
+      "local_usage",
+      "vx_provision"
+    ]
+  },
+  "routes": [
+    {
+      "file": "portals/app/app/.well-known/vxture-tools/route.ts",
+      "url": "/.well-known/vxture-tools",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/access/route.ts",
+      "url": "/api/access",
+      "ownership": "fw-migration",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/channels/consumers/route.ts",
+      "url": "/api/channels/consumers",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/channels/route.ts",
+      "url": "/api/channels",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/configuration/route.ts",
+      "url": "/api/configuration",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/connectors/ingest/route.ts",
+      "url": "/api/connectors/ingest",
+      "ownership": "product-business",
+      "methods": [
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/connectors/route.ts",
+      "url": "/api/connectors",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/entitlement/route.ts",
+      "url": "/api/entitlement",
+      "ownership": "fw-migration",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/evaluation/route.ts",
+      "url": "/api/evaluation",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/evaluation/runs/route.ts",
+      "url": "/api/evaluation/runs",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/evaluation/sets/[setId]/questions/route.ts",
+      "url": "/api/evaluation/sets/[setId]/questions",
+      "ownership": "product-business",
+      "methods": [
+        "DELETE",
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/evaluation/sets/[setId]/run/route.ts",
+      "url": "/api/evaluation/sets/[setId]/run",
+      "ownership": "product-business",
+      "methods": [
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/evaluation/sets/route.ts",
+      "url": "/api/evaluation/sets",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/events/route.ts",
+      "url": "/api/events",
+      "ownership": "fw-migration",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/health/route.ts",
+      "url": "/api/health",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/home/route.ts",
+      "url": "/api/home",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/attachment/route.ts",
+      "url": "/api/kb/[id]/attachment",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/automatic-connectors/route.ts",
+      "url": "/api/kb/[id]/automatic-connectors",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/bindings/[bindingId]/revoke-preview/route.ts",
+      "url": "/api/kb/[id]/bindings/[bindingId]/revoke-preview",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/bindings/[bindingId]/route.ts",
+      "url": "/api/kb/[id]/bindings/[bindingId]",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/bindings/route.ts",
+      "url": "/api/kb/[id]/bindings",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/compile-profiles/route.ts",
+      "url": "/api/kb/[id]/compile-profiles",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/compile-tasks/route.ts",
+      "url": "/api/kb/[id]/compile-tasks",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/contributions/route.ts",
+      "url": "/api/kb/[id]/contributions",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/documents/[docId]/download/route.ts",
+      "url": "/api/kb/[id]/documents/[docId]/download",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/documents/[docId]/reprocess/route.ts",
+      "url": "/api/kb/[id]/documents/[docId]/reprocess",
+      "ownership": "product-business",
+      "methods": [
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/documents/[docId]/route.ts",
+      "url": "/api/kb/[id]/documents/[docId]",
+      "ownership": "product-business",
+      "methods": [
+        "DELETE",
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/documents/[docId]/verify/route.ts",
+      "url": "/api/kb/[id]/documents/[docId]/verify",
+      "ownership": "product-business",
+      "methods": [
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/documents/route.ts",
+      "url": "/api/kb/[id]/documents",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/entries/[entryId]/verify/route.ts",
+      "url": "/api/kb/[id]/entries/[entryId]/verify",
+      "ownership": "product-business",
+      "methods": [
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/folders/[folderId]/route.ts",
+      "url": "/api/kb/[id]/folders/[folderId]",
+      "ownership": "product-business",
+      "methods": [
+        "DELETE",
+        "PATCH"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/folders/route.ts",
+      "url": "/api/kb/[id]/folders",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/graph-center/route.ts",
+      "url": "/api/kb/[id]/graph-center",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/history/route.ts",
+      "url": "/api/kb/[id]/history",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/identity-center/route.ts",
+      "url": "/api/kb/[id]/identity-center",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/karda/route.ts",
+      "url": "/api/kb/[id]/karda",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/knowledge/route.ts",
+      "url": "/api/kb/[id]/knowledge",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/knowledge-package/route.ts",
+      "url": "/api/kb/[id]/knowledge-package",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/knowledge-sync/route.ts",
+      "url": "/api/kb/[id]/knowledge-sync",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/metadata-fields/route.ts",
+      "url": "/api/kb/[id]/metadata-fields",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/ocr-drafts/route.ts",
+      "url": "/api/kb/[id]/ocr-drafts",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/publish/route.ts",
+      "url": "/api/kb/[id]/publish",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/published-search/route.ts",
+      "url": "/api/kb/[id]/published-search",
+      "ownership": "product-business",
+      "methods": [
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/route.ts",
+      "url": "/api/kb/[id]",
+      "ownership": "product-business",
+      "methods": [
+        "DELETE",
+        "GET",
+        "PATCH"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/semantic/route.ts",
+      "url": "/api/kb/[id]/semantic",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/source-search/route.ts",
+      "url": "/api/kb/[id]/source-search",
+      "ownership": "product-business",
+      "methods": [
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/sources/route.ts",
+      "url": "/api/kb/[id]/sources",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/topic-knowledge/route.ts",
+      "url": "/api/kb/[id]/topic-knowledge",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/topics/route.ts",
+      "url": "/api/kb/[id]/topics",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/visual/export/route.ts",
+      "url": "/api/kb/[id]/visual/export",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/visual/image/route.ts",
+      "url": "/api/kb/[id]/visual/image",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/visual/preview/route.ts",
+      "url": "/api/kb/[id]/visual/preview",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/[id]/visual/route.ts",
+      "url": "/api/kb/[id]/visual",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/admin/seed-demo/route.ts",
+      "url": "/api/kb/admin/seed-demo",
+      "ownership": "product-business",
+      "methods": [
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/admin/seed-presets/route.ts",
+      "url": "/api/kb/admin/seed-presets",
+      "ownership": "product-business",
+      "methods": [
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/ask/route.ts",
+      "url": "/api/kb/ask",
+      "ownership": "product-business",
+      "methods": [
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/extraction/tick/route.ts",
+      "url": "/api/kb/extraction/tick",
+      "ownership": "product-business",
+      "methods": [
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/governance/queue/route.ts",
+      "url": "/api/kb/governance/queue",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/governance/sweep/route.ts",
+      "url": "/api/kb/governance/sweep",
+      "ownership": "product-business",
+      "methods": [
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/processing/tick/route.ts",
+      "url": "/api/kb/processing/tick",
+      "ownership": "product-business",
+      "methods": [
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/processing-templates/route.ts",
+      "url": "/api/kb/processing-templates",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/route.ts",
+      "url": "/api/kb",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/kb/search/route.ts",
+      "url": "/api/kb/search",
+      "ownership": "product-business",
+      "methods": [
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/knowledge/access/route.ts",
+      "url": "/api/knowledge/access",
+      "ownership": "fw-migration",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/knowledge/core/route.ts",
+      "url": "/api/knowledge/core",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/knowledge/supply/route.ts",
+      "url": "/api/knowledge/supply",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts",
+      "url": "/api/knowledge/workbench/[realm]/[stamp]/[kind]",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/knowledge-operations/route.ts",
+      "url": "/api/knowledge-operations",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/knowledge-pilots/route.ts",
+      "url": "/api/knowledge-pilots",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/knowledge-push/route.ts",
+      "url": "/api/knowledge-push",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/knowledge-rollout/route.ts",
+      "url": "/api/knowledge-rollout",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/knowledge-services/invoke/route.ts",
+      "url": "/api/knowledge-services/invoke",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": true
+    },
+    {
+      "file": "portals/app/app/api/knowledge-services/route.ts",
+      "url": "/api/knowledge-services",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": true
+    },
+    {
+      "file": "portals/app/app/api/knowledge-subscriptions/route.ts",
+      "url": "/api/knowledge-subscriptions",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/mcp/route.ts",
+      "url": "/api/mcp",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": true
+    },
+    {
+      "file": "portals/app/app/api/operations/configuration/route.ts",
+      "url": "/api/operations/configuration",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/operations/execution/route.ts",
+      "url": "/api/operations/execution",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/operations/knowledge-core/route.ts",
+      "url": "/api/operations/knowledge-core",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/operations/knowledge-supply/route.ts",
+      "url": "/api/operations/knowledge-supply",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/operations/management/route.ts",
+      "url": "/api/operations/management",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/operations/route.ts",
+      "url": "/api/operations",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/operations/source/route.ts",
+      "url": "/api/operations/source",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/overview/route.ts",
+      "url": "/api/overview",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/pipeline/rebuild/route.ts",
+      "url": "/api/pipeline/rebuild",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/pipeline/route.ts",
+      "url": "/api/pipeline",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/pipeline/tasks/[id]/route.ts",
+      "url": "/api/pipeline/tasks/[id]",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/pipeline/tasks/route.ts",
+      "url": "/api/pipeline/tasks",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/platform/member-roles/route.ts",
+      "url": "/api/platform/member-roles",
+      "ownership": "fw-migration",
+      "methods": [
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/platform/members/route.ts",
+      "url": "/api/platform/members",
+      "ownership": "fw-migration",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/platform/owner-bootstrap/route.ts",
+      "url": "/api/platform/owner-bootstrap",
+      "ownership": "fw-migration",
+      "methods": [
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/production-center/route.ts",
+      "url": "/api/production-center",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/public-knowledge/original/route.ts",
+      "url": "/api/public-knowledge/original",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": true
+    },
+    {
+      "file": "portals/app/app/api/public-knowledge/route.ts",
+      "url": "/api/public-knowledge",
+      "ownership": "product-business",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "retirementMarker": true
+    },
+    {
+      "file": "portals/app/app/api/ready/route.ts",
+      "url": "/api/ready",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/shell/route.ts",
+      "url": "/api/shell",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/status/route.ts",
+      "url": "/api/status",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/tools/[tool]/route.ts",
+      "url": "/api/tools/[tool]",
+      "ownership": "product-business",
+      "methods": [
+        "POST"
+      ],
+      "retirementMarker": true
+    },
+    {
+      "file": "portals/app/app/api/tools/catalog/route.ts",
+      "url": "/api/tools/catalog",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/usage/flush/route.ts",
+      "url": "/api/usage/flush",
+      "ownership": "fw-migration",
+      "methods": [
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/visual-knowledge/route.ts",
+      "url": "/api/visual-knowledge",
+      "ownership": "product-business",
+      "methods": [
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/webhooks/vxture/route.ts",
+      "url": "/api/webhooks/vxture",
+      "ownership": "fw-migration",
+      "methods": [
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/api/workspace/search/route.ts",
+      "url": "/api/workspace/search",
+      "ownership": "product-business",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/auth/backchannel-logout/route.ts",
+      "url": "/auth/backchannel-logout",
+      "ownership": "fw-migration",
+      "methods": [
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/auth/callback/route.ts",
+      "url": "/auth/callback",
+      "ownership": "fw-migration",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/auth/dev-login/route.ts",
+      "url": "/auth/dev-login",
+      "ownership": "fw-migration",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/auth/login/route.ts",
+      "url": "/auth/login",
+      "ownership": "fw-migration",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/auth/logout/route.ts",
+      "url": "/auth/logout",
+      "ownership": "fw-migration",
+      "methods": [
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/auth/session/route.ts",
+      "url": "/auth/session",
+      "ownership": "fw-migration",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/operations/auth/backchannel-logout/route.ts",
+      "url": "/operations/auth/backchannel-logout",
+      "ownership": "fw-migration",
+      "methods": [
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/operations/auth/callback/route.ts",
+      "url": "/operations/auth/callback",
+      "ownership": "fw-migration",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/operations/auth/login/route.ts",
+      "url": "/operations/auth/login",
+      "ownership": "fw-migration",
+      "methods": [
+        "GET"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/operations/auth/logout/route.ts",
+      "url": "/operations/auth/logout",
+      "ownership": "fw-migration",
+      "methods": [
+        "POST"
+      ],
+      "retirementMarker": false
+    },
+    {
+      "file": "portals/app/app/provisioning/webhook/route.ts",
+      "url": "/provisioning/webhook",
+      "ownership": "fw-migration",
+      "methods": [
+        "POST"
+      ],
+      "retirementMarker": false
+    }
+  ],
+  "fileDigests": [
+    {
+      "file": ".github/workflows/ci.yml",
+      "sha256": "47c2818138a32a00dccd766c756f4f5e187e1bf67f25410c76a762c1d0319cd3"
+    },
+    {
+      "file": "deploy/database/ddl/00_baseline.sql",
+      "sha256": "190227119a3e5618c792976b684802c506dc98caf23c1a986e83edd774695a7d"
+    },
+    {
+      "file": "deploy/database/ddl/98_column_locks.sql",
+      "sha256": "86d586ae4d0e023eed30fcb1b834716f08f6135bd3f032acf9ba07544b29169e"
+    },
+    {
+      "file": "package.json",
+      "sha256": "3dc1afbc4fe8f5d7d50a61c94285141b3132d62be6e08c88dc27cefa3fcf5230"
+    },
+    {
+      "file": "pnpm-lock.yaml",
+      "sha256": "1cb8194ba9cfc2b7e3be25a63d3245fce7146bd9e75b9f6f81da287b7eb72e43"
+    },
+    {
+      "file": "portals/app/app/(portal)/evaluation/evaluation-client.tsx",
+      "sha256": "82347e6fcfff7239b4bdd89d0393b05255ae0f44f8d1d532f521ecc44c7c0dc6"
+    },
+    {
+      "file": "portals/app/app/(portal)/evaluation/page.tsx",
+      "sha256": "9ce5a83a27d878efadcb5df886c345cbb66cb8678acf2989aad535d9a46a0c3b"
+    },
+    {
+      "file": "portals/app/app/(portal)/evaluation/queue/page.tsx",
+      "sha256": "5bc15d4c09d988d520cac25b19bfe9674e56ff594986c5fc664be30f2a0b92f3"
+    },
+    {
+      "file": "portals/app/app/(portal)/evaluation/queue/queue-client.tsx",
+      "sha256": "598fe95d8cc4843a002ed35690cc394036ab513ed4f0bf850ead31cb071d0371"
+    },
+    {
+      "file": "portals/app/app/(portal)/evaluation/sets/page.tsx",
+      "sha256": "cd3bba06dd61f968a7fb73edf88912e5519970000277fd38c0cd231744c9b8ca"
+    },
+    {
+      "file": "portals/app/app/(portal)/evaluation/sets/sets-client.tsx",
+      "sha256": "1a14f9572f5036f0a735653753e841f7b4401ab9ac89fd0326b2eac427831268"
+    },
+    {
+      "file": "portals/app/app/.well-known/vxture-tools/route.ts",
+      "sha256": "bca1aa722591263126908031fcfb762b7d067e28967d41e14290fce488aa3eaf"
+    },
+    {
+      "file": "portals/app/app/_shell/nav.ts",
+      "sha256": "f519a8e362e251187b070f219e5fd19c8b2d77ef2d631f0b807a17c1dbc2e88e"
+    },
+    {
+      "file": "portals/app/app/access/product-gate.tsx",
+      "sha256": "601f32b5df5802fbce710024b669138780e838e9abdf775abf44ed4cc4e73082"
+    },
+    {
+      "file": "portals/app/app/api/access/route.ts",
+      "sha256": "f710ba31da04409094d9edfcc8c07abb0b64c3d01abc42e7b4ca07a454d4ad18"
+    },
+    {
+      "file": "portals/app/app/api/configuration/route.ts",
+      "sha256": "121a6d7701e7d4293307fd07b6803bdc3ce3387642322d7ff53b094ba6a3a207"
+    },
+    {
+      "file": "portals/app/app/api/entitlement/route.ts",
+      "sha256": "560174ffb5dd2034145ed8649610eb327d7d6238176fb82042590e07be7cde37"
+    },
+    {
+      "file": "portals/app/app/api/evaluation/route.ts",
+      "sha256": "435afbeebf7aeeae6f4cc54d36d590696f447a51b885dadfeba54835d94dfff4"
+    },
+    {
+      "file": "portals/app/app/api/evaluation/sets/route.ts",
+      "sha256": "e8f0bf8e4b02b52e306255d2a1f86b10a6f4d01bd81bbd46183a7595f72668a4"
+    },
+    {
+      "file": "portals/app/app/api/kb/governance/queue/route.ts",
+      "sha256": "e6c39e29a3e54fa9d8d5e34eced193076662b9ea3ef56faad87e6e1711b05a25"
+    },
+    {
+      "file": "portals/app/app/api/knowledge-services/invoke/route.ts",
+      "sha256": "962ca8e9662a7e9780e55dbb9c2c793a010c9a5372300b9a8ca45939aa684990"
+    },
+    {
+      "file": "portals/app/app/api/knowledge/supply/route.ts",
+      "sha256": "94a3ccac8d6275b778f7fe484178cc631580a42ca4205b48d1c6044e3dda8683"
+    },
+    {
+      "file": "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts",
+      "sha256": "70cea07e602e6710176ed22301c589fba1425391552adf2c511729480eaa4075"
+    },
+    {
+      "file": "portals/app/app/api/mcp/route.ts",
+      "sha256": "d06acd459997816899771e9b42435949489f4e8ffbb5e0e1ea03473ba1e5f454"
+    },
+    {
+      "file": "portals/app/app/api/operations/configuration/route.ts",
+      "sha256": "d1b35ab2969b74b4dfe6e16efb92541a40e17801f543ab3a0bd7e16bcc12de05"
+    },
+    {
+      "file": "portals/app/app/api/operations/execution/route.ts",
+      "sha256": "aed0d127ab75c6316b4a7c3a65a39a58150f92c1c4fba4e50574d7d309f3b3d6"
+    },
+    {
+      "file": "portals/app/app/api/operations/management/route.ts",
+      "sha256": "4e46784ae7ce993a644843bf96c875a4016df490e0520460a5f64c534a31f33e"
+    },
+    {
+      "file": "portals/app/app/api/platform/members/route.ts",
+      "sha256": "2b8204a63253ff9f8b3fe55e29aff6d27c6ac7556dd818d71e1c890e10b765b0"
+    },
+    {
+      "file": "portals/app/app/api/tools/[tool]/route.ts",
+      "sha256": "4bdbb44b000e2bdd0487f5b1d58c2611d1491cfff425ac2e923c7aed0ea3640b"
+    },
+    {
+      "file": "portals/app/app/authz/store.ts",
+      "sha256": "b956e125244b873084d215df1f67b43ea748d2630d493ad1b91cb157135eb7ed"
+    },
+    {
+      "file": "portals/app/app/entitlement/resolver.ts",
+      "sha256": "c3ed576e4df6c0e5c221c6be07883c9ef7a3bd2fc692f16d081e907352ea88ef"
+    },
+    {
+      "file": "portals/app/app/kb/configuration/configuration-postgres.test.ts",
+      "sha256": "933eb3696757c80ba34c7e6a2c45cf3a555dd88b9032fffb962eda1374e910ac"
+    },
+    {
+      "file": "portals/app/app/kb/configuration/contract.test.ts",
+      "sha256": "270175c62a0b4e42d24fe9df8adb40d8e2b10783c77a6964678ded9e994bfa93"
+    },
+    {
+      "file": "portals/app/app/kb/configuration/contract.ts",
+      "sha256": "2aec59a47dcda1a7ad2c50a1666215d015013b698bceff7701f8c3f3200bb0aa"
+    },
+    {
+      "file": "portals/app/app/kb/configuration/panel.tsx",
+      "sha256": "bf9e3e2a6a5cd3e3f6df336721ae1101ccc7cb34fd2be7978eec499008ad401e"
+    },
+    {
+      "file": "portals/app/app/kb/configuration/runtime.ts",
+      "sha256": "106efa184fb19fce05b634ea182befece4785199a34c36c13de5209a82b83c83"
+    },
+    {
+      "file": "portals/app/app/kb/configuration/service.ts",
+      "sha256": "26ea4b371564026b6212f7df5d8e7a32450069d9df256018547d2800044a18f9"
+    },
+    {
+      "file": "portals/app/app/kb/connectors/automatic/scanner.ts",
+      "sha256": "9ba2bd473eabe259416f585eff5f1b0835c209957b8f59b33555a1754f32e800"
+    },
+    {
+      "file": "portals/app/app/kb/core/actors.ts",
+      "sha256": "1f807382c6f713278f3e11ac1c577531daece6799557d0e81dc5d4e33c6b076d"
+    },
+    {
+      "file": "portals/app/app/kb/core/collaboration.ts",
+      "sha256": "1adee497fbc4718d641d2b05eb72220544cb5ac6ef0fd9717941257221ee6c81"
+    },
+    {
+      "file": "portals/app/app/kb/core/connector-form.tsx",
+      "sha256": "2508d4c2354f2362a00b49c56c91d98a195c00b36ff766deb97a4d2c9a2e339f"
+    },
+    {
+      "file": "portals/app/app/kb/core/contract.ts",
+      "sha256": "2b4acbf4c54f99894cae91471e3d64acec5d83abcfd82c23d1713c04dc7df8c4"
+    },
+    {
+      "file": "portals/app/app/kb/core/contributions.ts",
+      "sha256": "3da479e29848687dcb39aad53560942a9895f6aab44bde7dfb24b8545b684823"
+    },
+    {
+      "file": "portals/app/app/kb/core/core-postgres.test.ts",
+      "sha256": "7b65975aad469e30c3c699c45215ef78eebfebdc6dbd016ecb2d840c3ee66557"
+    },
+    {
+      "file": "portals/app/app/kb/core/execution.ts",
+      "sha256": "29e19fe9b0587b97078e81cf767bbf68af717935537592b914a4b06807e047c4"
+    },
+    {
+      "file": "portals/app/app/kb/core/governance-postgres.test.ts",
+      "sha256": "f08f66caf532d4474e3f45d5039fcf3be9bde0dcbb8d450b59f98ab0bbc1fc57"
+    },
+    {
+      "file": "portals/app/app/kb/core/legacy.ts",
+      "sha256": "285f35885d24b999ebcb7bce5d8806c30bda54047d97769f22dca81049663286"
+    },
+    {
+      "file": "portals/app/app/kb/core/native-candidates.test.ts",
+      "sha256": "7d2b75eab62104387344977314809b61c8f53c9f4b43615e5d0f51cb13c7e7f2"
+    },
+    {
+      "file": "portals/app/app/kb/core/operations-model.test.ts",
+      "sha256": "034408924e2bf38b85be86e9f1237337f9200dd0ca3a5e4648e3409d80f658bf"
+    },
+    {
+      "file": "portals/app/app/kb/core/operations-model.ts",
+      "sha256": "f8809dfb8fbafae542db95e193f622a207db31b62639378110f694e59c89ffa7"
+    },
+    {
+      "file": "portals/app/app/kb/core/operations-runos.test.ts",
+      "sha256": "cb457b1f80d05cf991d6b7954d0b82b2e307df5c72bd1cd2d7f4aed8c9035ee0"
+    },
+    {
+      "file": "portals/app/app/kb/core/operations-runos.ts",
+      "sha256": "c8ebaa05cb1c168b22d159c3692fe1ec2e831d3d9af44c16ce9c4ed34d70d252"
+    },
+    {
+      "file": "portals/app/app/kb/core/production-postgres.test.ts",
+      "sha256": "20d691181c31a43e419ba78365dee0306f0bbb7cec036bd12bf3148cbca2fb93"
+    },
+    {
+      "file": "portals/app/app/kb/core/production-store.ts",
+      "sha256": "5e9957a8bee11ee75b8911fcb6d68e179169e3d001c8ead32363a65f3419c2c8"
+    },
+    {
+      "file": "portals/app/app/kb/core/production-worker.ts",
+      "sha256": "281493d68e5c9e584f55f752102a75a1d8ad7e15a0b86222bd5ba7d2fb57c305"
+    },
+    {
+      "file": "portals/app/app/kb/core/production.ts",
+      "sha256": "739484c4c59f06053b52d71cf018bbb89faaa1662a949edecd1d4e77ccf6421d"
+    },
+    {
+      "file": "portals/app/app/kb/core/proposal-input.ts",
+      "sha256": "07a28f3ede14a01b16d959704e56bd4764b3e1e02f43e89e89b7892782ec4542"
+    },
+    {
+      "file": "portals/app/app/kb/core/provenance.ts",
+      "sha256": "c01348bd14b75633c8b0d317a6e41cde3ab47602bd48c9e87d04745aa6cf87fe"
+    },
+    {
+      "file": "portals/app/app/kb/core/publication.ts",
+      "sha256": "d7aab5e31d762155aec2eddee822404e574ae2c3c767efdba9b559729f650f27"
+    },
+    {
+      "file": "portals/app/app/kb/core/push-panel.tsx",
+      "sha256": "124da97e0e079857b05bb6d848a0e43be9b1b8ccdc1b3018b8b7b815d7a05e83"
+    },
+    {
+      "file": "portals/app/app/kb/core/push.ts",
+      "sha256": "32bbbf3234503ac2142ff0fb8b67734669d650915f52740a1e83d025efdb8007"
+    },
+    {
+      "file": "portals/app/app/kb/core/repository.ts",
+      "sha256": "aefe4d80821dbdbe8c59d4088a5cb6333dabfb74e5564abc96d8571cdd1d3dc1"
+    },
+    {
+      "file": "portals/app/app/kb/core/review-policy.test.ts",
+      "sha256": "b4cb695977537bbd7b546b33b20aefc41034a2ffb1b99a3af34f32342d687683"
+    },
+    {
+      "file": "portals/app/app/kb/core/review-policy.ts",
+      "sha256": "d4a58ba2c3e934a9f0169087109e9cfb2eeb190c416d7ebe064c8e007831f6a7"
+    },
+    {
+      "file": "portals/app/app/kb/core/runtime.ts",
+      "sha256": "e088000d5d3b462cdd7d00e4e0c622b72e7577f71cd3b793c055353d87440bf6"
+    },
+    {
+      "file": "portals/app/app/kb/core/semantic-adapters.ts",
+      "sha256": "fa98015bab7e01bed34ec95fe51a79443f0524b7e7225bfdf887c8b5f6c43964"
+    },
+    {
+      "file": "portals/app/app/kb/core/semantic-index.ts",
+      "sha256": "29f34fd5db5283ecfe64e5a806d5eb39d082fae7f763156bb64a9bc08e0a6fa9"
+    },
+    {
+      "file": "portals/app/app/kb/core/semantic-services.ts",
+      "sha256": "f473fa5fee4a14d1ed164536384f060f90e16e56272ae573e4906250a46500a5"
+    },
+    {
+      "file": "portals/app/app/kb/core/semantic-snapshot.ts",
+      "sha256": "7220573a9e12f42f56f814787115546cff89ffd6b3dd71cd885d92ac34eccbb4"
+    },
+    {
+      "file": "portals/app/app/kb/core/semantic.ts",
+      "sha256": "82c8f24988755c42d95c9517749e447dddcaad476a9a6aa7d65ef4b0ddaf735d"
+    },
+    {
+      "file": "portals/app/app/kb/core/service.ts",
+      "sha256": "b869c8f0473b5636cf9ef2d38fd79d6ff1dd1fa3158919ea1dfe9c29535c7dcb"
+    },
+    {
+      "file": "portals/app/app/kb/core/storage.ts",
+      "sha256": "a54384869dec7533bbdca372490dae2e3d95a1cb0fb509bbe1e6d512126e3b0e"
+    },
+    {
+      "file": "portals/app/app/kb/core/visual-panel.tsx",
+      "sha256": "14805de38d8b6bdd2160efdc943bc77447cb7ec8ab1a5b89bd8ae1b3620cbf57"
+    },
+    {
+      "file": "portals/app/app/kb/core/visual.ts",
+      "sha256": "1654f7172b82b7814b03bf4960080f707ca35047093d060cd73222709d2e096c"
+    },
+    {
+      "file": "portals/app/app/kb/core/workbench-selection.test.ts",
+      "sha256": "925483080ab0e6f2818b3c1ebc9ee79ff6a6b8d0ad5ca1e094c353d8cac97007"
+    },
+    {
+      "file": "portals/app/app/kb/core/workspace.tsx",
+      "sha256": "4c59ad994fa4bddca6f12a2ea7fb0aa25b9dccdb23b1468fce771c853da45e64"
+    },
+    {
+      "file": "portals/app/app/kb/evaluation/runner.test.ts",
+      "sha256": "3142481b9308e11e937403f56a328af1ec4941f8acda875260158af45645091a"
+    },
+    {
+      "file": "portals/app/app/kb/evaluation/runner.ts",
+      "sha256": "571b5b4008e8cb9a82c4f812a6f674e71bcdfb87c067e94d166c07f77ad1acd5"
+    },
+    {
+      "file": "portals/app/app/kb/governance/queue-read.test.ts",
+      "sha256": "f5ea67e684905c0b90e8acd5777e739c3761f7b0bcc293ebc2c52fe8810c089b"
+    },
+    {
+      "file": "portals/app/app/kb/graph/client.ts",
+      "sha256": "605e0e9f029d4cb1017a97b86f0c98ac2c624bf9385233c488d7756241b90117"
+    },
+    {
+      "file": "portals/app/app/kb/graph/runtime.ts",
+      "sha256": "da521a1fdced589b87311ca4acd8c2dfdde77666ca577005f1c3be3171123499"
+    },
+    {
+      "file": "portals/app/app/kb/identity/engine.ts",
+      "sha256": "bea66604ec480969052a9efc189d2b427f51d001319665f62dd614b80592c2b5"
+    },
+    {
+      "file": "portals/app/app/kb/identity/identity.test.ts",
+      "sha256": "ca1b4375a2b82abbff7c695ddda4a15460ab97b30a5dcae8844c8d0ad561b3fc"
+    },
+    {
+      "file": "portals/app/app/kb/identity/store.ts",
+      "sha256": "e399f70f79bc31f88ec5efc18b5f427d5d568417ab1e5cf8bd0b8feaf50d40de"
+    },
+    {
+      "file": "portals/app/app/kb/mcp/supply-request.ts",
+      "sha256": "8e5b65bdcf422067e956b3a7d0244c4ac7bc910f05e7234a838dddbd86fd9051"
+    },
+    {
+      "file": "portals/app/app/kb/push/push.test.ts",
+      "sha256": "f8b77340eb3b83db47558144893a4e07dab18d5332f19ca9d0a8acf8740c9c2b"
+    },
+    {
+      "file": "portals/app/app/kb/push/runtime.ts",
+      "sha256": "d4781f6e79a9f04fbe225e24077d6f4ed8d3787f73bb1768af1dfdced50efe3d"
+    },
+    {
+      "file": "portals/app/app/kb/push/store.ts",
+      "sha256": "63ecec4b200cd7fc8a9ece1c011a3b58279d9a862f545b13f740cea41de0dc1d"
+    },
+    {
+      "file": "portals/app/app/kb/push/worker.ts",
+      "sha256": "d01f1c2b8b89ae05017b8cdfb9e2c8406fddd8101d727c3b1d59554b91dd4123"
+    },
+    {
+      "file": "portals/app/app/kb/semantic/compiler.test.ts",
+      "sha256": "b6a50cd3753aa9db2183282601ad26d901aed50a0c0a712777960a8a12a8f2c9"
+    },
+    {
+      "file": "portals/app/app/kb/semantic/compiler.ts",
+      "sha256": "073257a4f60a94c69351b2097b3e88cd6efd57fdd69d64a5b724d669cf5695b4"
+    },
+    {
+      "file": "portals/app/app/kb/semantic/knowledge-package.test.ts",
+      "sha256": "7f7173848c35eb66e5ca72cf9349ec0d5cf1d561a20e48a279d277255f5bdb7c"
+    },
+    {
+      "file": "portals/app/app/kb/semantic/knowledge-package.ts",
+      "sha256": "f50a8e13f0a16cc95d35a86fd2e2fa9f6e0164c7d32b9217724c493714172d4d"
+    },
+    {
+      "file": "portals/app/app/kb/semantic/rdf-projection.test.ts",
+      "sha256": "99f4f22e8774b4286db3d737ff4475816864e383a2c6db7c2c76ac3f56e00882"
+    },
+    {
+      "file": "portals/app/app/kb/semantic/store-postgres.ts",
+      "sha256": "a4e7d491aff1edc5501c476a72a415f192f4c9c341b18eac38cfb1f8bc21d2cd"
+    },
+    {
+      "file": "portals/app/app/kb/semantic/subscription-delivery.test.ts",
+      "sha256": "4043cb5e50d631d1e080a23c668efb8512485f77ccaf9d232e63c25ce179daaf"
+    },
+    {
+      "file": "portals/app/app/kb/semantic/subscription-delivery.ts",
+      "sha256": "c8074b33eee2fe05502b5403f6c648161d4a681da1ce01604598fea91240d6ed"
+    },
+    {
+      "file": "portals/app/app/kb/semantic/subscription.test.ts",
+      "sha256": "8cbf020f545bb6ef57c8e6f058c60bee0f65c2d24cee7e7df860587bd65af9b2"
+    },
+    {
+      "file": "portals/app/app/kb/semantic/subscription.ts",
+      "sha256": "776617d870790e1ccd9d36e2211eb953a0b854ef576ea0072b8b13ad0b8b4d7d"
+    },
+    {
+      "file": "portals/app/app/kb/semantic/topic-dossier.test.ts",
+      "sha256": "9535ce56bb47041db6c0feb27fd4b444d5b5d9b9c252a33c0c4ff9127c93cd5a"
+    },
+    {
+      "file": "portals/app/app/kb/semantic/topic-dossier.ts",
+      "sha256": "0b1403315bc3def900cc082b6d7c512d0b870d9fc8a9f383778bb99c168bac7b"
+    },
+    {
+      "file": "portals/app/app/kb/semantic/topic-export.test.ts",
+      "sha256": "739c2bc5c0684824dc092a93708997e78af58cd92bca89d49afd4ce5ebe09475"
+    },
+    {
+      "file": "portals/app/app/kb/semantic/topic-summary.test.ts",
+      "sha256": "45478451cd26b671ff5ecb4a73fa8ff285a1ce0223c87acd31c9564338866fb7"
+    },
+    {
+      "file": "portals/app/app/kb/semantic/topic-summary.ts",
+      "sha256": "c791b34636a90f6af77d607bcaeb352eb9c4e0293accca18d878eff01e4f63e5"
+    },
+    {
+      "file": "portals/app/app/kb/services/context-engine.ts",
+      "sha256": "b84a61d71e23261d3eaec5a4d261bbfa775478b2967cf542704d25d2206be80c"
+    },
+    {
+      "file": "portals/app/app/kb/services/context.test.ts",
+      "sha256": "4c381e66b03bfa205b22e412142ca249d6301843207e83c5578ad6307293e67f"
+    },
+    {
+      "file": "portals/app/app/kb/storage/gauge.ts",
+      "sha256": "abb188f8cfc2c3dc1be7406ce7b5528fb6a198c9be2c8e7d9e583ce339455e45"
+    },
+    {
+      "file": "portals/app/app/kb/storage/inventory-recovery.test.ts",
+      "sha256": "eba83719a3fcd3e1af546fc4b72c42f2e8d0782a95799c198a0fa17e07d22bbb"
+    },
+    {
+      "file": "portals/app/app/kb/storage/inventory-recovery.ts",
+      "sha256": "4ccd81ff65e723787bdaa23ddcc3ffe5e61a56646710f8b760d6399aa3b85998"
+    },
+    {
+      "file": "portals/app/app/kb/storage/objectstore.ts",
+      "sha256": "907e8cec0271f96cdfcfe15ce9c0e2b6333f541e276c734636b3c47ba89ec0d9"
+    },
+    {
+      "file": "portals/app/app/kb/storage/reservations-postgres.test.ts",
+      "sha256": "245cad39a86b798917f41fe0656669c9b1b1ed598325fd13443ecce3887d5d86"
+    },
+    {
+      "file": "portals/app/app/kb/storage/worker.ts",
+      "sha256": "9c745de330e7cc53a05b39861ebc6ef713c00e735cdb59bacd0e62e3e9bd3320"
+    },
+    {
+      "file": "portals/app/app/kb/supply/contract.test.ts",
+      "sha256": "7c8ad00e15d68c6c21a80e52b568d167a230b4dc64c05d4a2154a491850282f2"
+    },
+    {
+      "file": "portals/app/app/kb/supply/contract.ts",
+      "sha256": "425cda0a501218500dff7a8a8140e0da52f21e0a3023912f48fc2afbd080e764"
+    },
+    {
+      "file": "portals/app/app/kb/supply/execute.ts",
+      "sha256": "7148a3e1192b8224f30b8d312e28948f09ae0bf67ed1a292332837b11c28f428"
+    },
+    {
+      "file": "portals/app/app/kb/supply/identity.ts",
+      "sha256": "7c261052b0c3800edd4ce07b5fa8aac58940e1d17215b1710524c1b2364d2069"
+    },
+    {
+      "file": "portals/app/app/kb/supply/management.ts",
+      "sha256": "a0beae971ec0ed526c6a6da26f1234348030dec40c7d9b82e7eca0c1205b2f89"
+    },
+    {
+      "file": "portals/app/app/kb/supply/panel.tsx",
+      "sha256": "bf388df5dca45bfc695cfc3bc8156cf601e81d0480c9a944dc0c36d59cf5a243"
+    },
+    {
+      "file": "portals/app/app/kb/supply/resolve.ts",
+      "sha256": "47a47acc02815461c732f8872995821f957e8dcef7b9b43e5f805847a847583c"
+    },
+    {
+      "file": "portals/app/app/kb/supply/supply-postgres.test.ts",
+      "sha256": "27006122ba98e8b8f6cfac604fdac3d50dac333ef945ecf2105c0e0b3809bbbf"
+    },
+    {
+      "file": "portals/app/app/kb/supply/tool.ts",
+      "sha256": "9e60eca45ebd61932c4a7c00037d7868e77ed7cdd4c665899899b83b860df893"
+    },
+    {
+      "file": "portals/app/app/kb/tools/gateway.ts",
+      "sha256": "2397278c84573082c5c396470ebc9038dbdb24d2cac79604bda43d5f5ae2e043"
+    },
+    {
+      "file": "portals/app/app/kb/tools/supply-ledger.test.ts",
+      "sha256": "538193b9638cd29446b0fc14287d6b781e24150ea73a062dbfac6c799a80d22f"
+    },
+    {
+      "file": "portals/app/app/kb/visual/source.ts",
+      "sha256": "488a85321660a22d0b20d5a0515c8f9baf6c23afbc50e7b5948a5903dcf0bf5a"
+    },
+    {
+      "file": "portals/app/app/kb/workbench/context.ts",
+      "sha256": "9cf2434cfe4a7fc83404d1399d3da4a13b190c40c3e7a170a22c1d4c7a829e01"
+    },
+    {
+      "file": "portals/app/app/kb/workbench/dashboard.tsx",
+      "sha256": "94d3d0fdf99994a05d3e663bc3b7f62be62f56a1be1e745fd5b056031b909543"
+    },
+    {
+      "file": "portals/app/app/kb/workbench/mcp-auth.test.ts",
+      "sha256": "d56fec417b7c7acff27351710f2907583c1cbff56b156a65c6383b8666dcbd07"
+    },
+    {
+      "file": "portals/app/app/kb/workbench/s2s-tenant.test.ts",
+      "sha256": "a4198b47f455dfb1bab08c93640d70410ba09643bd8db4071e5559c33f5fae79"
+    },
+    {
+      "file": "portals/app/app/knowledge/[[...path]]/page.tsx",
+      "sha256": "ae3e6b9e42ae9b82a6318749e5da04483af664d7222e38a43afa3e13aef9fb9f"
+    },
+    {
+      "file": "portals/app/app/operations/audit/page.tsx",
+      "sha256": "bf7dc684ae5244899642dd01dee43386510f1d216b40f20beab3af3e1fda3c81"
+    },
+    {
+      "file": "portals/app/app/operations/diagnostics/page.tsx",
+      "sha256": "47cf5e3802c15079eff7b49b89678a3ace5a60fa8c956fef1ffd186d5cbbcbdc"
+    },
+    {
+      "file": "portals/app/app/operations/execution/page.tsx",
+      "sha256": "66049229233e597f19e2536353b3ac6b70e8103da32a625a2d80bee3d4ace3de"
+    },
+    {
+      "file": "portals/app/app/operations/gate/page.tsx",
+      "sha256": "5c12c11871235b0247ce46e90a52d4f085c7dabe46dd36c6d47e17bdb82b4fd9"
+    },
+    {
+      "file": "portals/app/app/operations/knowledge/page.tsx",
+      "sha256": "97f10b4b6f63b5e4899070e15e96d8544c801bcbc05ec5dfac692c7e2e913f03"
+    },
+    {
+      "file": "portals/app/app/operations/lib/access.ts",
+      "sha256": "344063c790e066002f828dc3ab1bce29b43bef703a7d31e49101764a00df1702"
+    },
+    {
+      "file": "portals/app/app/operations/lib/authority.test.ts",
+      "sha256": "7d3aeca8f97c99f85d25c18204f4bbb5e1553e694128e11013a4f896d5937dc4"
+    },
+    {
+      "file": "portals/app/app/operations/lib/execution-client.test.ts",
+      "sha256": "339d930d12b977ec1bed32ea617e9c7931a9ff85916dd3daa8d96d4b831e99f9"
+    },
+    {
+      "file": "portals/app/app/operations/lib/execution-client.ts",
+      "sha256": "1652f5b2eb189c4344bdf0211838330407ac3c7650842f675b264adb63aa27e6"
+    },
+    {
+      "file": "portals/app/app/operations/lib/roles-postgres.test.ts",
+      "sha256": "8fb5688e3344b38b03dfddaf4562cb7e3de3e0e6c53f4975e37d8d9eb5b99b0c"
+    },
+    {
+      "file": "portals/app/app/operations/lib/roles.ts",
+      "sha256": "52c46b8cfb496a13f4e31a834b1d0a671b85c993f4baa2e21423d4367fc9ce46"
+    },
+    {
+      "file": "portals/app/app/operations/lib/worker.ts",
+      "sha256": "f3e685e6ac6d3a92ebdaa7e5cc1e84c99558c952d8a61869033d019ac6461348"
+    },
+    {
+      "file": "portals/app/app/operations/members/page.tsx",
+      "sha256": "b1f2600a1b2d23d38fbb1ea5c4bbfd65065beeb4664f12b7061aff8d4a40e953"
+    },
+    {
+      "file": "portals/app/app/operations/page.tsx",
+      "sha256": "eacd637d16df0edfd34a210ae35b00860c3e0fb7cffd547614207635f0d72ce4"
+    },
+    {
+      "file": "portals/app/app/operations/settings/page.tsx",
+      "sha256": "d68addcf7ace6ca9901a7c79fac9a3713aa4434e59b93ab6cfd9975d2a68e6dd"
+    },
+    {
+      "file": "portals/app/app/platform/admission.test.ts",
+      "sha256": "e6908972ac4b55fa0a4470c1e603ce8ac05d84ef9e6b45e2e17adca598fe29d6"
+    },
+    {
+      "file": "portals/app/app/platform/admission.ts",
+      "sha256": "c9f445ce04772be83108d369d25bf7047f7c66d2f0fe30e0777a952b3a004730"
+    },
+    {
+      "file": "portals/app/app/provisioning/lib/reconcile.ts",
+      "sha256": "c64eae6b10604ea89a0bc2e5fdedace7bbc56e32b7ce09f7f421984802ee4f5c"
+    },
+    {
+      "file": "portals/app/app/usage/lib/flush.test.ts",
+      "sha256": "48db2d02583420e8a361d9af131945ed36c38efa2f3c9bbda379ec9b09cb0fa4"
+    },
+    {
+      "file": "portals/app/app/usage/lib/worker.ts",
+      "sha256": "63e743c11312434e08bd14f90a5c31544759cedf34a4eb24249214f96963ccb9"
+    },
+    {
+      "file": "portals/app/instrumentation.ts",
+      "sha256": "d72f803254ff48ce82551160fb5cbd5a58b749df2a130de2b3ae96e269525d8e"
+    },
+    {
+      "file": "portals/app/package.json",
+      "sha256": "e9cff355b2461a24be6db4f4d01e7938735610d4e3c41ad72d837ddb79488fd1"
+    },
+    {
+      "file": "portals/app/prisma/schema.prisma",
+      "sha256": "8844568a3d5f27d0f66e7c3fc60eb9e89b22169f2b8ce18508100ef97af4833f"
+    },
+    {
+      "file": "scripts/knowledge/audit-refactor-baseline.mjs",
+      "sha256": "1547b698a6540f870f75d2a54640d086c69798e36d08512bdc513d1970795519"
+    },
+    {
+      "file": "scripts/knowledge/audit-refactor-baseline.test.mjs",
+      "sha256": "c02a3440729c2ef798232422f1cbbc14c59540f0b2a93983a5d88aa093e9639a"
+    },
+    {
+      "file": "scripts/knowledge/refactor-capabilities.json",
+      "sha256": "52e28a45200f08738bbc7dac314d7ed7b68ed898c211858e417ab48c36701aca"
+    }
+  ]
+}

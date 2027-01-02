@@ -274,9 +274,7 @@ function QueueClientContent() {
             <Button variant="outline" disabled={sweeping} onClick={onSweep}>
               {sweeping ? m.sweeping : m.sweep}
             </Button>
-            <Button variant="outline" asChild>
-              <Link href="/evaluation">{m.backToEvaluation}</Link>
-            </Button>
+            <Button variant="outline" nativeButton={false} render={<Link href="/evaluation" />}>{m.backToEvaluation}</Button>
           </>
         }
       />

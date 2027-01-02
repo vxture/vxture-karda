@@ -32,7 +32,7 @@ export const DEFAULT_ATLAS_CHAT_PATH = "/v1/chat";
 export class AtlasA4Client implements GenerationClient {
   constructor(
     private cfg: AtlasClientConfig,
-    private fetchImpl: FetchLike = fetch,
+    private fetchImpl?: FetchLike,
   ) {}
 
   async chat(req: ChatRequest): Promise<ChatResponse> {
