@@ -44,7 +44,7 @@ class PdfExtractionTests(unittest.TestCase):
         data = synthetic_pdf(["PROJECT-TEST original", "", "Last page"])
         result = self.extract_bytes(data)
         self.assertEqual(result["binarySha256"], hashlib.sha256(data).hexdigest())
-        self.assertEqual(result["extractor"], {"name": "pypdf", "version": "6.21.4"})
+        self.assertEqual(result["extractor"], {"name": "pypdf", "version": "7.2.0"})
         self.assertEqual([p["page"] for p in result["pages"]], [1, 2, 3])
         self.assertEqual([p["text"] for p in result["pages"]], ["PROJECT-TEST original", "", "Last page"])
         for page in result["pages"]:

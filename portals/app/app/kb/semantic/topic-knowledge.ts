@@ -2,7 +2,8 @@ import {Pool} from "pg";
 import type {ObjectStore} from "../storage/objectstore";
 import {getObjectStore} from "../storage/objectstore";
 import {PostgresSemanticReader,type SemanticReadIdentity} from "./read-postgres";
-import {PostgresFormalSemanticLoader,semanticValueHash} from "./store-postgres";
+import { semanticValueHash } from "./value-hash";
+import { PostgresFormalSemanticLoader } from "./store-postgres";
 import {composeTopicDossier,topicDossierHash,type TopicDossier} from "./topic-dossier";
 import {validateTopicSummary,type TopicSummary} from "./topic-summary";
 

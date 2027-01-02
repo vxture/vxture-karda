@@ -5,7 +5,7 @@ import {Pool} from 'pg';
 import {randomUUID} from 'node:crypto';
 import {GraphStore} from './store';
 import {localCompileProfile} from '../semantic/compile-profile';
-import {semanticValueHash} from '../semantic/store-postgres';
+import { semanticValueHash } from '../semantic/value-hash';
 const endpoint=process.env.KARDA_PROVISION_TEST_DATABASE_URL;
 test('graph centers PostgreSQL: scoped index queue and asset CAS/version/publication/rollback/stop/delete, immutable history and revoked authority',{skip:!endpoint,timeout:60000},async()=>{
  const url=new URL(endpoint!);assert.ok(['localhost','127.0.0.1','[::1]'].includes(url.hostname));assert.equal(url.pathname,'/karda_p3_test');

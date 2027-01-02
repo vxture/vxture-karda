@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Locale } from "@vxture/shared";
+import { useDisplayPreferences } from "../providers";
 import { BRAND } from "@karda/shared/brand";
 import { LOCALE_COOKIE, isLocale } from "../_i18n/locale-cookie";
 
@@ -11,7 +12,7 @@ import { LOCALE_COOKIE, isLocale } from "../_i18n/locale-cookie";
 // and stamped onto <html lang>, so a future string-catalog layer can consume it
 // without a storage migration; until that layer lands the switch only affects
 // the document language attribute.
-const STORAGE_KEY = "karda-locale";
+
 
 /** 偏好的服务端副本(TD-014):generateMetadata 与根布局的 <html lang> 都读它。
  *  一年有效;SameSite=Lax——它只是一个显示偏好,跨站送不送无所谓,但没理由送。 */
@@ -41,31 +42,18 @@ export { isLocale } from "../_i18n/locale-cookie";
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(BRAND.defaultLocale);
 
+  const adapter = useDisplayPreferences();
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (isLocale(saved)) {
-        setLocaleState(saved);
-        document.documentElement.lang = saved;
-        // 迁移:老用户的偏好只在 localStorage 里,cookie 缺席则服务端标题永远是
-        // 默认语言。补写一次,下一个请求起标题就跟上了(TD-014)。
-        writeCookie(saved);
-      }
-    } catch {
-      // Storage unavailable: stay on the default.
-    }
-  }, []);
-
+    const apply = () => {
+      const saved = adapter.read().locale;
+      if (isLocale(saved)) { setLocaleState(saved); document.documentElement.lang = saved; writeCookie(saved); }
+    };
+    apply(); return adapter.subscribe(apply);
+  }, [adapter]);
   const setLocale = useCallback((next: Locale) => {
-    setLocaleState(next);
-    document.documentElement.lang = next;
-    try {
-      localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      // Best-effort persistence only.
-    }
-    writeCookie(next);
-  }, []);
+    if (!isLocale(next)) return;
+    adapter.write({ ...adapter.read(), locale: next });
+  }, [adapter]);
 
   return <LocaleContext.Provider value={{ locale, setLocale }}>{children}</LocaleContext.Provider>;
 }

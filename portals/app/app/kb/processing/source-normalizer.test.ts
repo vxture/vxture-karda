@@ -14,7 +14,7 @@ import {resolve,join} from "node:path";
 
 test("normalized source coordinates preserve UTF-16, parser identity and physical page gaps",async()=>{
   const bytes=Buffer.from("synthetic bytes"),text="A\ud83d\ude00B";
-  const snapshot=snapshotFromExtraction(PDF_MIME,bytes,{binarySha256:sourceHash(bytes),extractor:{version:"6.21.4"},pages:[
+  const snapshot=snapshotFromExtraction(PDF_MIME,bytes,{binarySha256:sourceHash(bytes),extractor:{version:"7.2.0"},pages:[
     {page:1,text,textSha256:sourceHash(text)},{page:2,text:"",textSha256:sourceHash("")},
     {page:3,text:"Last",textSha256:sourceHash("Last")}]});
   assert.equal(snapshot.text,"A\ud83d\ude00B\n\nLast");assert.equal(snapshot.locators[1].start,6);
@@ -23,6 +23,8 @@ test("normalized source coordinates preserve UTF-16, parser identity and physica
   assert.equal(verifiedSourceText(metadata,bytes),snapshot.text);
   assert.equal(verifiedSourceText({...metadata,normalized:null},bytes),null);
   assert.equal(verifiedSourceText(metadata,Buffer.from("replacement")),null);
+  assert.equal(snapshotValid({...snapshot,parserVersion:"pypdf-6.21.4-v1"}),true);
+  assert.equal(snapshot.parserVersion,"pypdf-7.2.0-v1");
   assert.equal(snapshotValid({...snapshot,parserVersion:"future"}),false);
   assert.equal(snapshotValid({...snapshot,text:"changed"}),false);
   assert.equal(snapshotValid({...snapshot,locators:[{start:0,end:99,ordinal:0,page:1}]}),false);

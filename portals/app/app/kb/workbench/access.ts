@@ -1,5 +1,5 @@
 import {fingerprint,permitted} from '../core/contract';
-import {customerActor} from '../core/http';
+import { customerActor } from '../core/customer-actor';
 import {publicCustomer} from '../supply/identity';
 import {operatorContext,withOperatorAuthority} from '../../operations/lib/access';
 import {workforceActor} from '../core/actors';

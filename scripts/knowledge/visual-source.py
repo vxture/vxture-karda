@@ -8,10 +8,8 @@ import zipfile
 import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from PIL import Image, ImageOps
 import pypdf
 
-Image.MAX_IMAGE_PIXELS = 20_000_000
 FULL = [0, 0, 1, 1]
 W = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
 A = '{http://schemas.openxmlformats.org/drawingml/2006/main}'
@@ -46,14 +44,7 @@ def checked_zip(data):
             raise ValueError('visual_invalid_archive')
     return z
 
-def image(data):
-    with Image.open(io.BytesIO(data)) as im:
-        if im.format not in ('PNG','JPEG') or getattr(im,'n_frames',1)!=1 or im.width*im.height>20_000_000:
-            raise ValueError('visual_image_budget')
-        im.load()
-        return ImageOps.exif_transpose(im).convert('RGB')
-
-def office(z):
+def office(z, folder):
     out=[]
     unsupported_images=0
     parts=sorted(n for n in z.namelist() if re.fullmatch(r'word/(document|header[0-9]+|footer[0-9]+)\.xml|ppt/slides/slide[0-9]+\.xml|xl/worksheets/sheet[0-9]+\.xml', n))
@@ -74,9 +65,10 @@ def office(z):
             if not target.lower().endswith(('.png','.jpg','.jpeg')):
                 unsupported_images+=1
                 continue
-            im=image(z.read(target))
+            image_file='visual-image-'+str(len(out))+'.bin'
+            (Path(folder)/image_file).write_bytes(z.read(target))
             item=locator('image:'+part+':'+str(n),'office_image',len(out)+1,part=part+'#image='+str(n)+'#media='+target)
-            item['width'],item['height']=im.size
+            item['imageFile']=image_file
             out.append(item)
         tables=list(root.iter(W+'tbl'))+list(root.iter(A+'tbl'))
         for n,table in enumerate(tables,1):
@@ -148,7 +140,6 @@ def main():
     mode,mime,source,folder,key=sys.argv[1:]
     data=Path(source).read_bytes()
     if not data or len(data)>8*1024*1024:raise ValueError('visual_source_budget')
-    im=None
     if mime=='application/pdf':
         reader=pypdf.PdfReader(io.BytesIO(data),strict=True)
         if reader.is_encrypted or not 1<=len(reader.pages)<=300:raise ValueError('visual_pdf_budget')
@@ -165,26 +156,15 @@ def main():
         page=int(key.split(':')[1])
         if not 1<=page<=len(reader.pages):raise ValueError('visual_invalid_page')
         subprocess.run(['pdftoppm','-f',str(page),'-l',str(page),'-singlefile','-scale-to','1600','-png',source,str(Path(folder)/'raster')],check=True,timeout=20,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-        im=image((Path(folder)/'raster.png').read_bytes())
-    elif mime in ('image/png','image/jpeg'):
-        im=image(data)
-        if mode=='inventory':
-            item=locator('image:1','image',1);item['width'],item['height']=im.size
-            print(json.dumps([item]));return
+        (Path(folder)/'image.bin').write_bytes((Path(folder)/'raster.png').read_bytes())
     elif mime in ('application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.presentationml.presentation','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'):
         z=checked_zip(data)
-        if mode=='inventory':print(json.dumps(office(z),ensure_ascii=True));return
+        if mode=='inventory':print(json.dumps(office(z,folder),ensure_ascii=True));return
         if key.startswith('image:'):
-            items=office(z);loc=next(x for x in items if x['key']==key);media=loc['part'].split('#media=')[1];im=image(z.read(media))
+            items=office(z,folder);loc=next(x for x in items if x['key']==key);media=loc['part'].split('#media=')[1];(Path(folder)/'image.bin').write_bytes(z.read(media))
         else:
             print(json.dumps(dict(image=False)));return
     else:raise ValueError('visual_format_unsupported')
-    if mode=='crop':
-        x1,y1,x2,y2=map(float,key.split(','))
-        if not(0<=x1<x2<=1 and 0<=y1<y2<=1):raise ValueError('visual_invalid_region')
-        im=im.crop((int(x1*im.width),int(y1*im.height),max(int(x2*im.width),int(x1*im.width)+1),max(int(y2*im.height),int(y1*im.height)+1)))
-    im.thumbnail((1600,1600));im.save(Path(folder)/'image.png','PNG')
-    if (Path(folder)/'image.png').stat().st_size>4*1024*1024:raise ValueError('visual_image_budget')
-    print(json.dumps(dict(image=True,width=im.width,height=im.height)))
+    print(json.dumps(dict(image=True)))
 
 if __name__=='__main__':main()

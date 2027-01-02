@@ -1,3 +1,5 @@
+import { safePlaneReturnTo } from '@vxturestudio/app-framework/contracts';
+import { PRODUCT_ROUTE_POLICY } from '../../composition/route-policy';
 /**
  * Independent workforce relying-party configuration.
  * @package @karda/app
@@ -15,7 +17,7 @@ export function operationsConfig():OidcConfig {
  redirectUri:origin+'/operations/auth/callback',postLogoutRedirectUri:origin+'/operations',
  scopes:'openid profile email',cookieName:process.env.NODE_ENV==='production'?'__Host-karda_ops':'karda_ops'};
 }
-export function operationsReturn(value:string|null){return (value==='/operations'||value?.startsWith('/operations/'))&&!value.startsWith('//')&&!value.includes('\\')?value:'/operations';}
+export function operationsReturn(value:string|null){return safePlaneReturnTo('workforce',value,PRODUCT_ROUTE_POLICY);}
 
 /** Pin registered product UUID locally; the API still derives it solely from its client binding. */
 export function operationsProductId(){const id=process.env.KARDA_OPS_PRODUCT_ID??'';if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id))throw Error('operations_not_configured');return id;}

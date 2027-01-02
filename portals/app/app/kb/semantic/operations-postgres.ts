@@ -2,7 +2,7 @@ import {Pool,type PoolClient} from "pg";
 import {permits} from "../../authz/policy";
 import {readProductAccess,type RoleSql} from "../../authz/store";
 import type {SemanticReadIdentity} from "./read-postgres";
-import {semanticValueHash} from "./store-postgres";
+import { semanticValueHash } from "./value-hash";
 import {OPERATION_UUID,parseOperationCommand,parseOperationsQuery,operationTransition,type OperationCommand,type OperationRow,type OperationsQuery,type OperationsResult} from "./operations";
 
 interface Event {task_id:string;kb_id:string;revision:number;payload:OperationRow;fingerprint:string;event_id:string;created_at:Date}

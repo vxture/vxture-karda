@@ -1,3 +1,4 @@
+import {frameworkResourceRequest} from '../../composition/framework-resource';
 // The shared Atlas /v1 data-plane core. Atlas's consumption face (its
 // authoritative 20-specs/10-http-surface.md, mirrored 2026-08-18 in the Atlas
 // interface artifact) gives every /v1 error one envelope:
@@ -87,7 +88,7 @@ export async function atlasPost(
   const token = await core.tokenSource.tokenFor({ org: ctx.org, ws: ctx.ws });
   const url = assertInternalTarget(`${core.baseUrl.replace(/\/$/, "")}${path}`);
   const fetchImpl = core.fetchImpl ?? fetch;
-  const res = await fetchImpl(url, {
+  const res = !core.fetchImpl ? await frameworkResourceRequest({plane:'customer',audience:'atlas',base:core.baseUrl,path,token,body}) : await fetchImpl(url, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
     body: JSON.stringify(body),

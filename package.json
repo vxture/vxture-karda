@@ -14,6 +14,8 @@
     "lint:docs-numbering": "node scripts/guardrails/check-docs-numbering.mjs --strict",
     "lint:data-design": "node scripts/guardrails/check-data-architecture.mjs --strict",
     "lint:workflows": "node scripts/guardrails/check-workflows.mjs --strict",
-    "lint:port-consistency": "node scripts/guardrails/check-port-consistency.mjs"
+    "lint:port-consistency": "node scripts/guardrails/check-port-consistency.mjs",
+    "audit:refactor-baseline": "node scripts/knowledge/audit-refactor-baseline.mjs --check",
+    "test:refactor-baseline": "node --test scripts/knowledge/audit-refactor-baseline.test.mjs"
   }
 }

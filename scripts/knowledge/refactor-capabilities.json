@@ -1,0 +1,909 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "0caa38de09f2e3b00cc2636f99d125ea80145cee",
+  "recordedDate": "2026-12-31",
+  "navigation": {
+    "groups": 4,
+    "items": 20,
+    "source": "portals/app/app/_shell/nav.ts"
+  },
+  "frameworkCandidate": {
+    "repository": "VXTURESTUDIO/vxture-framework",
+    "commit": "4cb8a8601893c6aa17b11418754cf12c5e775ce8",
+    "version": "2.2.3",
+    "designSystem": "18.1.3",
+    "preferred": [
+      "@vxturestudio/app-framework",
+      "@vxturestudio/app-framework-server"
+    ],
+    "optional": [
+      "@vxturestudio/ai-framework",
+      "@vxturestudio/ai-framework-server"
+    ],
+    "installation": "published-App-2.2.3-DS18.1.3-installed",
+    "designSystemArtifact": "published-18.1.3-installed",
+    "nextCandidate": {
+      "commit": "ba1747ebebb98fdc70bf4ded88af354d0aac30cf",
+      "version": "2.4.0",
+      "status": "isolated-packed-validation-only-not-published"
+    }
+  },
+  "capabilities": [
+    {
+      "id": "C01",
+      "label": "Knowledge spaces, libraries and overview",
+      "navigationKeys": [
+        "home",
+        "assets"
+      ],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B1",
+      "preservation": "Preserve stable identifiers, current authorization, history and existing behavior.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/core/service.ts",
+        "portals/app/app/kb/core/repository.ts",
+        "portals/app/app/kb/core/workspace.tsx",
+        "portals/app/app/kb/workbench/dashboard.tsx",
+        "portals/app/app/kb/core/legacy.ts"
+      ],
+      "workers": [],
+      "tables": [
+        "karda_kb.knowledge_space",
+        "karda_kb.knowledge_team",
+        "karda_kb.knowledge_base",
+        "karda_kb.knowledge_content",
+        "karda_kb.knowledge_revision"
+      ],
+      "tests": [
+        "portals/app/app/kb/core/core-postgres.test.ts",
+        "portals/app/app/kb/core/workbench-selection.test.ts"
+      ]
+    },
+    {
+      "id": "C02",
+      "label": "Sources and automatic connectors",
+      "navigationKeys": [
+        "pipeline"
+      ],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B4",
+      "preservation": "Preserve stable identifiers, current authorization, history and existing behavior.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/core/production.ts",
+        "portals/app/app/kb/core/production-store.ts",
+        "portals/app/app/kb/core/connector-form.tsx",
+        "portals/app/app/kb/connectors/automatic/scanner.ts"
+      ],
+      "workers": [
+        "portals/app/app/kb/core/runtime.ts",
+        "portals/app/app/kb/core/production-worker.ts"
+      ],
+      "tables": [
+        "karda_kb.knowledge_source_asset",
+        "karda_kb.knowledge_source_snapshot",
+        "karda_kb.knowledge_source_connection"
+      ],
+      "tests": [
+        "portals/app/app/kb/core/production-postgres.test.ts",
+        "portals/app/app/kb/core/native-candidates.test.ts"
+      ]
+    },
+    {
+      "id": "C03",
+      "label": "Production, extraction, embeddings and task recovery",
+      "navigationKeys": [
+        "tasks",
+        "operations"
+      ],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B4",
+      "preservation": "Preserve stable identifiers, current authorization, history and existing behavior.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/core/production-worker.ts",
+        "portals/app/app/kb/core/execution.ts",
+        "portals/app/app/kb/core/operations-model.ts",
+        "portals/app/app/kb/core/operations-runos.ts"
+      ],
+      "workers": [
+        "portals/app/app/kb/core/runtime.ts"
+      ],
+      "tables": [
+        "karda_kb.knowledge_production_task",
+        "karda_kb.knowledge_task_event",
+        "karda_kb.knowledge_command_receipt"
+      ],
+      "tests": [
+        "portals/app/app/kb/core/production-postgres.test.ts",
+        "portals/app/app/kb/core/operations-model.test.ts",
+        "portals/app/app/kb/core/operations-runos.test.ts"
+      ],
+      "externalGates": [
+        "X01",
+        "X02",
+        "X07"
+      ]
+    },
+    {
+      "id": "C04",
+      "label": "Review, release, withdrawal and licensing",
+      "navigationKeys": [
+        "production"
+      ],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B4",
+      "preservation": "Preserve stable identifiers, current authorization, history and existing behavior.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/core/service.ts",
+        "portals/app/app/kb/core/publication.ts",
+        "portals/app/app/kb/core/review-policy.ts",
+        "portals/app/app/kb/core/provenance.ts"
+      ],
+      "workers": [],
+      "tables": [
+        "karda_kb.knowledge_review",
+        "karda_kb.knowledge_release",
+        "karda_kb.knowledge_release_member",
+        "karda_kb.knowledge_release_head",
+        "karda_kb.knowledge_disclosure",
+        "karda_kb.knowledge_source_license"
+      ],
+      "tests": [
+        "portals/app/app/kb/core/core-postgres.test.ts",
+        "portals/app/app/kb/core/governance-postgres.test.ts",
+        "portals/app/app/kb/core/review-policy.test.ts"
+      ]
+    },
+    {
+      "id": "C05",
+      "label": "Teams, stewardship and contributions",
+      "navigationKeys": [],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B4",
+      "preservation": "Preserve stable identifiers, current authorization, history and existing behavior.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/core/collaboration.ts",
+        "portals/app/app/kb/core/contributions.ts",
+        "portals/app/app/kb/core/proposal-input.ts"
+      ],
+      "workers": [],
+      "tables": [
+        "karda_kb.knowledge_membership",
+        "karda_kb.knowledge_stewardship",
+        "karda_kb.knowledge_collaboration_invitation",
+        "karda_kb.knowledge_change_proposal",
+        "karda_kb.knowledge_revision_provenance"
+      ],
+      "tests": [
+        "portals/app/app/kb/core/governance-postgres.test.ts"
+      ],
+      "externalGates": [
+        "X03"
+      ]
+    },
+    {
+      "id": "C06",
+      "label": "Multimodal source evidence and visual representation",
+      "navigationKeys": [
+        "visual",
+        "multimodal"
+      ],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B4",
+      "preservation": "Preserve original binary references, page and region locators, representation revisions and explicit review.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/core/visual.ts",
+        "portals/app/app/kb/core/visual-panel.tsx",
+        "portals/app/app/kb/visual/source.ts"
+      ],
+      "workers": [
+        "portals/app/app/kb/core/production-worker.ts"
+      ],
+      "tables": [
+        "karda_kb.knowledge_source_asset",
+        "karda_kb.knowledge_source_snapshot",
+        "karda_kb.knowledge_task_event"
+      ],
+      "tests": [
+        "portals/app/app/kb/core/production-postgres.test.ts",
+        "portals/app/app/kb/core/core-postgres.test.ts"
+      ]
+    },
+    {
+      "id": "C07",
+      "label": "Graph indexing, rules and projection recovery",
+      "navigationKeys": [
+        "rebuild"
+      ],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B4",
+      "preservation": "Preserve stable identifiers, current authorization, history and existing behavior.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/core/semantic-index.ts",
+        "portals/app/app/kb/core/semantic-snapshot.ts",
+        "portals/app/app/kb/core/semantic-adapters.ts",
+        "portals/app/app/kb/graph/client.ts",
+        "portals/app/app/kb/semantic/compiler.ts"
+      ],
+      "workers": [
+        "portals/app/app/kb/graph/runtime.ts"
+      ],
+      "tables": [
+        "karda_kb.graph_index",
+        "karda_kb.graph_asset",
+        "karda_kb.graph_asset_version",
+        "karda_kb.graph_control",
+        "karda_kb.knowledge_release_projection"
+      ],
+      "tests": [
+        "portals/app/app/kb/core/core-postgres.test.ts",
+        "portals/app/app/kb/semantic/compiler.test.ts",
+        "portals/app/app/kb/semantic/rdf-projection.test.ts"
+      ]
+    },
+    {
+      "id": "C08",
+      "label": "Entity identity and conflict handling",
+      "navigationKeys": [],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B4",
+      "preservation": "Preserve stable identifiers, current authorization, history and existing behavior.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/core/semantic.ts",
+        "portals/app/app/kb/core/semantic-services.ts",
+        "portals/app/app/kb/identity/engine.ts",
+        "portals/app/app/kb/identity/store.ts"
+      ],
+      "workers": [],
+      "tables": [
+        "karda_kb.identity_head",
+        "karda_kb.identity_version",
+        "karda_kb.identity_control"
+      ],
+      "tests": [
+        "portals/app/app/kb/identity/identity.test.ts",
+        "portals/app/app/kb/core/core-postgres.test.ts"
+      ]
+    },
+    {
+      "id": "C09",
+      "label": "Topic dossiers, summaries and exports",
+      "navigationKeys": [],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B4",
+      "preservation": "Preserve stable identifiers, current authorization, history and existing behavior.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/core/semantic.ts",
+        "portals/app/app/kb/core/semantic-services.ts",
+        "portals/app/app/kb/semantic/topic-dossier.ts",
+        "portals/app/app/kb/semantic/topic-summary.ts"
+      ],
+      "workers": [],
+      "tables": [
+        "karda_kb.topic_dossier",
+        "karda_kb.topic_summary"
+      ],
+      "tests": [
+        "portals/app/app/kb/semantic/topic-dossier.test.ts",
+        "portals/app/app/kb/semantic/topic-summary.test.ts",
+        "portals/app/app/kb/semantic/topic-export.test.ts"
+      ]
+    },
+    {
+      "id": "C10",
+      "label": "Published catalog and knowledge consumption",
+      "navigationKeys": [
+        "channels",
+        "public",
+        "bench"
+      ],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B5",
+      "preservation": "Preserve stable identifiers, current authorization, history and existing behavior.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts",
+        "portals/app/app/api/knowledge/supply/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/supply/resolve.ts",
+        "portals/app/app/kb/supply/execute.ts",
+        "portals/app/app/kb/supply/panel.tsx",
+        "portals/app/app/kb/supply/application.ts"
+      ],
+      "workers": [],
+      "tables": [
+        "karda_kb.knowledge_release",
+        "karda_kb.knowledge_release_head",
+        "karda_kb.supply_execution",
+        "karda_kb.supply_policy"
+      ],
+      "tests": [
+        "portals/app/app/kb/supply/supply-postgres.test.ts",
+        "portals/app/app/kb/supply/contract.test.ts"
+      ]
+    },
+    {
+      "id": "C11",
+      "label": "Versioned multi-library service bundles",
+      "navigationKeys": [
+        "services"
+      ],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B5",
+      "preservation": "Preserve stable identifiers, current authorization, history and existing behavior.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/supply/management.ts",
+        "portals/app/app/kb/supply/resolve.ts",
+        "portals/app/app/kb/supply/contract.ts",
+        "portals/app/app/kb/supply/application.ts"
+      ],
+      "workers": [],
+      "tables": [
+        "karda_kb.supply_bundle",
+        "karda_kb.supply_bundle_version",
+        "karda_kb.supply_entity_mapping",
+        "karda_kb.supply_feedback",
+        "karda_kb.supply_preference"
+      ],
+      "tests": [
+        "portals/app/app/kb/supply/supply-postgres.test.ts"
+      ]
+    },
+    {
+      "id": "C12",
+      "label": "Task-context recipe engine and supply adaptation",
+      "navigationKeys": [
+        "context"
+      ],
+      "status": "existing-engine-unified-recipe-adaptation-pending-W04",
+      "targetBatch": "B5",
+      "preservation": "Retain the existing context recipe engine; W01/W02/W04 are feature backlog, not completed by framework adoption.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/services/context-engine.ts",
+        "portals/app/app/kb/supply/execute.ts",
+        "portals/app/app/kb/semantic/knowledge-package.ts"
+      ],
+      "workers": [],
+      "tables": [
+        "karda_kb.knowledge_service",
+        "karda_kb.knowledge_service_version",
+        "karda_kb.knowledge_service_call",
+        "karda_kb.supply_execution"
+      ],
+      "tests": [
+        "portals/app/app/kb/services/context.test.ts",
+        "portals/app/app/kb/semantic/knowledge-package.test.ts"
+      ]
+    },
+    {
+      "id": "C13",
+      "label": "Change events and signed push",
+      "navigationKeys": [
+        "push"
+      ],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B4",
+      "preservation": "Preserve stable identifiers, current authorization, history and existing behavior.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/core/push.ts",
+        "portals/app/app/kb/core/push-panel.tsx",
+        "portals/app/app/kb/push/store.ts",
+        "portals/app/app/kb/push/worker.ts"
+      ],
+      "workers": [
+        "portals/app/app/kb/push/runtime.ts"
+      ],
+      "tables": [
+        "karda_kb.knowledge_change_event",
+        "karda_kb.knowledge_push_consumer",
+        "karda_kb.knowledge_push_delivery",
+        "karda_kb.knowledge_push_attempt"
+      ],
+      "tests": [
+        "portals/app/app/kb/core/core-postgres.test.ts",
+        "portals/app/app/kb/push/push.test.ts"
+      ],
+      "externalGates": [
+        "X05"
+      ]
+    },
+    {
+      "id": "C14",
+      "label": "Knowledge subscriptions and delivery",
+      "navigationKeys": [
+        "subscriptions"
+      ],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B4",
+      "preservation": "Preserve stable identifiers, current authorization, history and existing behavior.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/core/semantic.ts",
+        "portals/app/app/kb/semantic/subscription.ts",
+        "portals/app/app/kb/semantic/subscription-delivery.ts"
+      ],
+      "workers": [],
+      "tables": [
+        "karda_kb.knowledge_subscription",
+        "karda_kb.knowledge_subscription_event",
+        "karda_kb.knowledge_delivery_event"
+      ],
+      "tests": [
+        "portals/app/app/kb/semantic/subscription.test.ts",
+        "portals/app/app/kb/semantic/subscription-delivery.test.ts"
+      ]
+    },
+    {
+      "id": "C15",
+      "label": "HTTP, MCP and trusted tool gateway",
+      "navigationKeys": [
+        "tools"
+      ],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B5",
+      "preservation": "Preserve stable identifiers, current authorization, history and existing behavior.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/mcp/route.ts",
+        "portals/app/app/api/tools/[tool]/route.ts",
+        "portals/app/app/.well-known/vxture-tools/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/supply/tool.ts",
+        "portals/app/app/kb/supply/identity.ts",
+        "portals/app/app/kb/mcp/supply-request.ts",
+        "portals/app/app/kb/tools/gateway.ts",
+        "portals/app/app/kb/supply/application.ts"
+      ],
+      "workers": [],
+      "tables": [
+        "karda_kb.supply_execution",
+        "karda_kb.supply_feedback",
+        "karda_kb.supply_call"
+      ],
+      "tests": [
+        "portals/app/app/kb/workbench/mcp-auth.test.ts",
+        "portals/app/app/kb/workbench/s2s-tenant.test.ts",
+        "portals/app/app/kb/tools/supply-ledger.test.ts"
+      ],
+      "externalGates": [
+        "X04"
+      ]
+    },
+    {
+      "id": "C16",
+      "label": "Evaluation sets, runs and governance queue",
+      "navigationKeys": [
+        "evaluation",
+        "queue",
+        "sets"
+      ],
+      "status": "customer-legacy-supported-workforce-adaptation-pending-W11",
+      "targetBatch": "B4",
+      "preservation": "Keep customer evaluation/queue/sets routes and engines. Workforce currently reports unsupported and must not borrow customer identity.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx",
+        "portals/app/app/(portal)/evaluation/page.tsx",
+        "portals/app/app/(portal)/evaluation/queue/page.tsx",
+        "portals/app/app/(portal)/evaluation/sets/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/evaluation/route.ts",
+        "portals/app/app/api/evaluation/sets/route.ts",
+        "portals/app/app/api/kb/governance/queue/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/(portal)/evaluation/evaluation-client.tsx",
+        "portals/app/app/(portal)/evaluation/queue/queue-client.tsx",
+        "portals/app/app/(portal)/evaluation/sets/sets-client.tsx",
+        "portals/app/app/kb/evaluation/runner.ts"
+      ],
+      "workers": [],
+      "tables": [
+        "karda_kb.eval_set",
+        "karda_kb.eval_question",
+        "karda_kb.eval_run",
+        "karda_kb.eval_run_result"
+      ],
+      "tests": [
+        "portals/app/app/kb/evaluation/runner.test.ts",
+        "portals/app/app/kb/governance/queue-read.test.ts"
+      ]
+    },
+    {
+      "id": "C17",
+      "label": "Product, organization and library configuration",
+      "navigationKeys": [],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B3",
+      "preservation": "Preserve the existing product/organization/library evaluator and records; personal execution policy remains retired.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx",
+        "portals/app/app/operations/settings/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/configuration/route.ts",
+        "portals/app/app/api/operations/configuration/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/configuration/contract.ts",
+        "portals/app/app/kb/configuration/runtime.ts",
+        "portals/app/app/kb/configuration/service.ts",
+        "portals/app/app/kb/configuration/panel.tsx"
+      ],
+      "workers": [],
+      "tables": [
+        "karda_kb.config_profile",
+        "karda_kb.config_version"
+      ],
+      "tests": [
+        "portals/app/app/kb/configuration/configuration-postgres.test.ts",
+        "portals/app/app/kb/configuration/contract.test.ts"
+      ],
+      "integrationPolicy": "Use FW current platform/client/governance mechanisms directly; retain product knowledge policy, durable facts and necessary host adapters, not legacy platform wire code."
+    },
+    {
+      "id": "C18",
+      "label": "Customer and workforce authorization, roles and audit",
+      "navigationKeys": [],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B3",
+      "preservation": "Preserve the later c95ec726 Owner production/product settings/export policy and explicit owner_confirmation. Local member roles do not grant personnel management.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx",
+        "portals/app/app/operations/members/page.tsx",
+        "portals/app/app/operations/audit/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/operations/management/route.ts",
+        "portals/app/app/api/platform/members/route.ts",
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/core/actors.ts",
+        "portals/app/app/kb/core/repository.ts",
+        "portals/app/app/operations/lib/access.ts",
+        "portals/app/app/operations/lib/roles.ts",
+        "portals/app/app/authz/store.ts"
+      ],
+      "workers": [],
+      "tables": [
+        "local_authz.member",
+        "local_authz.role",
+        "local_authz.member_role",
+        "karda_kb.ops_platform_member",
+        "karda_kb.ops_role",
+        "karda_kb.ops_role_assignment",
+        "karda_kb.knowledge_audit",
+        "karda_kb.ops_audit"
+      ],
+      "tests": [
+        "portals/app/app/operations/lib/authority.test.ts",
+        "portals/app/app/operations/lib/roles-postgres.test.ts",
+        "portals/app/app/kb/core/review-policy.test.ts"
+      ],
+      "integrationPolicy": "Use FW current platform/client/governance mechanisms directly; retain product knowledge policy, durable facts and necessary host adapters, not legacy platform wire code."
+    },
+    {
+      "id": "C19",
+      "label": "Platform provisioning, entitlements, usage and operations execution",
+      "navigationKeys": [],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B3",
+      "preservation": "Preserve stable identifiers, current authorization, history and existing behavior.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx",
+        "portals/app/app/operations/execution/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/operations/execution/route.ts",
+        "portals/app/app/api/access/route.ts",
+        "portals/app/app/api/entitlement/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/platform/admission.ts",
+        "portals/app/app/entitlement/resolver.ts",
+        "portals/app/app/provisioning/lib/reconcile.ts",
+        "portals/app/app/usage/lib/worker.ts",
+        "portals/app/app/kb/core/execution.ts",
+        "portals/app/app/operations/lib/execution-client.ts",
+        "portals/app/app/composition/framework-identity.ts",
+        "portals/app/app/composition/framework-platform.ts",
+        "portals/app/app/composition/framework-resource.ts",
+        "portals/app/app/composition/framework-workforce.ts"
+      ],
+      "workers": [
+        "portals/app/app/usage/lib/worker.ts",
+        "portals/app/app/provisioning/lib/reconcile.ts"
+      ],
+      "tables": [
+        "vx_provision.app_instance",
+        "vx_provision.webhook_delivery",
+        "local_usage.raw",
+        "local_usage.checkpoint",
+        "karda_kb.knowledge_command_receipt"
+      ],
+      "tests": [
+        "portals/app/app/platform/admission.test.ts",
+        "portals/app/app/usage/lib/flush.test.ts",
+        "portals/app/app/operations/lib/execution-client.test.ts"
+      ],
+      "externalGates": [
+        "X07"
+      ],
+      "integrationPolicy": "Use FW current platform/client/governance mechanisms directly; retain product knowledge policy, durable facts and necessary host adapters, not legacy platform wire code."
+    },
+    {
+      "id": "C20",
+      "label": "Object storage, inventory and recovery",
+      "navigationKeys": [],
+      "status": "implemented-source-runtime-not-reaccepted",
+      "targetBatch": "B3",
+      "preservation": "Keep binary keys, hash and size, reservations, watermark/outbox and unknown-result recovery; do not delete referenced originals.",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx"
+      ],
+      "routes": [
+        "portals/app/app/api/operations/execution/route.ts",
+        "portals/app/app/api/knowledge/workbench/[realm]/[stamp]/[kind]/route.ts"
+      ],
+      "implementation": [
+        "portals/app/app/kb/core/storage.ts",
+        "portals/app/app/kb/storage/objectstore.ts",
+        "portals/app/app/kb/storage/gauge.ts",
+        "portals/app/app/kb/storage/inventory-recovery.ts"
+      ],
+      "workers": [
+        "portals/app/app/kb/storage/worker.ts"
+      ],
+      "tables": [
+        "karda_kb.stored_object",
+        "karda_kb.storage_watermark",
+        "karda_kb.knowledge_source_asset"
+      ],
+      "tests": [
+        "portals/app/app/kb/storage/reservations-postgres.test.ts",
+        "portals/app/app/kb/storage/inventory-recovery.test.ts"
+      ],
+      "integrationPolicy": "Use FW current platform/client/governance mechanisms directly; retain product knowledge policy, durable facts and necessary host adapters, not legacy platform wire code."
+    }
+  ],
+  "surfaces": [
+    {
+      "id": "customer",
+      "plane": "customer",
+      "pages": [
+        "portals/app/app/knowledge/[[...path]]/page.tsx",
+        "portals/app/app/access/product-gate.tsx",
+        "portals/app/app/(portal)/evaluation/page.tsx"
+      ],
+      "frameworkEntries": [
+        "@vxturestudio/app-framework/shell/react",
+        "@vxturestudio/app-framework/gates/react",
+        "@vxturestudio/app-framework/pages/react",
+        "@vxturestudio/app-framework-server"
+      ],
+      "reuse": [
+        "ProductShellPage",
+        "CustomerGatePage",
+        "SettingsPageTemplate",
+        "ListPageTemplate",
+        "DetailPageTemplate",
+        "FormPageTemplate",
+        "ResultPageTemplate"
+      ],
+      "retained": "Knowledge pages, routes, customer policy and current workspace-derived resource scope.",
+      "integrationPolicy": "FW owns application scaffolding and platform mechanisms; product supplies knowledge business and verified host bindings."
+    },
+    {
+      "id": "operations",
+      "plane": "workforce",
+      "pages": [
+        "portals/app/app/operations/audit/page.tsx",
+        "portals/app/app/operations/diagnostics/page.tsx",
+        "portals/app/app/operations/execution/page.tsx",
+        "portals/app/app/operations/gate/page.tsx",
+        "portals/app/app/operations/knowledge/page.tsx",
+        "portals/app/app/operations/members/page.tsx",
+        "portals/app/app/operations/page.tsx",
+        "portals/app/app/operations/settings/page.tsx"
+      ],
+      "frameworkEntries": [
+        "@vxturestudio/app-framework/pages/react",
+        "@vxturestudio/app-framework-server/operations",
+        "@vxturestudio/app-framework-server/integration"
+      ],
+      "reuse": [
+        "OperationsOverviewPage",
+        "RoleWorkspace",
+        "ConfigurationWorkspace",
+        "ProductAuditWorkspace",
+        "ProductRuntimePage",
+        "OperationsDiagnosticsPage"
+      ],
+      "retained": "Product workforce registration and policy; existing knowledge release and three-layer configuration are authoritative. Generic FW CMS or configuration SQL is not a replacement by default.",
+      "integrationPolicy": "FW owns application scaffolding and platform mechanisms; product supplies knowledge business and verified host bindings."
+    }
+  ],
+  "legacyDisposition": [
+    {
+      "file": "portals/app/app/operations/lib/worker.ts",
+      "classification": "inert-compatibility-entry",
+      "retiredSymbols": [
+        "startPublicJobDispatch",
+        "dispatchPublicJobs",
+        "publicJobPass"
+      ],
+      "retain": [
+        "inert old dispatcher exports"
+      ],
+      "reason": "B1/B3 moved background identity to FW; no active jobSessionDeps import remains. Keep old dispatcher inert; durable historical queue rows remain untouched.",
+      "targetBatch": "B4"
+    },
+    {
+      "file": "portals/app/app/kb/services/context-engine.ts",
+      "classification": "retained-engine-pending-unified-adaptation",
+      "retain": [
+        "context recipe semantics and budgets"
+      ],
+      "reason": "W04 remains a software adaptation task in S2.",
+      "targetBatch": "B5"
+    },
+    {
+      "file": "portals/app/app/kb/semantic/store-postgres.ts",
+      "classification": "retained-engine-with-reverse-dependency",
+      "retain": [
+        "semanticValueHash compatibility export",
+        "semantic publication and compile behavior"
+      ],
+      "reason": "The compiler and multiple current graph/identity adapters still depend on it.",
+      "targetBatch": "B1"
+    },
+    {
+      "file": "portals/app/app/(portal)/evaluation/evaluation-client.tsx",
+      "classification": "active-customer-legacy-ui",
+      "retain": [
+        "customer evaluation routes and engine"
+      ],
+      "reason": "Customer navigation still routes to /evaluation; workforce W11 remains unsupported.",
+      "targetBatch": "B4"
+    },
+    {
+      "file": "portals/app/app/kb/core/legacy.ts",
+      "classification": "explicit-verified-adoption-adapter",
+      "retain": [
+        "legacyInventory",
+        "adoptLegacy"
+      ],
+      "reason": "Ownership verification and history-preserving adoption are current commands, not silent automatic migration.",
+      "targetBatch": "B4"
+    },
+    {
+      "file": "portals/app/app/api/knowledge-services/invoke/route.ts",
+      "classification": "retired-protocol-compatibility-response",
+      "retain": [
+        "authenticated response and unified-service destination"
+      ],
+      "reason": "Retire only after the old route contract has an explicit replacement and compatibility decision.",
+      "targetBatch": "B6"
+    },
+    {
+      "file": "portals/app/app/platform/ticket.ts",
+      "classification": "product-scope-type-only",
+      "retain": [
+        "server-owned PlatformContext and live scope fence"
+      ],
+      "reason": "B3/B6 retire product RFC 8693, RP storage and protocol code in favor of FW. Product execution/inventory fixtures still have explicit injected send paths; do not treat those as the production transport.",
+      "targetBatch": "B6"
+    }
+  ],
+  "platformIntegrationPolicy": {
+    "authority": "FW current verified platform mechanisms; owner confirmed platform synchronization and validation on 2026-12-31",
+    "approach": "Use FW runtime, registered clients, page scaffolds and platform contracts directly. Product supplies knowledge domain policy, data and trusted host bindings.",
+    "upstreamFirst": "Fix generic defects in FW, verify and publish there, then update the exact product dependency. Do not add a parallel product SDK or copy FW source.",
+    "preservationBoundary": "Preserve product business semantics, current permission scope and durable knowledge/usage/audit facts. Historical platform wire implementations are migration inputs, not frozen requirements."
+  },
+  "fwOwnedRouteUrls": [
+    "/api/access",
+    "/api/entitlement",
+    "/api/events",
+    "/api/knowledge/access",
+    "/api/platform/member-roles",
+    "/api/platform/members",
+    "/api/platform/owner-bootstrap",
+    "/api/usage/flush",
+    "/api/webhooks/vxture",
+    "/provisioning/webhook",
+    "/auth/backchannel-logout",
+    "/auth/callback",
+    "/auth/dev-login",
+    "/auth/login",
+    "/auth/logout",
+    "/auth/session",
+    "/operations/auth/backchannel-logout",
+    "/operations/auth/callback",
+    "/operations/auth/login",
+    "/operations/auth/logout"
+  ]
+}

@@ -6,7 +6,7 @@ import type {ObjectStore} from "../storage/objectstore";
 import {PDF_MIME,SOURCE_BYTE_LIMIT,sourceHash,snapshotValid,snapshotIR} from "./source-snapshot";
 import {chunkGeneral} from "./chunk";
 import type {OcrPayload} from "./pdf-ocr";
-import {semanticValueHash} from "../semantic/store-postgres";
+import { semanticValueHash } from "../semantic/value-hash";
 
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 export type OcrCommand={action:"create";id:string;documentId:string;modelCode:string}|

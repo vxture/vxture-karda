@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
 import { getOidcConfig } from "../../auth/lib/config";
 import { getAuthUser } from "../../auth/lib/session";
-import { getSession } from "../../auth/lib/session-store";
+import { frameworkIdentityContext } from '../../composition/framework-identity';
 import { getEventBus, sessionTarget, workspaceTarget, type Invalidation } from "../../events/bus";
 
 export const runtime = "nodejs";
@@ -35,8 +35,9 @@ export async function GET(req: Request): Promise<Response> {
       if (event.target !== workspaceTarget(ws) && event.target !== sessionTarget(rpsid)) return;
       if (deliver) deliver(event); else if (queue.length < 32) queue.push(event); else { lost = true; disconnect?.(); }
     }, () => { lost = true; disconnect?.(); });
-    const session = await getSession(cfg.clientId, rpsid);
-    if (!session) { stop(); return new Response(null, { status: 401, headers }); }
+    const live = await frameworkIdentityContext('customer', rpsid);
+    const session = live?.session;
+    if (!session || live?.claims.sub !== user.sub || live.claims.active_workspace !== ws || live.claims.active_org !== user.activeOrg) { stop(); return new Response(null, { status: 401, headers }); }
     const revision = await bus.version(ws);
     if (lost || req.signal.aborted) { stop(); return new Response(null, { status: 503, headers }); }
     const encoder = new TextEncoder();
