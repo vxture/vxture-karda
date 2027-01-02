@@ -81,7 +81,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: VXTURESTUDIO/vxture-framework
-          ref: e8f3c070a0928d348cc9a582eaba06bf8d736295
+          ref: 1330c3c3a88035d2611c8c63b9ca0d987853d737
           path: temp/fw-candidate-source
           persist-credentials: false
       - name: Build exact Framework packages
@@ -165,5 +165,62 @@ jobs:
             ${{ runner.temp }}/karda-fw-build.log
             ${{ runner.temp }}/fw-delivery-gates-output/
             ${{ runner.temp }}/karda-fw-consumer/portals/semantic/target/surefire-reports/*.xml
+          if-no-files-found: warn
+          retention-days: 14
+
+  images:
+    name: karda-current-pair-image-and-gates
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: corepack enable
+      - name: Existing package read credential
+        run: printf '//npm.pkg.github.com/:_authToken=%s\n' "$NODE_AUTH_TOKEN" >> ~/.npmrc
+      - uses: actions/checkout@v7
+        with:
+          repository: VXTURESTUDIO/vxture-framework
+          ref: 1330c3c3a88035d2611c8c63b9ca0d987853d737
+          path: temp/fw-gate-source
+          persist-credentials: false
+      - name: Exact FW candidates and same-hash product staging
+        run: |
+          (cd temp/fw-gate-source && corepack pnpm install --frozen-lockfile --ignore-scripts && corepack pnpm build)
+          node scripts/knowledge/stage-framework-runtime.mjs "$GITHUB_WORKSPACE/temp/fw-gate-source"
+      - name: Product catalog and gate token regression
+        working-directory: ${{ runner.temp }}/karda-fw-runtime-consumer
+        run: |
+          corepack pnpm --filter @karda/app exec tsx --test app/_i18n/catalog.test.ts app/access/gate.test.ts app/access/types.test.ts
+          node scripts/guardrails/check-i18n-seam.mjs
+      - name: Build actual product image
+        working-directory: ${{ runner.temp }}/karda-fw-runtime-consumer
+        run: |
+          docker build --progress plain --secret id=node_auth_token,env=NODE_AUTH_TOKEN \
+            --build-arg APP_VERSION=gate-branding-candidate --build-arg GIT_SHA="$GITHUB_SHA" \
+            --build-arg DEPLOY_STAGE=beta --tag karda-gate-review:ci --file portals/app/Dockerfile .
+      - name: Remote browser and CJK system font setup
+        working-directory: temp/fw-gate-source
+        run: |
+          corepack pnpm exec playwright install --with-deps chromium
+          sudo apt-get update -qq
+          sudo apt-get install -y fonts-noto-cjk
+      - name: Capture real customer and workforce gate pages
+        run: node scripts/knowledge/capture-product-gates.mjs
+      - name: Verify formal dependency inputs untouched
+        run: git diff --exit-code -- portals/app/package.json pnpm-lock.yaml pnpm-workspace.yaml portals/app/Dockerfile
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: karda-actual-gate-review-${{ github.sha }}
+          path: ${{ runner.temp }}/karda-gate-review/
           if-no-files-found: warn
           retention-days: 14

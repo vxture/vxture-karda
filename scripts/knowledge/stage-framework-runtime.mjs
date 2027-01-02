@@ -5,8 +5,8 @@ import { readFileSync, writeFileSync, mkdirSync, realpathSync, copyFileSync } fr
 import { resolve, relative, isAbsolute, join } from 'node:path';
 import { createHash } from 'node:crypto';
 assert.equal(process.platform, 'linux'); assert.equal(process.env.GITHUB_ACTIONS, 'true');
-const FW_SHA = 'ba1747ebebb98fdc70bf4ded88af354d0aac30cf';
-const expected = { 'app-framework': '5a1bc029a978a3597206623e34fa81db25c2d40f68c72d4cd5c58ccf0d07ff8b', 'app-framework-server': '35c953481b35d6a1c344b89af3524e17c4e0d1dd92195db7c85a57197ebcc079' };
+const FW_SHA = '1330c3c3a88035d2611c8c63b9ca0d987853d737';
+const expected = { 'app-framework': 'bf9ebc4ec6b94c80d92b4d7854231db5ff3cea47431e30445b3005008dd70344', 'app-framework-server': '35c953481b35d6a1c344b89af3524e17c4e0d1dd92195db7c85a57197ebcc079' };
 const source = realpathSync(process.cwd()), framework = realpathSync(process.argv[2]);
 const temporary = realpathSync(process.env.RUNNER_TEMP), stage = resolve(temporary, 'karda-fw-runtime-consumer');
 assert.ok(relative(temporary, stage) && !relative(temporary, stage).startsWith('..') && !isAbsolute(relative(temporary, stage)));
@@ -22,6 +22,7 @@ run('git', ['worktree', 'add', '--detach', stage, sourceSha]);
 const target = join(stage, '.fw-candidate-packages'); mkdirSync(target);
 const manifestFile = join(stage, 'portals/app/package.json'), manifest = JSON.parse(readFileSync(manifestFile, 'utf8'));
 assert.equal(manifest.dependencies['@vxture/design-system'], '18.1.3');
+manifest.dependencies['@vxture/design-system'] = '18.1.4';
 const packages = [];
 for (const [shortName, sha256] of Object.entries(expected)) {
   const name = '@vxturestudio/' + shortName, file = 'vxturestudio-' + shortName + '-2.4.0.tgz';
@@ -38,6 +39,6 @@ writeFileSync(workspaceFile, workspace.replace('\noverrides:\n', () => '\noverri
 run('corepack', ['pnpm', 'install', '--no-frozen-lockfile'], stage);
 assert.equal(hash(join(stage, 'portals/app/Dockerfile')), inputs.find(x => x.file === 'portals/app/Dockerfile').sha256);
 for (const input of inputs) assert.equal(hash(join(source, input.file)), input.sha256);
-const receipt = { schemaVersion: 1, mode: 'unpublished-candidate-unchanged-dockerfile', sourceSha, frameworkSha: FW_SHA, version: '2.4.0', designSystem: '18.1.3', stage, inputs, packages, candidateLockSha256: hash(join(stage, 'pnpm-lock.yaml')), publishedInputsChanged: false, imagePublished: false, productionChanged: false };
+const receipt = { schemaVersion: 1, mode: 'unpublished-candidate-unchanged-dockerfile', sourceSha, frameworkSha: FW_SHA, version: '2.4.0', designSystem: '18.1.4', stage, inputs, packages, candidateLockSha256: hash(join(stage, 'pnpm-lock.yaml')), publishedInputsChanged: false, imagePublished: false, productionChanged: false };
 writeFileSync(join(temporary, 'fw-runtime-stage.json'), JSON.stringify(receipt, null, 2) + '\n');
 console.log('Docker-context-relative exact archives staged. Original product pins and Dockerfile unchanged.');
