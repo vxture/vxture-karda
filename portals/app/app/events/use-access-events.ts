@@ -1,7 +1,7 @@
 "use client";
 import {eventAccessState} from "./access-state";
 import { useEffect, useState } from "react";
-import { parseAccessEvent } from "./protocol";
+import { accessEventUpdate, parseAccessEvent } from "./protocol";
 
 // Reconnect retries repair a transport, not a permission-polling schedule.
 // Only a changed durable version/context causes an access request.
@@ -63,8 +63,9 @@ export function useAccessEvents(publicKnowledge=false) {
             if (!frame.startsWith("data: ")) continue;
             const event = parseAccessEvent(frame.slice(6));
             attempt = 0;
-            if (event.type === "revoked") { leave(); return; }
-            const changed = revision !== event.revision || scope !== event.context;
+            const update = accessEventUpdate(scope === null || revision === null ? null : {context:scope,revision},event);
+            if (event.type === "revoked" || update === "identity-changed") { leave(); return; }
+            const changed = update === "recheck";
             revision = event.revision; scope = event.context;
             if (changed || dirty) void check(); else setRecovering(false);
           }
