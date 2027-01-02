@@ -8,9 +8,10 @@ import {PRODUCT_ROUTE_POLICY,productNavigation} from '../composition/route-polic
 import {LocaleProvider,useLocale} from '../_shell/locale';
 import {isThrough,type AccessState} from './types';
 import type {OperationsGateState} from './operations-view';
+import {productGateBranding} from './product-branding';
 
 export interface ProductGateProps {
- productName:string;destination:string;tagline?:string;operationsState?:OperationsGateState;
+ productName:string;destination:string;operationsState?:OperationsGateState;
  accessEndpoint?:'/api/access'|'/api/knowledge/access';
 }
 export function ProductGate(props:ProductGateProps){return <LocaleProvider><Gate {...props}/></LocaleProvider>;}
@@ -27,13 +28,13 @@ function gateState(raw:unknown,publicKnowledge:boolean):CustomerGateState|null{
  default:return 'unavailable';
  }
 }
-function Gate({productName,destination,tagline,operationsState,accessEndpoint='/api/access'}:ProductGateProps){
+function Gate({productName,destination,operationsState,accessEndpoint='/api/access'}:ProductGateProps){
  const {locale,setLocale}=useLocale(),params=useSearchParams();
  const navigation=useMemo(()=>productNavigation(operationsState?'workforce':'customer'),[operationsState]);
  const project=useCallback((body:unknown)=>gateState(body,accessEndpoint==='/api/knowledge/access'),[accessEndpoint]);
  const check=useMemo(()=>createCustomerGateCheck(project,accessEndpoint==='/api/access'?'/api/product/access':accessEndpoint),[project,accessEndpoint]);
- const chrome={routePolicy:PRODUCT_ROUTE_POLICY,productName,locale,onLocaleChange:setLocale,
-  brandHref:operationsState?'/operations':'/',logoSrc:'/entry/karda-mark.svg',positioning:tagline,
+ const chrome={...productGateBranding(operationsState?'workforce':'customer'),routePolicy:PRODUCT_ROUTE_POLICY,productName,locale,onLocaleChange:setLocale,
+  brandHref:operationsState?'/operations':'/',logoSrc:'/entry/karda-mark.svg',
   copyright:'\u00a9 2026 VXTURE \u00b7 RUYIN',websiteHref:'https://vxture.com/',
   legalLinks:[{label:locale==='zh-CN'?'\u670d\u52a1\u6761\u6b3e':'Terms',href:'https://vxture.com/legal/terms'},{label:locale==='zh-CN'?'\u9690\u79c1\u653f\u7b56':'Privacy',href:'https://vxture.com/legal/privacy'}],
  };

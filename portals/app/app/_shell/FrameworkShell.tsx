@@ -12,6 +12,7 @@ import {ProductShellConfigurationProvider,ProductShellPage,productTenantQuotas,u
 import {AuxiliaryHost} from '@vxturestudio/app-framework/auxiliary/react';
 import {PRODUCT_ROUTE_POLICY,productNavigation} from '../composition/route-policy';
 import {useLocale} from './locale';
+import {productGateBranding} from '../access/product-branding';
 import {useMessages} from '../_i18n/useMessages';
 import {shell as shellMessages} from '../_i18n/messages/shell';
 import {NAV_SECTIONS,navHrefActive,portalDestination,portalNavActive,type NavSectionDef} from './nav';
@@ -81,7 +82,7 @@ export function FrameworkShell({children,knowledge,shell=null,contextKey='produc
   account:{centerHref:'https://accounts.vxture.com/',logout:'standard',onSwitchUser:()=>window.location.assign(navigation.signInHref(current,true))},
   assistant:{open:hubOpen,onOpenChange:changeHub,staticSrc:'/entry/karda-mark.svg'},locales:[locale,locale==='zh-CN'?'en-US':'zh-CN'],
  };
- if(snapshot.status!=='authenticated')return <GatePage routePolicy={PRODUCT_ROUTE_POLICY} productName='Karda' locale={locale}
+ if(snapshot.status!=='authenticated')return <GatePage {...productGateBranding(plane)} routePolicy={PRODUCT_ROUTE_POLICY} productName='Karda' locale={locale}
   selection={{plane,state:snapshot.status==='loading'?'checking':snapshot.status==='anonymous'?'signin':'unavailable'}}
   brandHref={home} routes={{signin:navigation.signInHref(current)}} onRecheck={()=>window.location.reload()}
   copyright={'\u00a9 2026 VXTURE'} legalLinks={[]} onLocaleChange={setLocale}/>;
