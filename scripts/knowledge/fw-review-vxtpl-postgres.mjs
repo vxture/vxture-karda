@@ -11,7 +11,7 @@ assert.equal(process.platform, 'linux');
 assert.equal(process.env.GITHUB_ACTIONS, 'true');
 const temporary = await realpath(process.env.RUNNER_TEMP);
 const record = JSON.parse(await readFile(resolve(temporary, 'fw-review-stage.json'), 'utf8'));
-assert.equal(record.frameworkSha, 'e8f3c070a0928d348cc9a582eaba06bf8d736295');
+assert.equal(record.frameworkSha, '1330c3c3a88035d2611c8c63b9ca0d987853d737');
 assert.equal(record.productSha, '2eac7c321b98266171d1f7a23ffab810e8e3fc3d');
 const consumer = await realpath(record.consumer), product = await realpath(record.stage);
 const application = resolve(product, 'portals/app');

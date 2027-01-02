@@ -6,9 +6,9 @@ import { isAbsolute, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 
-const FW_SHA = 'e8f3c070a0928d348cc9a582eaba06bf8d736295';
+const FW_SHA = '1330c3c3a88035d2611c8c63b9ca0d987853d737';
 const PRODUCT_SHA = '2eac7c321b98266171d1f7a23ffab810e8e3fc3d';
-const VERSION = '2.4.0', DS = '18.1.3';
+const VERSION = '2.4.0', DS = '18.1.4';
 assert.equal(process.platform, 'linux');
 assert.equal(process.env.GITHUB_ACTIONS, 'true');
 const framework = await realpath(process.cwd());
@@ -64,7 +64,8 @@ const inputFiles = ['package.json', 'portals/app/package.json', 'pnpm-lock.yaml'
 const inputs = await Promise.all(inputFiles.map(async file => ({ file, sha256: hash(await readFile(resolve(product, file))) })));
 const appFile = resolve(stage, 'portals/app/package.json');
 const app = JSON.parse(await readFile(appFile, 'utf8'));
-assert.equal(app.dependencies['@vxture/design-system'], DS);
+assert.equal(app.dependencies['@vxture/design-system'], '18.1.3', 'Unexpected original vxtpl DS baseline');
+app.dependencies['@vxture/design-system'] = DS;
 const local = Object.fromEntries(artifacts.map(item => [item.name, 'file:' + item.path]));
 for (const [name, dependency] of Object.entries(local)) {
   assert.equal(app.dependencies[name], '2.2.2', 'Unexpected reviewed vxtpl baseline: ' + name);
