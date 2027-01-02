@@ -1,0 +1,73 @@
+name: karda-gate-transition
+
+# Actual product components on an isolated review route, with explicit controlled session/events. No real SSO or production changes.
+on:
+  push:
+    branches: [codex/karda-gate-transition-walk]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+concurrency:
+  group: karda-gate-transition-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    name: karda-actual-component-transition-walk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: corepack enable
+      - name: Existing package read credential
+        run: printf '//npm.pkg.github.com/:_authToken=%s\n' "$NODE_AUTH_TOKEN" >> ~/.npmrc
+      - uses: actions/checkout@v7
+        with:
+          repository: VXTURESTUDIO/vxture-framework
+          ref: 5f3511f5cc7bb3344b46d232f2404a7f256e2f11
+          path: temp/fw-transition-source
+          persist-credentials: false
+      - name: Exact FW candidates and same-hash product staging
+        run: |
+          (cd temp/fw-transition-source && corepack pnpm install --frozen-lockfile --ignore-scripts && corepack pnpm build)
+          node scripts/knowledge/stage-gate-transition.mjs "$GITHUB_WORKSPACE/temp/fw-transition-source"
+      - name: Candidate type, event and gate regression
+        working-directory: ${{ runner.temp }}/karda-transition-consumer
+        run: |
+          corepack pnpm --filter @karda/app exec tsx --test app/access/customer-gate.test.ts app/events/protocol.test.ts app/events/access-state.test.ts app/access/gate.test.ts
+          corepack pnpm --filter @karda/app type-check
+          node scripts/guardrails/check-i18n-seam.mjs
+      - name: Build actual product image
+        working-directory: ${{ runner.temp }}/karda-transition-consumer
+        run: |
+          docker build --progress plain --secret id=node_auth_token,env=NODE_AUTH_TOKEN \
+            --build-arg APP_VERSION=gate-transition-candidate --build-arg GIT_SHA="$GITHUB_SHA" \
+            --build-arg DEPLOY_STAGE=beta --tag karda-transition-review:ci --file portals/app/Dockerfile .
+      - name: Remote browser and CJK system font setup
+        working-directory: temp/fw-transition-source
+        run: |
+          corepack pnpm exec playwright install --with-deps chromium
+          sudo apt-get update -qq
+          sudo apt-get install -y fonts-noto-cjk
+      - name: Exercise controlled waiting, expired subscription, updates and withdrawal
+        run: node scripts/knowledge/capture-gate-transition.mjs
+      - name: Verify formal dependency inputs untouched
+        run: git diff --exit-code -- portals/app/package.json pnpm-lock.yaml pnpm-workspace.yaml portals/app/Dockerfile
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: karda-transition-review-${{ github.sha }}
+          path: ${{ runner.temp }}/karda-transition-review/
+          if-no-files-found: warn
+          retention-days: 14
